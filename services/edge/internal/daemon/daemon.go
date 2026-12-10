@@ -16,10 +16,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/squelch/squelch/packages/edgekit/opus"
 	"github.com/squelch/squelch/packages/edgekit/proto"
 	"github.com/squelch/squelch/services/edge/internal/adsb"
 	"github.com/squelch/squelch/services/edge/internal/config"
-	"github.com/squelch/squelch/services/edge/internal/opus"
 	"github.com/squelch/squelch/services/edge/internal/ring"
 	"github.com/squelch/squelch/services/edge/internal/sdnotify"
 	"github.com/squelch/squelch/services/edge/internal/squelch"

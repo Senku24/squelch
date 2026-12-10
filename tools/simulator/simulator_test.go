@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -13,6 +15,7 @@ import (
 	"github.com/squelch/squelch/packages/edgekit/sink"
 	"github.com/squelch/squelch/tools/simulator/internal/edgesim"
 	"github.com/squelch/squelch/tools/simulator/internal/render"
+	"github.com/squelch/squelch/tools/simulator/internal/timeline"
 )
 
 func renderer(t *testing.T) *render.Renderer {
@@ -171,5 +174,74 @@ expect:
 	}
 	if _, err := prepare(context.Background(), path, r); err == nil || !strings.Contains(err.Error(), "relative path") {
 		t.Fatalf("want a path error, got %v", err)
+	}
+}
+
+// Latency beeps go out on the chosen feed between scenario carriers, are logged with their air
+// time and code their index in frequency, and the cloud sees well-formed carriers.
+func TestBeepInjection(t *testing.T) {
+	r := renderer(t)
+	p, err := prepare(context.Background(), "testdata/mini_faults.yaml", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.S.Faults = nil // no drop and no stuck carrier: every beep goes out live
+	if p.TL, err = timeline.Build(p.S, p.Audio, p.Carrier); err != nil {
+		t.Fatal(err)
+	}
+	b, closeLog, err := beepConfig(context.Background(), r, p.S, 5*time.Second, "SFO Ground", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeLog()
+	var log bytes.Buffer
+	b.Log = &log
+	srv, err := sink.Start(sink.Config{AllowedFingerprints: allowedFingerprints()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	start := time.Now().UnixMilli()
+	st, err := edgesim.Run(context.Background(), p.S, p.TL, edgesim.Options{URL: srv.URL(), Speed: 50, Beeps: b})
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if v := srv.Report().Violations(); len(v) > 0 {
+		t.Fatalf("violations: %v", v)
+	}
+
+	var recs []edgesim.BeepRecord
+	dec := json.NewDecoder(&log)
+	for dec.More() {
+		var rec edgesim.BeepRecord
+		if err := dec.Decode(&rec); err != nil {
+			t.Fatal(err)
+		}
+		recs = append(recs, rec)
+	}
+	// 100 s scenario, 19 slots; slots that collide with the three Ground calls are moved or skipped.
+	if len(recs) < 14 || len(recs) != st.Beeps {
+		t.Fatalf("%d beeps logged, %d counted", len(recs), st.Beeps)
+	}
+	ground, _ := p.S.FeedByLabel("SFO Ground")
+	var busy [][2]int64
+	for _, tr := range p.TL.Truth {
+		if tr.FeedID == ground.ID {
+			busy = append(busy, [2]int64{start + tr.StartMs, start + tr.EndMs})
+		}
+	}
+	for k, rec := range recs {
+		if rec.I != k || rec.FeedID != ground.ID || rec.FreqHz != edgesim.BeepHz(k) || rec.SentWallMs == 0 {
+			t.Fatalf("beep %d: bad record %+v", k, rec)
+		}
+		for _, iv := range busy { // air time is scenario time; allow 100 ms of start skew
+			if rec.AirMs+320 > iv[0]-100 && rec.AirMs < iv[1]+100 {
+				t.Errorf("beep %d at %d overlaps a Ground call %v", k, rec.AirMs, iv)
+			}
+		}
+	}
+	if got, want := st.LiveOpens[ground.ID], 3+len(recs); got != want {
+		t.Errorf("Ground carriers: %d, want %d", got, want)
 	}
 }

@@ -125,6 +125,26 @@ func (r *Renderer) Tone(ctx context.Context, hz, seconds float64) (Audio, error)
 	})
 }
 
+// Beep renders a clean tone at dBFS for the latency harness: no radio chain, so the tone starts
+// in the first frame (5 ms raised-cosine ramps keep the onset sharp without a click).
+func (r *Renderer) Beep(ctx context.Context, hz, seconds, dBFS float64) (Audio, error) {
+	key := r.key("beep", fmt.Sprint(hz), fmt.Sprint(seconds), fmt.Sprint(dBFS))
+	return r.cached(key, func(string) ([]int16, error) {
+		amp := math.Pow(10, dBFS/20) * math.MaxInt16
+		n := int(seconds * SampleRate)
+		ramp := SampleRate * 5 / 1000
+		pcm := make([]int16, n)
+		for i := range pcm {
+			g := 1.0
+			if k := min(i, n-1-i); k < ramp {
+				g = 0.5 - 0.5*math.Cos(math.Pi*float64(k)/float64(ramp))
+			}
+			pcm[i] = int16(g * amp * math.Sin(2*math.Pi*hz*float64(i)/SampleRate))
+		}
+		return pcm, nil
+	})
+}
+
 // Recording renders a recorded file (any format ffmpeg reads). Unless raw, it gets the same radio
 // chain as speech. The cache key covers the file content, so edits re-render.
 func (r *Renderer) Recording(ctx context.Context, path string, raw bool) (Audio, error) {

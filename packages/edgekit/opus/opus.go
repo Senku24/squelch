@@ -1,7 +1,9 @@
 //go:build cgo
 
-// Package opus is a minimal libopus encoder binding for the edge profile: 16 kHz mono,
-// 20 ms frames, 24 kbps VBR, VoIP application (contracts/edge-protocol.md "audio").
+// Package opus is a minimal libopus binding for the Squelch audio profile: 16 kHz mono,
+// 20 ms frames, 24 kbps VBR, VoIP application (contracts/edge-protocol.md "audio"). The edge
+// encodes; ingest and the relay decode (VAD, AAC fallback). Importing it needs cgo; packages
+// that do not import it (the simulator) stay pure Go.
 //
 // It needs libopus headers and library: Debian/Raspberry Pi OS `libopus-dev`, Alpine
 // `opus-dev`, macOS `brew install opus`.
@@ -93,6 +95,51 @@ func (enc *Encoder) Close() {
 	if enc.e != nil {
 		C.opus_encoder_destroy(enc.e)
 		enc.e = nil
+	}
+}
+
+// Decoder decodes 20 ms packets to 16 kHz mono PCM. Not safe for concurrent use.
+type Decoder struct {
+	d   *C.OpusDecoder
+	pcm [FrameSamples * 6]int16 // up to 120 ms
+}
+
+// NewDecoder creates a 16 kHz mono decoder.
+func NewDecoder() (*Decoder, error) {
+	var cerr C.int
+	d := C.opus_decoder_create(SampleRate, 1, &cerr)
+	if cerr != C.OPUS_OK || d == nil {
+		return nil, fmt.Errorf("opus: create decoder: %s", C.GoString(C.opus_strerror(cerr)))
+	}
+	return &Decoder{d: d}, nil
+}
+
+// Decode decodes one packet and returns a new PCM slice (320 samples for a 20 ms packet). A nil
+// packet runs packet-loss concealment for one 20 ms frame.
+func (dec *Decoder) Decode(packet []byte) ([]int16, error) {
+	if dec.d == nil {
+		return nil, errors.New("opus: decoder closed")
+	}
+	var data *C.uchar
+	if len(packet) > 0 {
+		data = (*C.uchar)(unsafe.Pointer(&packet[0]))
+	}
+	frame := C.int(len(dec.pcm))
+	if len(packet) == 0 {
+		frame = FrameSamples
+	}
+	n := C.opus_decode(dec.d, data, C.opus_int32(len(packet)), (*C.opus_int16)(unsafe.Pointer(&dec.pcm[0])), frame, 0)
+	if n < 0 {
+		return nil, fmt.Errorf("opus: decode: %s", C.GoString(C.opus_strerror(n)))
+	}
+	return append([]int16(nil), dec.pcm[:n]...), nil
+}
+
+// Close frees the decoder.
+func (dec *Decoder) Close() {
+	if dec.d != nil {
+		C.opus_decoder_destroy(dec.d)
+		dec.d = nil
 	}
 }
 

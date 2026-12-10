@@ -11,9 +11,9 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/squelch/squelch/packages/edgekit/opus"
 	"github.com/squelch/squelch/services/edge/internal/config"
 	"github.com/squelch/squelch/services/edge/internal/daemon"
-	"github.com/squelch/squelch/services/edge/internal/opus"
 )
 
 // version is set at build time: -ldflags "-X main.version=1.2.3".

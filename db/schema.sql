@@ -92,6 +92,8 @@ CREATE TABLE transmission (
   audio_uri   text,
   trace_id    text NOT NULL,
   source      tx_source NOT NULL DEFAULT 'live',
+  clock_offset_ms integer NOT NULL DEFAULT 0,   -- receiver clock offset the times were corrected by (0002)
+  frames      integer NOT NULL DEFAULT 0 CHECK (frames >= 0), -- 20 ms Opus frames (0002)
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (end_ts IS NULL OR end_ts >= start_ts),
   CHECK (end_ts IS NULL OR end_ts - start_ts <= interval '120 seconds')

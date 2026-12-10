@@ -24,7 +24,7 @@ go run . raw scenarios/normal_tower.yaml   # raw PCM + readsb JSON for the edge 
 | Command | What it does |
 | --- | --- |
 | `e2e` | Starts a sink per scenario, streams each scenario at `--speed` (default 10x) and verifies: no protocol violations, the full duration was reached, frame and close counts match on both sides, ADS-B batches match, every backfill upload verifies, and the scenario's `expect` block holds. `--report-dir` writes one JSON report per scenario. |
-| `run` | Streams one scenario to `--target`. `--loop` repeats forever, `--speed 1` (default) is real time, `--enc json` uses the dev JSON encoding, `--truth` appends ground truth. |
+| `run` | Streams one scenario to `--target`. `--loop` repeats forever, `--speed 1` (default) is real time, `--enc json` uses the dev JSON encoding, `--truth` appends ground truth. `--beep-every` adds latency beeps (below). |
 | `raw` | Edge-daemon input: feed *i* is 16 kHz s16le mono PCM on TCP `--pcm` port + *i* (silence between calls, carrier noise while stuck), and ADS-B is served as readsb `GET /data/aircraft.json` on `--adsb`. `--stdout <feed label>` writes one feed's PCM to stdout instead. |
 | `sink` | The reference cloud endpoint (`packages/edgekit/sink`): `GET /v1/edge`, `PUT /upload/{id}`, `GET /report`, `POST /command` (e.g. resquelch). `--strict` (default) accepts only the dev receiver certificates. |
 | `render` | Renders all audio into the cache (`SQUELCH_SIM_CACHE`, default the OS user cache dir) and prints timings. |
@@ -83,6 +83,20 @@ expect:                        # checked by e2e
 ```
 
 Rules the loader enforces: pilot calls name the talking aircraft (`callsign`, ground truth) and it must have a track; calls on one feed that overlap are shifted later with a warning (a 600 ms gap); no call is placed on a feed while its carrier is stuck; frequencies are in the airband.
+
+## Latency beeps (WP5)
+
+`run --beep-every 5s [--beep-feed "SFO Tower"] [--beep-log beeps.jsonl]` adds, on top of the scenario, a short carrier on one feed (default: the first) every interval: `carrier_open`, about 300 ms of a pure tone, `carrier_close`. `tools/latency` detects the tones at a headless LL-HLS player and measures air-to-ear latency (`contracts/relay.md` §5).
+
+- Beep *i* (counted from 0 across loops) is a sine at 700 + 150·(*i* mod 8) Hz, -12 dBFS, 5 ms ramps, without the radio chain, so the tone starts in the first frame. It is Opus-encoded like every other clip (ffmpeg libopus, 16 kHz mono, 24 kbps, 20 ms) and cached.
+- Beeps never overlap scenario carriers on that feed: a beep is delayed until the frequency has been clear for 300 ms, and skipped if that pushes it past the next slot or the end of the loop.
+- Each beep whose first frame goes out live appends a line to the beep log (beeps captured during an uplink drop are not logged):
+
+```json
+{"i":3,"feed_id":"0193b0f2-…","freq_hz":1150,"air_ms":1765360005000,"sent_wall_ms":1765360005001}
+```
+
+`air_ms` is the `start_ts_ms` of the beep's first audio frame. Keep `--speed 1`: at other speeds edge timestamps are scenario time, not wall time.
 
 ## Ground truth
 

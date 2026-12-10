@@ -75,3 +75,46 @@ func TestEncodeProfile(t *testing.T) {
 		t.Fatal("decoded silence")
 	}
 }
+
+func TestDecodeRoundTrip(t *testing.T) {
+	enc, err := NewEncoder()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer enc.Close()
+	dec, err := NewDecoder()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dec.Close()
+	pcm := make([]int16, FrameSamples)
+	var inE, outE float64
+	for f := 0; f < 50; f++ {
+		for i := range pcm {
+			n := f*FrameSamples + i
+			pcm[i] = int16(0.3 * math.MaxInt16 * math.Sin(2*math.Pi*700*float64(n)/SampleRate))
+			inE += float64(pcm[i]) * float64(pcm[i])
+		}
+		p, err := enc.Encode(pcm)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, err := dec.Decode(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(out) != FrameSamples {
+			t.Fatalf("decoded %d samples", len(out))
+		}
+		for _, v := range out {
+			outE += float64(v) * float64(v)
+		}
+	}
+	if r := outE / inE; r < 0.5 || r > 1.5 {
+		t.Fatalf("decoded energy ratio %.2f", r)
+	}
+	plc, err := dec.Decode(nil)
+	if err != nil || len(plc) != FrameSamples {
+		t.Fatalf("plc: %d samples, %v", len(plc), err)
+	}
+}

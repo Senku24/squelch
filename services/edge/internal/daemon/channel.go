@@ -11,10 +11,10 @@ import (
 	"time"
 
 	"github.com/squelch/squelch/packages/edgekit/backfill"
+	"github.com/squelch/squelch/packages/edgekit/opus"
 	"github.com/squelch/squelch/packages/edgekit/proto"
 	"github.com/squelch/squelch/services/edge/internal/config"
 	"github.com/squelch/squelch/services/edge/internal/input"
-	"github.com/squelch/squelch/services/edge/internal/opus"
 	"github.com/squelch/squelch/services/edge/internal/ring"
 	"github.com/squelch/squelch/services/edge/internal/squelch"
 	"github.com/squelch/squelch/services/edge/internal/uplink"
