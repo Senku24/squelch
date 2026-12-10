@@ -1,0 +1,41 @@
+# Edge-to-cloud protocol
+
+Between the edge daemon on each receiver box and the ingest service.
+
+## Transport
+
+- WebSocket over TLS 1.3 with **mutual TLS**. The client certificate is issued by our edge CA during provisioning; its SHA-256 fingerprint identifies the `receiver` row. Revoked receivers are rejected at handshake.
+- Endpoint: `wss://ingest.squelch.example/v1/edge`.
+- Binary frames: 1-byte frame type + CBOR-encoded body (audio payload as a byte string). JSON allowed in dev (`?enc=json`).
+- One connection per receiver; it multiplexes all feeds on that receiver.
+
+## Frames (edge → cloud)
+
+| Type byte | Name | Body |
+| --- | --- | --- |
+| 0x01 | `hello` | `receiver_id`, `fw_version`, `feeds` [{`feed_id`, `frequency_khz`}], `clock_source` (`gps` \| `ntp`), `clock_offset_ms` |
+| 0x02 | `carrier_open` | `feed_id`, `ts_ms`, `rssi_dbfs` |
+| 0x03 | `audio` | `feed_id`, `seq` (uint32 per feed, wraps), `start_ts_ms`, `opus` (20 ms Opus frame, 16 kHz mono, 24 kbps VBR) |
+| 0x04 | `carrier_close` | `feed_id`, `ts_ms` |
+| 0x05 | `health` | every 5 s: `feeds` [{`feed_id`, `snr_db`, `squelch_duty`, `noise_floor_dbfs`}], `cpu_temp_c`, `disk_free_mb`, `uptime_s`, `clock_offset_ms` |
+| 0x06 | `adsb` | batch of decoded messages: [{`icao24`, `ts_ms`, `lat`, `lon`, `alt_ft`, `gs_kt`, `track_deg`, `vrate_fpm`, `squawk`, `callsign`, `on_ground`}], max 500 per frame |
+| 0x07 | `backfill_offer` | `ranges` [{`feed_id`, `from_ms`, `to_ms`}] available in the ring buffer that the cloud has not acknowledged |
+| 0x08 | `backfill_done` | `upload_id`, `feed_id`, `from_ms`, `to_ms`, `bytes`, `sha256` |
+
+## Frames (cloud → edge)
+
+| Type byte | Name | Body |
+| --- | --- | --- |
+| 0x81 | `welcome` | `server_time_ms`, `config` (squelch thresholds per feed, ADS-B batch interval) |
+| 0x82 | `ack` | `feed_id`, `through_seq` (every 2 s) |
+| 0x83 | `backfill_request` | `upload_id`, `feed_id`, `from_ms`, `to_ms`, `put_url` (presigned, 15 min) |
+| 0x84 | `command` | `name`: `resquelch` \| `restart_feed` \| `set_squelch` \| `reboot`, `feed_id`, `args` |
+
+## Rules
+
+- **Live is lossy:** no retransmission of `audio`. Gaps in `seq` are logged and counted.
+- **Ring buffer:** the edge keeps 72 h of Opus frames per feed on disk with an index by time. On reconnect it sends `backfill_offer`; the cloud answers with `backfill_request` for missing ranges; the edge uploads an OGG/Opus file to `put_url`, then sends `backfill_done`. Backfill is stored with `source='backfill'` and never enters the live relay.
+- **Squelch:** carrier detection with hysteresis (open at noise floor + 8 dB, close at + 5 dB, 300 ms hang time). A carrier open longer than 60 s is a stuck squelch: the edge raises the threshold by 3 dB and reports it in `health`.
+- **Clock:** GPS-disciplined preferred; NTP otherwise. `clock_offset_ms` over 500 triggers a warning; ingest corrects timestamps by the reported offset.
+- **Reconnect:** exponential backoff with full jitter, 1 s to 60 s.
+- **Security:** certificates rotate every 90 days via an authenticated renewal endpoint; private keys never leave the box (TPM where available).

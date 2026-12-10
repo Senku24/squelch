@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: pnpm install --frozen-lockfile || pnpm install
+      - run: make contracts
+      - run: git diff --exit-code packages/contracts/
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - run: |
+          for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do
+            if [ -f "$mod/go.mod" ]; then
+              (cd "$mod" && go vet ./... && go test ./...)
+            fi
+          done
+
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          if [ -f services/asr/pyproject.toml ]; then
+            pip install -e "services/asr[dev]"
+            cd services/asr && ruff check . && pytest -q
+          fi
+
+  db-migrations:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg16
+        env:
+          POSTGRES_USER: squelch
+          POSTGRES_PASSWORD: squelch
+          POSTGRES_DB: squelch
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U squelch -d squelch"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          for f in db/migrations/*.up.sql; do
+            if [ -f "$f" ]; then
+              PGPASSWORD=squelch psql "postgres://squelch:squelch@localhost:5432/squelch?sslmode=disable" -v ON_ERROR_STOP=1 -f "$f"
+            fi
+          done

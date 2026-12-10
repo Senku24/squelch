@@ -1,0 +1,20 @@
+# Internal event topics (Redpanda)
+
+All payloads are JSON with `schema_version`. Headers carry `trace_id`. Consumers are at-least-once and must be idempotent. Each consumer group has a dead-letter topic `<topic>.dlq.<group>`.
+
+| Topic | Key | Producer | Consumers | Payload |
+| --- | --- | --- | --- | --- |
+| `transmissions.closed` | feed_id | ingest | asr, api (ws) | `{transmission_id, feed_id, start_ts, end_ts, audio_uri, source}` |
+| `transcripts.partial` | feed_id | asr | api (ws captions) | `{transmission_id, feed_id, words[], model_version}` |
+| `transcripts` | feed_id | asr | api, event worker, follow engine | `{transmission_id, feed_id, text, words[], speaker_role, callsigns[], confidence, model_version, rank}` |
+| `attributions` | feed_id | asr | api (ws highlight), event worker | `{transmission_id, feed_id, icao24 \| null, score, margin, model_version}` |
+| `positions.raw` | icao24 | ingest (from edge adsb frames) | fusion | `{icao24, ts, lat, lon, alt_ft, gs_kt, track_deg, vrate_fpm, squawk, callsign, on_ground, source:'own'}` |
+| `positions.fused` | icao24 | fusion | api (ws), follow engine, event worker | `{icao24, ts, lat, lon, alt_ft, gs_kt, track_deg, vrate_fpm, squawk, callsign, on_ground, phase, category}` |
+| `follow.changes` | icao24 | follow engine (in api) | api (ws) | FollowState from OpenAPI |
+| `events.candidate` | dedupe_key | event worker | event worker (LLM stage) | `{dedupe_key, type, severity, icao24, feed_id, transmission_ids[], detected_at}` |
+| `events.confirmed` | event_id | outbox relay | notifier, api (home feed cache) | Event object (OpenAPI) |
+| `feed.health` | feed_id | ingest | api (ws feed_status), alerting | `{feed_id, state, last_packet_at, squelch_duty, snr_db}` |
+| `entitlement.changes` | user_id | outbox relay | api (token refresh hint), notifier (trial reminders) | `{user_id, product, status, expires_at, trial_ends_at}` |
+| `push.requests` | user_id | notifier fan-out | notifier senders | `{event_id, user_id, title, body, deep_link}` |
+
+Retention: 7 days for all topics except `positions.raw` (24 h). Partitions: 24 for feed-keyed topics, 48 for `positions.*`.

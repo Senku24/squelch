@@ -1,0 +1,8 @@
+- { id: first_mayday, title: First Mayday, rule: "heard a published emergency event live or within 10 minutes" }
+- { id: go_around_10, title: Go-around x10, rule: "heard 10 go-around events" }
+- { id: night_owl, title: Night owl, rule: "listened between 00:00 and 04:00 local time" }
+- { id: gate_to_gate, title: Gate to gate, rule: "followed one aircraft from Ground to Ground" }
+- { id: canuck, title: Canuck, rule: "listened to 3 Canadian towers" }
+- { id: heavy_spotter, title: Heavy spotter, rule: "heard 50 transmissions from heavy aircraft" }
+- { id: streak_7, title: Week streak, rule: "7 consecutive days with at least 5 minutes listening" }
+- { id: student, title: Readback pro, rule: "completed 5 Learn ATC lessons with all quizzes correct" }

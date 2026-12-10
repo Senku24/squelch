@@ -1,0 +1,1 @@
+Run `make lint test e2e`. For every failure, find the root cause and fix it. Then walk docs/ACCEPTANCE.md and list each scenario as passing, failing or not yet automated, with the test name. Do not tick TASKS.md items whose acceptance checks fail.

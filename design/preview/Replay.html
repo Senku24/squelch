@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Event replay</title>
+
+</head>
+<body style="margin:0;background:#0b0e18;display:flex;justify-content:center;padding:24px 0">
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+@keyframes halo{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+@keyframes breathe{50%{opacity:.55}}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.halo{transform-box:fill-box;transform-origin:center;animation:halo 1.4s ease-out infinite}
+.halo2{animation-delay:.7s}
+.live{animation:breathe 2s ease-in-out infinite}
+.bar{transform-origin:bottom;animation:wave .9s ease-in-out infinite}
+.pop{transform-origin:bottom left;animation:pop .32s cubic-bezier(.2,.8,.2,1) both}
+.typing{animation:type 2.4s steps(40,end) both}
+@media (prefers-reduced-motion:reduce){.halo,.live,.bar,.pop,.typing{animation:none}}
+</style>
+
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1C2440;color:#FBF8F1;position:relative;overflow:hidden;display:flex;flex-direction:column">
+<div style="position:absolute;left:0;right:0;top:0px;height:680px"><svg width="390" height="680" viewBox="0 0 390 620" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Airport map with runways 28L and 28R" style="display:block">
+<rect width="390" height="620" fill="#0E1524"></rect>
+<path d="M-20 120 C80 90 200 70 420 40 L420 520 C300 560 160 600 -20 640 Z" fill="#161F31"></path>
+<g transform="rotate(-24 195 300)">
+<rect x="-40" y="190" width="480" height="230" rx="26" fill="#1B2638"></rect>
+<rect x="-10" y="208" width="420" height="44" rx="14" fill="#2E5546"></rect>
+<rect x="-10" y="300" width="420" height="40" rx="14" fill="#2E5546"></rect>
+<rect x="-10" y="372" width="420" height="34" rx="14" fill="#2E5546"></rect>
+<rect x="-30" y="256" width="460" height="40" fill="#2A3142"></rect>
+<rect x="-30" y="344" width="460" height="26" fill="#2A3142"></rect>
+<line x1="-20" y1="276" x2="420" y2="276" stroke="#E9EEF7" stroke-width="1.5" stroke-dasharray="14 12"></line>
+<line x1="-20" y1="357" x2="420" y2="357" stroke="#E9EEF7" stroke-width="1.2" stroke-dasharray="12 12"></line>
+<g fill="#E9EEF7">
+<rect x="20" y="261" width="3" height="10"></rect><rect x="26" y="261" width="3" height="10"></rect><rect x="32" y="261" width="3" height="10"></rect>
+<rect x="20" y="281" width="3" height="10"></rect><rect x="26" y="281" width="3" height="10"></rect><rect x="32" y="281" width="3" height="10"></rect>
+<rect x="355" y="261" width="3" height="10"></rect><rect x="361" y="261" width="3" height="10"></rect><rect x="367" y="261" width="3" height="10"></rect>
+<rect x="355" y="281" width="3" height="10"></rect><rect x="361" y="281" width="3" height="10"></rect><rect x="367" y="281" width="3" height="10"></rect>
+</g>
+<g fill="none" stroke="#D9A441" stroke-width="1.4">
+<line x1="-20" y1="324" x2="420" y2="324"></line>
+<path d="M80 296 C80 310 90 324 104 324"></path><path d="M200 296 V344"></path><path d="M300 296 C300 312 310 324 322 324"></path>
+<path d="M140 370 V420"></path><path d="M260 370 V420"></path>
+</g>
+<g stroke="#D9A441" stroke-width="2.5"><line x1="192" y1="299" x2="208" y2="299"></line><line x1="132" y1="373" x2="148" y2="373"></line></g>
+<g font-family="Inter" font-size="9" font-weight="700" fill="#D9A441">
+<text x="206" y="318">C</text><text x="146" y="398">A</text><text x="266" y="398">B</text><text x="40" y="320">Z</text>
+</g>
+<g font-family="Inter" font-size="10" font-weight="700" fill="#AEB8C8">
+<text x="44" y="250">28L</text><text x="330" y="250">10R</text><text x="44" y="342">28R</text>
+</g>
+</g>
+<g fill="#252E40"><rect x="250" y="470" width="120" height="70" rx="6"></rect><rect x="210" y="520" width="60" height="60" rx="6"></rect></g>
+<g fill="#323C52"><circle cx="262" cy="480" r="7"></circle></g>
+<path d="M20 640 C100 540 170 450 240 400" fill="none" stroke="#FF4A3D" stroke-width="3" stroke-linecap="round"></path><circle class="halo" cx="240" cy="400" r="18" fill="none" stroke="#FF4A3D" stroke-width="2"></circle><circle class="halo halo2" cx="240" cy="400" r="18" fill="none" stroke="#FF4A3D" stroke-width="2"></circle><g transform="translate(240 400) rotate(40) scale(1.4) translate(-12 -12)"><path d="M12 2L13.5 9L22 13V15L13.5 12.5L13 19L16 21V22.5L12 21.5L8 22.5V21L11 19L10.5 12.5L2 15V13L10.5 9Z" fill="#FFFFFF" stroke="#11131B" stroke-width="1.6" stroke-linejoin="round"></path></g><g><rect x="262" y="420" width="70" height="20" rx="5" fill="#FF4A3D" stroke="#11131B" stroke-width="2"></rect><text x="269" y="434" font-family="Inter" font-size="11" font-weight="800" fill="#fff">SKW 5512</text></g><g transform="translate(338 274)"><rect x="-5" y="-4" width="10" height="22" fill="#2A3348" stroke="#11131B" stroke-width="1.5"></rect><path d="M-11 -4 L11 -4 L8 -14 L-8 -14 Z" fill="#33DCCB" stroke="#11131B" stroke-width="1.5"></path></g>
+</svg></div>
+<div style="position:relative;margin:18px 16px 0;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:12px 12px 12px 14px;display:flex;align-items:center;gap:10px">
+<div style="flex:1"><div style="font-size:12px;font-weight:700;color:#5D6475">Replay · SFO · 12,408 views</div><div style="font-size:16px;font-weight:800;line-height:1.25;margin-top:2px">Bird strike on departure, returning to 28L</div></div>
+<a href="Player.html" style="border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#fff;min-height:40px;padding:0 12px;font-size:13px;display:flex;align-items:center;box-sizing:border-box">Back to live</a>
+</div>
+<div style="position:absolute;left:8px;top:96px"><svg width="84" height="84" viewBox="0 0 100 100" role="img" aria-label="MAYDAY" style="transform:rotate(-12deg);display:block"><polygon points="96.0,50.0 83.1,57.6 91.4,70.0 76.6,71.2 78.7,86.0 64.8,80.6 60.2,94.8 50.0,84.0 39.8,94.8 35.2,80.6 21.3,86.0 23.4,71.2 8.6,70.0 16.9,57.6 4.0,50.0 16.9,42.4 8.6,30.0 23.4,28.8 21.3,14.0 35.2,19.4 39.8,5.2 50.0,16.0 60.2,5.2 64.8,19.4 78.7,14.0 76.6,28.8 91.4,30.0 83.1,42.4" fill="#FF4A3D" stroke="#11131B" stroke-width="3" stroke-linejoin="round"></polygon><text x="50" y="58" text-anchor="middle" font-family="Bangers" font-size="19" fill="#FFFFFF" stroke="#11131B" stroke-width="0.8">MAYDAY</text></svg></div>
+<div class="pop" style="position:absolute;left:150px;top:150px;width:220px;box-sizing:border-box;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;border-radius:18px;padding:10px 12px "><div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#5D6475;margin-bottom:3px"><span style="width:8px;height:8px;border-radius:9px;background:#33DCCB;border:1.5px solid #11131B"></span>NorCal Departure</div><div style="font-size:15px;line-height:1.3;font-weight:700">SkyWest 5512, roger. Say souls on board and fuel remaining.</div><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" style="position:absolute;left:180px;bottom:-13.5px"><path d="M2 0 L17 15 L20 0 Z" fill="#FBF8F1"></path><path d="M2 0 L17 15 L20 0" fill="none" stroke="#11131B" stroke-width="2.5" stroke-linejoin="round"></path></svg></div>
+<div class="pop" style="position:absolute;left:20px;top:264px;width:250px;box-sizing:border-box;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;border-radius:18px;padding:10px 12px "><div style="display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800;color:#5D6475;margin-bottom:3px"><span style="width:8px;height:8px;border-radius:9px;background:#FF4A3D;border:1.5px solid #11131B"></span>SKW 5512</div><div style="font-size:15px;line-height:1.3;font-weight:700">We took a couple of birds in the left engine. We'd like to come back and land.</div><svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true" style="position:absolute;left:210px;bottom:-13.5px"><path d="M2 0 L17 15 L20 0 Z" fill="#FBF8F1"></path><path d="M2 0 L17 15 L20 0" fill="none" stroke="#11131B" stroke-width="2.5" stroke-linejoin="round"></path></svg></div>
+<div style="position:relative;margin-top:auto;background:#FBF8F1;color:#11131B;border-top:2.5px solid #11131B;border-radius:22px 22px 0 0;padding:14px 16px 28px;display:flex;flex-direction:column;gap:12px"><svg width="358" height="44" viewBox="0 0 358 44" role="img" aria-label="Timeline of transmissions: controller in ink, pilot in white">
+<line x1="0" y1="15" x2="358" y2="15" stroke="#11131B" stroke-width="2" stroke-dasharray="3 4"></line><rect x="8" y="8" width="22" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="36" y="8" width="12" height="14" rx="7" fill="#FFFFFF" stroke="#11131B" stroke-width="2"></rect><rect x="54" y="8" width="30" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="90" y="8" width="10" height="14" rx="7" fill="#FFFFFF" stroke="#11131B" stroke-width="2"></rect><rect x="106" y="8" width="18" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="130" y="8" width="26" height="14" rx="7" fill="#FFFFFF" stroke="#11131B" stroke-width="2"></rect><rect x="166" y="8" width="14" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="186" y="8" width="34" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="226" y="8" width="12" height="14" rx="7" fill="#FFFFFF" stroke="#11131B" stroke-width="2"></rect><rect x="246" y="8" width="20" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="274" y="8" width="10" height="14" rx="7" fill="#FFFFFF" stroke="#11131B" stroke-width="2"></rect><rect x="292" y="8" width="24" height="14" rx="7" fill="#11131B" stroke="#11131B" stroke-width="2"></rect><rect x="322" y="8" width="16" height="14" rx="7" fill="#FFFFFF" stroke="#11131B" stroke-width="2"></rect>
+<rect x="194" y="0" width="4" height="30" rx="2" fill="#FF4A3D" stroke="#11131B" stroke-width="1.5"></rect>
+<text x="0" y="42" font-family="Inter" font-size="11" font-weight="700" fill="#5D6475">8:30</text><text x="174" y="42" font-family="Inter" font-size="11" font-weight="800" fill="#11131B">8:34:12</text><text x="328" y="42" font-family="Inter" font-size="11" font-weight="700" fill="#5D6475">8:38</text></svg>
+<div style="display:flex;align-items:center;gap:8px">
+<button type="button" aria-label="Play" style="width:48px;height:48px;border-radius:999px;border:2.5px solid #11131B;box-shadow:3px 3px 0 #070910;background:#33DCCB;color:#11131B;display:flex;align-items:center;justify-content:center;box-sizing:border-box"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg></button>
+<button type="button" style="border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#fff;min-height:40px;padding:0 12px;font-size:13px">−15 s</button><button type="button" style="border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#fff;min-height:40px;padding:0 12px;font-size:13px">+15 s</button>
+<button type="button" aria-label="Download clip" style="margin-left:auto;border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#fff;min-height:40px;padding:0 12px;font-size:13px;width:44px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><polyline points="7 10 12 15 17 10"></polyline><path d="M5 20h14"></path></svg></button>
+<button type="button" aria-label="Share this moment" style="border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#fff;min-height:40px;padding:0 12px;font-size:13px;width:44px;padding:0;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"></path><polyline points="7 8 12 3 17 8"></polyline><path d="M5 13v7h14v-7"></path></svg></button>
+</div></div>
+</div>
+
+
+</body>
+</html>

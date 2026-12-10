@@ -1,0 +1,790 @@
+openapi: 3.1.0
+info:
+  title: Squelch public API
+  version: 1.0.0
+  description: |
+    REST API for the Squelch apps. Real-time data is delivered over the WebSocket described in contracts/websocket.md.
+    Errors use RFC 7807 problem+json with a machine `code`.
+servers:
+  - url: https://api.squelch.example/v1
+security:
+  - bearer: []
+tags:
+  - name: session
+  - name: feeds
+  - name: aircraft
+  - name: replay
+  - name: events
+  - name: search
+  - name: me
+  - name: learn
+  - name: billing
+  - name: admin
+
+paths:
+  /session:
+    post:
+      tags: [session]
+      security: []
+      summary: Create or refresh a session (device-first, optional account)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, storefront]
+              properties:
+                device_id: { type: string, minLength: 8 }
+                storefront: { type: string, description: "ISO country of the App Store / Play storefront", example: US }
+                account_token: { type: string, description: "Sign in with Apple/Google identity token" }
+                refresh_token: { type: string }
+                revenuecat_app_user_id: { type: string }
+      responses:
+        "200":
+          description: Session
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Session" }
+        "400": { $ref: "#/components/responses/Problem" }
+
+  /config:
+    get:
+      tags: [session]
+      summary: Flags, edition and copy for the client
+      responses:
+        "200":
+          description: Config
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Config" }
+
+  /feeds:
+    get:
+      tags: [feeds]
+      summary: List feeds near a point, by airport, pinned or by query
+      parameters:
+        - { name: near, in: query, schema: { type: string, example: "37.62,-122.38" } }
+        - { name: airport, in: query, schema: { type: string, example: KSFO } }
+        - { name: pinned, in: query, schema: { type: boolean } }
+        - { name: limit, in: query, schema: { type: integer, default: 20, maximum: 100 } }
+      responses:
+        "200":
+          description: Feeds
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  feeds: { type: array, items: { $ref: "#/components/schemas/Feed" } }
+
+  /feeds/{feed_id}/stream:
+    get:
+      tags: [feeds]
+      summary: Signed LL-HLS URL for a feed. Real-time if entitled or home feed, else 60 s delayed.
+      parameters: [ { $ref: "#/components/parameters/FeedId" } ]
+      responses:
+        "200":
+          description: Stream URL
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StreamGrant" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "503": { $ref: "#/components/responses/Problem" }
+
+  /feeds/{feed_id}/history:
+    get:
+      tags: [replay]
+      summary: Transmissions with transcripts, attributions and signed audio URLs in a window
+      parameters:
+        - { $ref: "#/components/parameters/FeedId" }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: History page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transmissions: { type: array, items: { $ref: "#/components/schemas/Transmission" } }
+                  replays_left_today: { type: integer, nullable: true }
+        "402": { $ref: "#/components/responses/Problem" }
+
+  /positions:
+    get:
+      tags: [replay]
+      summary: Historical positions in a bounding box and window (for replay)
+      parameters:
+        - { name: bbox, in: query, required: true, schema: { type: string, example: "-122.6,37.4,-122.1,37.8" } }
+        - { name: from, in: query, required: true, schema: { type: string, format: date-time } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: Positions grouped by aircraft
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  aircraft:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        icao24: { type: string }
+                        callsign: { type: string }
+                        points: { type: array, items: { $ref: "#/components/schemas/Position" } }
+        "402": { $ref: "#/components/responses/Problem" }
+
+  /aircraft/{icao24}:
+    get:
+      tags: [aircraft]
+      parameters: [ { $ref: "#/components/parameters/Icao24" } ]
+      responses:
+        "200":
+          description: Aircraft with latest position and flight info
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Aircraft" }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /aircraft/{icao24}/follow:
+    get:
+      tags: [aircraft]
+      summary: Current controlling feed and the predicted next feed (AutoSwitch)
+      parameters: [ { $ref: "#/components/parameters/Icao24" } ]
+      responses:
+        "200":
+          description: Follow state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FollowState" }
+        "402": { $ref: "#/components/responses/Problem" }
+
+  /aircraft/{icao24}/log:
+    get:
+      tags: [aircraft]
+      summary: Flight log across feeds for one aircraft (premium)
+      parameters:
+        - { $ref: "#/components/parameters/Icao24" }
+        - { name: since, in: query, schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: Transmissions for the aircraft
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transmissions: { type: array, items: { $ref: "#/components/schemas/Transmission" } }
+        "402": { $ref: "#/components/responses/Problem" }
+
+  /feed/home:
+    get:
+      tags: [events]
+      summary: Ranked home feed
+      parameters:
+        - { name: near, in: query, schema: { type: string } }
+        - { name: edition, in: query, schema: { $ref: "#/components/schemas/Market" } }
+        - { name: cursor, in: query, schema: { type: string } }
+      responses:
+        "200":
+          description: Home feed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HomeFeed" }
+
+  /events/{event_id}:
+    get:
+      tags: [events]
+      parameters: [ { name: event_id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        "200":
+          description: Event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Event" }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /search:
+    get:
+      tags: [search]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+        - { name: type, in: query, schema: { type: string, enum: [all, flights, airports, centers], default: all } }
+      responses:
+        "200":
+          description: Results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  flights: { type: array, items: { $ref: "#/components/schemas/Aircraft" } }
+                  airports: { type: array, items: { $ref: "#/components/schemas/Airport" } }
+                  centers: { type: array, items: { $ref: "#/components/schemas/Facility" } }
+
+  /clips:
+    post:
+      tags: [replay]
+      summary: Create a shareable clip (premium for download; share link for all)
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 64 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [feed_id, from, to]
+              properties:
+                feed_id: { type: string, format: uuid }
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time }
+                with_video: { type: boolean, default: false }
+      responses:
+        "201":
+          description: Clip
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Clip" }
+        "402": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+
+  /clips/{slug}:
+    get:
+      tags: [replay]
+      security: []
+      parameters: [ { name: slug, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200":
+          description: Clip
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Clip" }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /alerts:
+    get:
+      tags: [me]
+      responses:
+        "200":
+          description: Subscriptions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  subscriptions: { type: array, items: { $ref: "#/components/schemas/AlertSubscription" } }
+    put:
+      tags: [me]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subscriptions: { type: array, items: { $ref: "#/components/schemas/AlertSubscription" } }
+                daily_cap: { type: integer, minimum: 0, maximum: 20 }
+                quiet_hours: { type: object, properties: { start: { type: string, example: "22:00" }, end: { type: string, example: "07:00" }, tz: { type: string } } }
+      responses:
+        "204": { description: Saved }
+        "402": { $ref: "#/components/responses/Problem" }
+
+  /devices/push-token:
+    post:
+      tags: [me]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string }
+                platform: { type: string, enum: [ios, android] }
+      responses:
+        "204": { description: Registered }
+
+  /me/home-feed:
+    put:
+      tags: [me]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [feed_id], properties: { feed_id: { type: string, format: uuid } } }
+      responses:
+        "204": { description: Saved }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /me/logbook:
+    get:
+      tags: [me]
+      responses:
+        "200":
+          description: Logbook
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Logbook" }
+
+  /sessions/listening:
+    post:
+      tags: [me]
+      summary: Report a listening session (idempotent on id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, started_at, ended_at]
+              properties:
+                id: { type: string, format: uuid }
+                feed_id: { type: string, format: uuid }
+                started_at: { type: string, format: date-time }
+                ended_at: { type: string, format: date-time }
+      responses:
+        "200":
+          description: Any stamps newly awarded
+          content:
+            application/json:
+              schema: { type: object, properties: { new_stamps: { type: array, items: { $ref: "#/components/schemas/Stamp" } } } }
+
+  /me:
+    delete:
+      tags: [me]
+      summary: Delete account and personal data (PIPEDA, UK GDPR, DPDP)
+      responses:
+        "202": { description: Deletion scheduled; completes within 30 days }
+
+  /me/export:
+    post:
+      tags: [me]
+      responses:
+        "202": { description: Export will be emailed or made available in-app }
+
+  /airport-requests:
+    get:
+      tags: [search]
+      parameters: [ { name: airport, in: query, schema: { type: string } } ]
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  requests: { type: array, items: { type: object, properties: { airport_icao: { type: string }, votes: { type: integer }, status: { type: string, enum: [requested, planned, live] }, you_voted: { type: boolean } } } }
+    post:
+      tags: [search]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [airport_icao], properties: { airport_icao: { type: string } } }
+      responses:
+        "204": { description: Vote recorded (idempotent) }
+
+  /lessons:
+    get:
+      tags: [learn]
+      parameters: [ { name: edition, in: query, schema: { $ref: "#/components/schemas/Market" } } ]
+      responses:
+        "200":
+          description: Lessons
+          content:
+            application/json:
+              schema: { type: object, properties: { lessons: { type: array, items: { $ref: "#/components/schemas/LessonSummary" } } } }
+
+  /lessons/{lesson_id}:
+    get:
+      tags: [learn]
+      parameters: [ { name: lesson_id, in: path, required: true, schema: { type: string } } ]
+      responses:
+        "200":
+          description: Lesson with lines and signed TTS audio URLs
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Lesson" }
+        "402": { $ref: "#/components/responses/Problem" }
+
+  /lessons/{lesson_id}/progress:
+    put:
+      tags: [learn]
+      parameters: [ { name: lesson_id, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { step: { type: integer }, completed: { type: boolean } } }
+      responses:
+        "204": { description: Saved }
+
+  /webhooks/revenuecat:
+    post:
+      tags: [billing]
+      security: [ { revenuecat: [] } ]
+      summary: RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, additionalProperties: true }
+      responses:
+        "200": { description: Accepted }
+
+  /admin/review:
+    get:
+      tags: [admin]
+      security: [ { admin_sso: [reviewer] } ]
+      responses:
+        "200":
+          description: Review queue
+          content:
+            application/json:
+              schema: { type: object, properties: { events: { type: array, items: { $ref: "#/components/schemas/Event" } } } }
+
+  /admin/review/{event_id}:
+    post:
+      tags: [admin]
+      security: [ { admin_sso: [reviewer] } ]
+      parameters: [ { name: event_id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [confirm, reject] }, title: { type: string, maxLength: 70 }, note: { type: string } } }
+      responses:
+        "204": { description: Recorded }
+        "409": { $ref: "#/components/responses/Problem" }
+
+  /admin/feeds/{feed_id}/legal-status:
+    put:
+      tags: [admin]
+      security: [ { admin_sso: [admin] } ]
+      summary: Kill switch and legal status (audit-logged)
+      parameters: [ { $ref: "#/components/parameters/FeedId" } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [legal_status]
+              properties:
+                legal_status: { type: string, enum: [live, pending_legal, disabled] }
+                reason: { type: string }
+      responses:
+        "204": { description: Applied; streams stop within 60 s when disabled }
+
+  /admin/flags/{key}:
+    put:
+      tags: [admin]
+      security: [ { admin_sso: [admin] } ]
+      parameters: [ { name: key, in: path, required: true, schema: { type: string } } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [value], properties: { value: {} } }
+      responses:
+        "204": { description: Saved }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+    revenuecat: { type: apiKey, in: header, name: Authorization }
+    admin_sso: { type: openIdConnect, openIdConnectUrl: https://sso.squelch.example/.well-known/openid-configuration }
+
+  parameters:
+    FeedId: { name: feed_id, in: path, required: true, schema: { type: string, format: uuid } }
+    Icao24: { name: icao24, in: path, required: true, schema: { type: string, pattern: "^[0-9a-f]{6}$" } }
+
+  responses:
+    Problem:
+      description: Problem details
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        code:
+          type: string
+          enum: [invalid_request, unauthorized, upgrade_required, tier_window, replay_quota, market_restricted, feed_disabled, feed_offline, not_found, conflict, home_feed_locked, rate_limited, unavailable]
+        detail: { type: string }
+        upgrade_context: { type: string, description: "Paywall context line when code is upgrade_required, tier_window or replay_quota" }
+
+    Market: { type: string, enum: [US, CA, UK, IN] }
+    Tier: { type: string, enum: [free, premium] }
+
+    Session:
+      type: object
+      required: [access_token, refresh_token, expires_in, user]
+      properties:
+        access_token: { type: string }
+        refresh_token: { type: string }
+        expires_in: { type: integer, example: 900 }
+        user:
+          type: object
+          properties:
+            id: { type: string, format: uuid }
+            tier: { $ref: "#/components/schemas/Tier" }
+            product: { type: string, nullable: true, enum: [monthly, annual, flight_pass, student_annual, null] }
+            market: { $ref: "#/components/schemas/Market" }
+            edition: { $ref: "#/components/schemas/Market" }
+            home_feed_id: { type: string, format: uuid, nullable: true }
+            trial_ends_at: { type: string, format: date-time, nullable: true }
+
+    Config:
+      type: object
+      properties:
+        edition: { $ref: "#/components/schemas/Market" }
+        local_audio_available: { type: boolean, description: "false for UK and IN editions" }
+        notice: { type: string, nullable: true, description: "Edition notice shown on home (UK/IN)" }
+        free_delay_seconds: { type: integer, example: 60 }
+        free_replays_per_day: { type: integer, example: 3 }
+        follow_free_seconds: { type: integer, example: 120 }
+        paywall:
+          type: object
+          properties:
+            headline: { type: string }
+            offering_id: { type: string }
+            preselected_product: { type: string }
+        flags: { type: object, additionalProperties: true }
+
+    Airport:
+      type: object
+      properties:
+        icao: { type: string }
+        iata: { type: string, nullable: true }
+        name: { type: string }
+        city: { type: string }
+        market: { $ref: "#/components/schemas/Market" }
+        lat: { type: number }
+        lon: { type: number }
+        has_audio: { type: boolean }
+        aircraft_in_air: { type: integer }
+
+    Facility:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [airport, tracon, artcc, acc] }
+        ident: { type: string }
+        name: { type: string }
+
+    Feed:
+      type: object
+      required: [id, label, kind, frequency_mhz, status]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string, example: "SFO Tower" }
+        kind: { type: string, enum: [clearance, ground, tower, approach, departure, atis, center, ramp, other] }
+        frequency_mhz: { type: string, example: "120.500" }
+        airport_icao: { type: string, nullable: true }
+        facility: { $ref: "#/components/schemas/Facility" }
+        status: { type: string, enum: [live, degraded, offline] }
+        listeners: { type: integer }
+        distance_km: { type: number, nullable: true }
+
+    StreamGrant:
+      type: object
+      required: [url, rendition, expires_at]
+      properties:
+        url: { type: string, format: uri }
+        rendition: { type: string, enum: [rt, d60] }
+        delay_seconds: { type: integer }
+        expires_at: { type: string, format: date-time }
+        fallback_url: { type: string, format: uri, description: "AAC-LC rendition" }
+
+    Word:
+      type: object
+      properties:
+        w: { type: string }
+        t0_ms: { type: integer }
+        t1_ms: { type: integer }
+        conf: { type: number }
+
+    Transmission:
+      type: object
+      required: [id, feed_id, start_ts]
+      properties:
+        id: { type: string }
+        feed_id: { type: string, format: uuid }
+        start_ts: { type: string, format: date-time }
+        end_ts: { type: string, format: date-time, nullable: true }
+        audio_url: { type: string, format: uri, nullable: true }
+        transcript:
+          type: object
+          nullable: true
+          properties:
+            text: { type: string }
+            words: { type: array, items: { $ref: "#/components/schemas/Word" } }
+            speaker_role: { type: string, enum: [atc, pilot, unknown] }
+            callsigns: { type: array, items: { type: string } }
+            model_version: { type: string }
+        attribution:
+          type: object
+          nullable: true
+          properties:
+            icao24: { type: string, nullable: true }
+            score: { type: number }
+
+    Position:
+      type: object
+      properties:
+        t: { type: string, format: date-time }
+        lat: { type: number }
+        lon: { type: number }
+        alt_ft: { type: integer }
+        gs_kt: { type: number }
+        track_deg: { type: number }
+        on_ground: { type: boolean }
+
+    Aircraft:
+      type: object
+      properties:
+        icao24: { type: string }
+        callsign: { type: string }
+        flight_number: { type: string, nullable: true, example: "UA 574" }
+        registration: { type: string, nullable: true }
+        type_code: { type: string, nullable: true }
+        operator_icao: { type: string, nullable: true }
+        origin: { type: string, nullable: true }
+        destination: { type: string, nullable: true }
+        phase: { type: string }
+        position: { $ref: "#/components/schemas/Position" }
+        summary: { type: string, nullable: true, description: "One-line AI summary of the latest exchange" }
+        summary_at: { type: string, format: date-time, nullable: true }
+        controlling_feed_id: { type: string, format: uuid, nullable: true }
+
+    FollowState:
+      type: object
+      required: [icao24, state]
+      properties:
+        icao24: { type: string }
+        state: { type: string, enum: [tuned, gap, landed, lost] }
+        feed_id: { type: string, format: uuid, nullable: true }
+        reason: { type: string, enum: [handoff_heard, predicted, heard_elsewhere], nullable: true }
+        confidence: { type: number }
+        next_feed_id: { type: string, format: uuid, nullable: true }
+        eta_seconds: { type: integer, nullable: true }
+        from_label: { type: string, nullable: true }
+        to_label: { type: string, nullable: true }
+
+    Event:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [emergency, hijack, radio_failure, go_around, bird_strike, runway_incursion, medical, diversion, tfr, laser, banter] }
+        severity: { type: string, enum: [low, medium, high] }
+        status: { type: string, enum: [candidate, confirmed, published, rejected] }
+        title: { type: string }
+        summary: { type: string }
+        quote: { type: string, description: "Short quoted line for the card balloon" }
+        airport_icao: { type: string }
+        feed_id: { type: string, format: uuid }
+        icao24: { type: string, nullable: true }
+        detected_at: { type: string, format: date-time }
+        published_at: { type: string, format: date-time, nullable: true }
+        view_count: { type: integer }
+        replay_from: { type: string, format: date-time }
+        replay_to: { type: string, format: date-time }
+
+    HomeFeed:
+      type: object
+      properties:
+        pinned: { type: array, items: { $ref: "#/components/schemas/Feed" } }
+        sections:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string, enum: [happening_now, busy_now, banter, top_replays, live_traffic, learn] }
+              title: { type: string }
+              cards: { type: array, items: { $ref: "#/components/schemas/Event" } }
+        next_cursor: { type: string, nullable: true }
+
+    Clip:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        share_slug: { type: string }
+        share_url: { type: string, format: uri }
+        audio_url: { type: string, format: uri, nullable: true }
+        video_url: { type: string, format: uri, nullable: true }
+        expires_at: { type: string, format: date-time }
+
+    AlertSubscription:
+      type: object
+      required: [scope_kind, scope_value]
+      properties:
+        scope_kind: { type: string, enum: [airport, feed, aircraft, event_type] }
+        scope_value: { type: string }
+        min_severity: { type: string, enum: [low, medium, high] }
+        include_banter: { type: boolean }
+
+    Stamp:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        awarded_at: { type: string, format: date-time, nullable: true }
+        locked: { type: boolean }
+
+    Logbook:
+      type: object
+      properties:
+        hours_listened: { type: number }
+        streak_days: { type: integer }
+        airports_heard: { type: integer }
+        stamps: { type: array, items: { $ref: "#/components/schemas/Stamp" } }
+        recent: { type: array, items: { $ref: "#/components/schemas/Event" } }
+
+    LessonSummary:
+      type: object
+      properties:
+        id: { type: string }
+        title: { type: string }
+        track: { type: string }
+        ordinal: { type: integer }
+        free: { type: boolean }
+        progress_step: { type: integer }
+        steps: { type: integer }
+
+    Lesson:
+      allOf:
+        - $ref: "#/components/schemas/LessonSummary"
+        - type: object
+          properties:
+            lines:
+              type: array
+              items:
+                type: object
+                properties:
+                  speaker: { type: string, example: "Mumbai Ground" }
+                  role: { type: string, enum: [atc, pilot] }
+                  text: { type: string }
+                  audio_url: { type: string, format: uri }
+                  quiz:
+                    type: object
+                    nullable: true
+                    properties:
+                      prompt: { type: string }
+                      choices: { type: array, items: { type: string } }
+                      answer_index: { type: integer }

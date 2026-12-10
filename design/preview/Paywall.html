@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Paywall</title>
+
+</head>
+<body style="margin:0;background:#0b0e18;display:flex;justify-content:center;padding:24px 0">
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+@keyframes halo{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+@keyframes breathe{50%{opacity:.55}}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.halo{transform-box:fill-box;transform-origin:center;animation:halo 1.4s ease-out infinite}
+.halo2{animation-delay:.7s}
+.live{animation:breathe 2s ease-in-out infinite}
+.bar{transform-origin:bottom;animation:wave .9s ease-in-out infinite}
+.pop{transform-origin:bottom left;animation:pop .32s cubic-bezier(.2,.8,.2,1) both}
+.typing{animation:type 2.4s steps(40,end) both}
+@media (prefers-reduced-motion:reduce){.halo,.live,.bar,.pop,.typing{animation:none}}
+</style>
+
+<div style="width:390px;height:1160px;box-sizing:border-box;background:#1C2440;color:#FBF8F1;position:relative;overflow:hidden;display:flex;flex-direction:column">
+<div style="padding:18px 16px 0;display:flex">
+<a href="Follow.html" aria-label="Close" style="margin-left:auto;width:44px;height:44px;box-sizing:border-box;border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#FBF8F1;border-radius:99px;display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"></line><line x1="18" y1="6" x2="6" y2="18"></line></svg></a>
+</div>
+<h1 style="margin:6px 16px 0;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:50px;line-height:.95;color:#FBF8F1;text-shadow:4px 4px 0 #070910">Hear it live, not a minute late</h1>
+<div style="margin:18px 16px 0;display:flex;gap:10px">
+<div style="flex:1;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;overflow:hidden;padding:0"><svg width="100%" height="76" viewBox="0 0 110 76" aria-hidden="true" style="display:block;background:#2A3248;border-bottom:2.5px solid #11131B"><g transform="translate(30 54) rotate(-30) scale(1.1) translate(-12 -12)"><path d="M12 2L13.5 9L22 13V15L13.5 12.5L13 19L16 21V22.5L12 21.5L8 22.5V21L11 19L10.5 12.5L2 15V13L10.5 9Z" fill="#D9DCE3" stroke="#11131B" stroke-width="1.6" stroke-linejoin="round"></path></g><rect x="44" y="12" width="60" height="24" rx="11" fill="#E6E2D8" stroke="#11131B" stroke-width="2" stroke-dasharray="3 3"></rect><text x="74" y="28" text-anchor="middle" font-family="Inter" font-size="10" font-weight="800" fill="#5D6475">· · ·</text></svg><div style="padding:8px 10px"><div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:19px">Free</div><div style="font-size:12px;font-weight:600;color:#5D6475">60 s behind, no words</div></div></div>
+<div style="flex:1;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;overflow:hidden;padding:0;position:relative"><svg width="100%" height="76" viewBox="0 0 110 76" aria-hidden="true" style="display:block;background:#1F2A44;border-bottom:2.5px solid #11131B"><g transform="translate(30 54) rotate(-30) scale(1.1) translate(-12 -12)"><path d="M12 2L13.5 9L22 13V15L13.5 12.5L13 19L16 21V22.5L12 21.5L8 22.5V21L11 19L10.5 12.5L2 15V13L10.5 9Z" fill="#FFFFFF" stroke="#11131B" stroke-width="1.6" stroke-linejoin="round"></path></g><circle class="halo" cx="30" cy="54" r="18" fill="none" stroke="#33DCCB" stroke-width="2"></circle><circle class="halo halo2" cx="30" cy="54" r="18" fill="none" stroke="#33DCCB" stroke-width="2"></circle><rect x="44" y="12" width="60" height="24" rx="11" fill="#FBF8F1" stroke="#11131B" stroke-width="2"></rect><text x="74" y="28" text-anchor="middle" font-family="Inter" font-size="10" font-weight="800" fill="#11131B">Cleared</text></svg><div style="padding:8px 10px"><div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:19px">Premium</div><div style="font-size:12px;font-weight:600;color:#5D6475">Live, every word</div></div><span style="position:absolute;left:8px;top:8px"><span class="live" style="background:#FF4A3D;color:#fff;border:2px solid #11131B;border-radius:8px;padding:2px 8px;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:16px">ON AIR</span></span></div>
+</div>
+<div style="margin:18px 16px 0;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:14px;display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:12px;align-items:flex-start"><span style="color:#11131B;display:flex;margin-top:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="2"></circle><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19 5a10 10 0 0 1 0 14M5 19A10 10 0 0 1 5 5"></path></svg></span><div><div style="font-size:15px;font-weight:800">Live, not 60 seconds late</div><div style="font-size:13px;font-weight:500;color:#5D6475">Hear the call as the pilot hears it</div></div></div><div style="display:flex;gap:12px;align-items:flex-start"><span style="color:#11131B;display:flex;margin-top:2px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2" fill="currentColor"></circle><line x1="12" y1="1" x2="12" y2="4"></line><line x1="12" y1="20" x2="12" y2="23"></line><line x1="1" y1="12" x2="4" y2="12"></line><line x1="20" y1="12" x2="23" y2="12"></line></svg></span><div><div style="font-size:15px;font-weight:800">Follow any flight</div><div style="font-size:13px;font-weight:500;color:#5D6475">We switch channels with it, gate to gate</div></div></div><div style="display:flex;gap:12px;align-items:flex-start"><span style="color:#11131B;display:flex;margin-top:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg></span><div><div style="font-size:15px;font-weight:800">Rewind 30 days</div><div style="font-size:13px;font-weight:500;color:#5D6475">Map, audio and words stay in sync</div></div></div><div style="display:flex;gap:12px;align-items:flex-start"><span style="color:#11131B;display:flex;margin-top:2px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg></span><div><div style="font-size:15px;font-weight:800">Mayday alerts</div><div style="font-size:13px;font-weight:500;color:#5D6475">Know before the news does</div></div></div></div>
+<div style="margin:18px 16px 0;display:flex;flex-direction:column;gap:12px">
+
+<button type="button" style="position:relative;text-align:left;border:2.5px solid #11131B;box-shadow:4px 4px 0 #070910;background:#E4FBF7;border-radius:14px;color:#11131B;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:64px;font-family:Inter">
+<span style="width:20px;height:20px;box-sizing:border-box;border-radius:99px;border:2.5px solid #11131B;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:9px;height:9px;border-radius:99px;background:#11131B"></span></span>
+<span style="flex:1"><span style="display:block;font-size:16px;font-weight:800">Annual</span><span style="display:block;font-size:12px;font-weight:600;color:#5D6475">Works out to $4.17 a month</span></span>
+<span style="text-align:right"><span style="display:block;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:24px;line-height:1">$49.99</span><span style="display:block;font-size:11px;font-weight:700;color:#5D6475">per year</span></span>
+<span style="position:absolute;right:12px;top:-13px;transform:rotate(3deg);background:#FF4A3D;color:#fff;border:2px solid #11131B;border-radius:7px;padding:1px 8px;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:15px">Best value</span>
+</button>
+
+<button type="button" style="position:relative;text-align:left;border:2.5px solid #11131B;box-shadow:2px 2px 0 #070910;background:#FBF8F1;border-radius:14px;color:#11131B;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:64px;font-family:Inter">
+<span style="width:20px;height:20px;box-sizing:border-box;border-radius:99px;border:2.5px solid #11131B;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:9px;height:9px;border-radius:99px;background:transparent"></span></span>
+<span style="flex:1"><span style="display:block;font-size:16px;font-weight:800">Monthly</span><span style="display:block;font-size:12px;font-weight:600;color:#5D6475">Cancel any month</span></span>
+<span style="text-align:right"><span style="display:block;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:24px;line-height:1">$6.99</span><span style="display:block;font-size:11px;font-weight:700;color:#5D6475">per month</span></span>
+
+</button>
+
+<button type="button" style="position:relative;text-align:left;border:2.5px solid #11131B;box-shadow:2px 2px 0 #070910;background:#FBF8F1;border-radius:14px;color:#11131B;padding:12px 14px;display:flex;align-items:center;gap:12px;min-height:64px;font-family:Inter">
+<span style="width:20px;height:20px;box-sizing:border-box;border-radius:99px;border:2.5px solid #11131B;display:flex;align-items:center;justify-content:center;flex:none"><span style="width:9px;height:9px;border-radius:99px;background:transparent"></span></span>
+<span style="flex:1"><span style="display:block;font-size:16px;font-weight:800">Flight pass</span><span style="display:block;font-size:12px;font-weight:600;color:#5D6475">One trip. Never renews</span></span>
+<span style="text-align:right"><span style="display:block;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:24px;line-height:1">$1.99</span><span style="display:block;font-size:11px;font-weight:700;color:#5D6475">for 24 hours</span></span>
+
+</button>
+
+</div>
+
+<div style="margin:18px 16px 0;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:14px">
+<div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:20px;margin-bottom:10px">How your free week works</div>
+<div style="display:flex;gap:0;position:relative">
+<div style="position:absolute;left:12px;right:12px;top:11px;border-top:2.5px dashed #11131B"></div>
+<div style="flex:1;position:relative"><span style="display:block;width:24px;height:24px;box-sizing:border-box;border-radius:99px;background:#33DCCB;border:2.5px solid #11131B"></span><div style="font-size:13px;font-weight:800;margin-top:6px">Today</div><div style="font-size:12px;font-weight:500;color:#5D6475;line-height:1.3">Everything unlocked</div></div>
+<div style="flex:1;position:relative"><span style="display:block;width:24px;height:24px;box-sizing:border-box;border-radius:99px;background:#FBF8F1;border:2.5px solid #11131B"></span><div style="font-size:13px;font-weight:800;margin-top:6px">Day 5</div><div style="font-size:12px;font-weight:500;color:#5D6475;line-height:1.3">We send a reminder</div></div>
+<div style="flex:1;position:relative"><span style="display:block;width:24px;height:24px;box-sizing:border-box;border-radius:99px;background:#FBF8F1;border:2.5px solid #11131B"></span><div style="font-size:13px;font-weight:800;margin-top:6px">Day 7</div><div style="font-size:12px;font-weight:500;color:#5D6475;line-height:1.3">$49.99 billed unless you cancel</div></div>
+</div>
+</div>
+
+
+<div style="margin-top:auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:10px">
+<button type="button" style="border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#33DCCB;height:56px;font-size:17px">Start my free week</button>
+<a href="Main.html" style="text-align:center;color:#FBF8F1;font-weight:700;font-size:14px;padding:10px">Keep listening free</a>
+<div style="display:flex;justify-content:center;gap:18px;font-size:12px;font-weight:600"><a href="Main.html" style="color:#AAB2C4">Restore purchase</a><a href="Main.html" style="color:#AAB2C4">Terms</a><a href="Main.html" style="color:#AAB2C4">Privacy</a></div>
+</div>
+</div>
+
+
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Onboarding</title>
+
+</head>
+<body style="margin:0;background:#0b0e18;display:flex;justify-content:center;padding:24px 0">
+
+
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&amp;family=Inter:wght@400;500;600;700;800&amp;display=swap">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-decoration:none}
+@keyframes halo{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.1);opacity:0}}
+@keyframes breathe{50%{opacity:.55}}
+@keyframes wave{0%,100%{transform:scaleY(.35)}50%{transform:scaleY(1)}}
+@keyframes pop{0%{transform:scale(.92);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes type{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.halo{transform-box:fill-box;transform-origin:center;animation:halo 1.4s ease-out infinite}
+.halo2{animation-delay:.7s}
+.live{animation:breathe 2s ease-in-out infinite}
+.bar{transform-origin:bottom;animation:wave .9s ease-in-out infinite}
+.pop{transform-origin:bottom left;animation:pop .32s cubic-bezier(.2,.8,.2,1) both}
+.typing{animation:type 2.4s steps(40,end) both}
+@media (prefers-reduced-motion:reduce){.halo,.live,.bar,.pop,.typing{animation:none}}
+</style>
+
+<div style="width:390px;height:844px;box-sizing:border-box;background:#1C2440;color:#FBF8F1;position:relative;overflow:hidden;display:flex;flex-direction:column">
+<div style="padding:18px 16px 0;display:flex;align-items:center">
+<div style="display:flex;gap:6px" aria-label="Step 1 of 2"><span style="width:24px;height:8px;border-radius:9px;background:#33DCCB;border:1.5px solid #11131B"></span><span style="width:8px;height:8px;border-radius:9px;background:#3A4566"></span></div>
+<a href="Main.html" style="margin-left:auto;border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#FBF8F1;padding:8px 14px;font-size:14px">Skip</a>
+</div>
+<h1 style="margin:22px 16px 0;font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:52px;line-height:.95;color:#FBF8F1;text-shadow:4px 4px 0 #070910">Hear the tower. See the plane. Read every word.</h1>
+<div style="margin:22px 16px 0;display:flex;gap:10px">
+<div style="flex:1;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:0;overflow:hidden;display:flex;flex-direction:column"><svg width="100%" height="92" viewBox="0 0 110 92" aria-hidden="true" style="display:block;background:#1F2A44;border-bottom:2.5px solid #11131B"><g transform="translate(40 50)"><rect x="-5" y="-4" width="10" height="22" fill="#2A3348" stroke="#11131B" stroke-width="1.5"></rect><path d="M-11 -4 L11 -4 L8 -14 L-8 -14 Z" fill="#33DCCB" stroke="#11131B" stroke-width="1.5"></path></g><rect x="56" y="14" width="48" height="22" rx="10" fill="#FBF8F1" stroke="#11131B" stroke-width="2"></rect><text x="80" y="29" text-anchor="middle" font-family="Inter" font-size="9" font-weight="800" fill="#11131B">Cleared</text></svg><div style="padding:6px 8px 8px"><div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:17px;line-height:1.05">Tower talks</div><div style="font-size:11px;font-weight:600;color:#5D6475;margin-top:2px;line-height:1.25">Live from the airport</div></div></div>
+<div style="flex:1;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:0;overflow:hidden;display:flex;flex-direction:column"><svg width="100%" height="92" viewBox="0 0 110 92" aria-hidden="true" style="display:block;background:#1F2A44;border-bottom:2.5px solid #11131B"><g transform="translate(46 58) rotate(-30) scale(1.3) translate(-12 -12)"><path d="M12 2L13.5 9L22 13V15L13.5 12.5L13 19L16 21V22.5L12 21.5L8 22.5V21L11 19L10.5 12.5L2 15V13L10.5 9Z" fill="#FFFFFF" stroke="#11131B" stroke-width="1.6" stroke-linejoin="round"></path></g><circle class="halo" cx="46" cy="58" r="18" fill="none" stroke="#33DCCB" stroke-width="2"></circle><circle class="halo halo2" cx="46" cy="58" r="18" fill="none" stroke="#33DCCB" stroke-width="2"></circle><rect x="58" y="14" width="46" height="22" rx="10" fill="#FBF8F1" stroke="#11131B" stroke-width="2"></rect><text x="81" y="29" text-anchor="middle" font-family="Inter" font-size="9" font-weight="800" fill="#11131B">Roger</text></svg><div style="padding:6px 8px 8px"><div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:17px;line-height:1.05">Plane answers</div><div style="font-size:11px;font-weight:600;color:#5D6475;margin-top:2px;line-height:1.25">It lights up on the map</div></div></div>
+<div style="flex:1;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:0;overflow:hidden;display:flex;flex-direction:column"><svg width="100%" height="92" viewBox="0 0 110 92" aria-hidden="true" style="display:block;background:#1F2A44;border-bottom:2.5px solid #11131B"><rect x="18" y="39.0" width="5" height="14" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="27" y="31.0" width="5" height="30" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="36" y="36.0" width="5" height="20" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="45" y="26.0" width="5" height="40" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="54" y="33.0" width="5" height="26" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="63" y="29.0" width="5" height="34" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="72" y="38.0" width="5" height="16" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="81" y="34.0" width="5" height="24" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect><rect x="90" y="41.0" width="5" height="10" rx="2.5" fill="#33DCCB" stroke="#11131B" stroke-width="1.2"></rect></svg><div style="padding:6px 8px 8px"><div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:17px;line-height:1.05">You hear it</div><div style="font-size:11px;font-weight:600;color:#5D6475;margin-top:2px;line-height:1.25">About 3 s behind real life</div></div></div>
+</div>
+<div style="margin:22px 16px 0;background:#FBF8F1;color:#11131B;border:2.5px solid #11131B;border-radius:14px;box-shadow:4px 4px 0 #070910;padding:12px 14px">
+<div style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:22px">3 airports near you are on air</div>
+<div style="display:flex;align-items:center;gap:10px;padding:8px 0;"><span style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:26px;width:52px;line-height:1">SFO</span><span style="flex:1;font-size:14px;font-weight:700">San Francisco Intl</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#5D6475"><span class="live" style="width:7px;height:7px;border-radius:9px;background:#FF4A3D;border:1.5px solid #11131B"></span>13 mi</span></div><div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:2px dashed #C9C3B4;"><span style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:26px;width:52px;line-height:1">OAK</span><span style="flex:1;font-size:14px;font-weight:700">Oakland Intl</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#5D6475"><span class="live" style="width:7px;height:7px;border-radius:9px;background:#FF4A3D;border:1.5px solid #11131B"></span>11 mi</span></div><div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:2px dashed #C9C3B4;"><span style="font-family:Bangers,Impact,sans-serif;letter-spacing:.03em;font-weight:400;font-size:26px;width:52px;line-height:1">SJC</span><span style="flex:1;font-size:14px;font-weight:700">San José Intl</span><span style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#5D6475"><span class="live" style="width:7px;height:7px;border-radius:9px;background:#FF4A3D;border:1.5px solid #11131B"></span>34 mi</span></div>
+</div>
+<div style="margin-top:auto;padding:0 16px 28px;display:flex;flex-direction:column;gap:10px">
+<a href="Player.html" style="border:2.5px solid #11131B;border-radius:12px;box-shadow:3px 3px 0 #070910;font:800 15px Inter;color:#11131B;background:#33DCCB;height:56px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"></path></svg>Start listening free</a>
+<button type="button" style="height:44px;border:0;background:none;color:#C9CFDC;font:700 14px Inter">Pick another airport</button>
+</div>
+</div>
+
+
+</body>
+</html>

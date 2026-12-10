@@ -1,0 +1,17 @@
+# Data sources
+
+| Data | Source | Licence / terms | Used for |
+| --- | --- | --- | --- |
+| US airports, frequencies, facilities, airspace | FAA NASR 28-day subscription (APT, FRQ, TWR, ARTCC, airspace shapefiles) | US government public domain | Airports, feed frequencies, AutoSwitch geometry |
+| Canadian airports and frequencies | Nav Canada Canada Flight Supplement / Designated Airspace Handbook (check licence before bundling) | Nav Canada terms | Canadian feeds, ACC geometry |
+| UK and Indian airports (maps only) | OurAirports (public domain) + OpenStreetMap | Public domain / ODbL | Airport list and maps for UK and India editions |
+| Airport geometry (runways, taxiways, aprons, buildings) | OpenStreetMap aeroway features | ODbL, attribute "© OpenStreetMap contributors" | Night map vector tiles |
+| ADS-B positions | Own receivers; adsb.lol API | Own data; ODbL (attribute "Aircraft data © adsb.lol contributors, ODbL") | Live map, attribution, follow |
+| Aircraft registry (type, registration) | FAA Releasable Aircraft Database; Transport Canada CCARCS | Public | Aircraft type and category |
+| Block list | FAA LADD (licensed access), owner requests, privacy requests | FAA terms | Privacy filtering |
+| TFRs | FAA TFR feed | Public | TFR events |
+| Airline telephony | `data/telephony.csv` (seed; extend from ICAO Doc 8585 references you are licensed to use) | Internal | Callsign parsing |
+
+Do not use LiveATC, Broadcastify, FlightAware, Flightradar24 or ADS-B Exchange community data in production.
+
+Load scripts live in `tools/loaders/` (create them): `nasr_load`, `ourairports_load`, `osm_aeroway_tiles`, `faa_registry_load`, `ladd_load`, `telephony_load`.

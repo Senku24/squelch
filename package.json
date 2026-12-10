@@ -1,0 +1,14 @@
+{
+  "name": "squelch",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "contracts": "pnpm --filter @squelch/contracts generate"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0"
+  }
+}

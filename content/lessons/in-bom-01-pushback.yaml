@@ -1,0 +1,14 @@
+id: in-bom-01-pushback
+edition: IN
+track: pushback-to-takeoff
+ordinal: 3
+title: Pushback to takeoff at Mumbai
+free: false
+airport: VABB
+lines:
+  - { speaker: Air India 101, role: pilot, voice: pilot_in_male_1, text: "Mumbai Ground, Air India 101, stand 42, request pushback." }
+  - { speaker: Mumbai Ground, role: atc, voice: atc_in_female_1, text: "Air India 101, pushback approved, face west." }
+  - quiz: { prompt: "What does the pilot read back?", choices: ["Pushback approved, facing west, Air India 101.", "Cleared for takeoff, Air India 101.", "Taxi to holding point, Air India 101."], answer_index: 0 }
+  - { speaker: Air India 101, role: pilot, voice: pilot_in_male_1, text: "Pushback approved, facing west, Air India 101." }
+  - { speaker: Air India 101, role: pilot, voice: pilot_in_male_1, text: "Air India 101, request taxi." }
+  - { speaker: Mumbai Ground, role: atc, voice: atc_in_female_1, text: "Air India 101, taxi to holding point runway 27 via November, Alpha." }

@@ -1,0 +1,12 @@
+id: us-sfo-01-landing
+edition: US
+track: approach-and-landing
+ordinal: 1
+title: Cleared to land at San Francisco
+free: true
+airport: KSFO
+lines:
+  - { speaker: United 2209, role: pilot, voice: pilot_us_male_1, text: "San Francisco Tower, United 2209, 6 mile final, runway 28 left." }
+  - { speaker: SFO Tower, role: atc, voice: atc_us_female_1, text: "United 2209, San Francisco Tower, runway 28 left, cleared to land, wind 240 at 12." }
+  - quiz: { prompt: "What must United 2209 read back?", choices: ["Runway 28 left, cleared to land, United 2209.", "Wind 240 at 12, United 2209.", "Roger, United 2209."], answer_index: 0 }
+  - { speaker: United 2209, role: pilot, voice: pilot_us_male_1, text: "Runway 28 left, cleared to land, United 2209." }
