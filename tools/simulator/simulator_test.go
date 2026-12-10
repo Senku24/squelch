@@ -1,0 +1,175 @@
+package main
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/squelch/squelch/packages/edgekit/proto"
+	"github.com/squelch/squelch/packages/edgekit/sink"
+	"github.com/squelch/squelch/tools/simulator/internal/edgesim"
+	"github.com/squelch/squelch/tools/simulator/internal/render"
+)
+
+func renderer(t *testing.T) *render.Renderer {
+	t.Helper()
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg not installed")
+	}
+	r, err := render.New("synth", t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+func TestScenariosValidateAndRender(t *testing.T) {
+	r := renderer(t)
+	paths, err := scenarioPaths(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	required := []string{"normal_tower", "handoff_approach_to_tower", "mayday_bird_strike", "stuck_squelch", "receiver_drop", "go_around"}
+	for _, want := range required {
+		found := false
+		for _, p := range paths {
+			found = found || strings.HasSuffix(p, want+".yaml")
+		}
+		if !found {
+			t.Errorf("required scenario %s.yaml missing", want)
+		}
+	}
+	for _, p := range paths {
+		if _, err := prepare(context.Background(), p, r); err != nil {
+			t.Errorf("%s: %v", p, err)
+		}
+	}
+}
+
+func TestEndToEndWithFaults(t *testing.T) {
+	r := renderer(t)
+	for _, enc := range []proto.Encoding{proto.CBOR, proto.JSON} {
+		t.Run(enc.String(), func(t *testing.T) {
+			res := runOne(context.Background(), "testdata/mini_faults.yaml", r, 40, enc, t.Logf)
+			if !res.Pass {
+				t.Fatalf("failures: %v", res.Failures)
+			}
+		})
+	}
+}
+
+func TestResquelchCommandEndsStuckCarrier(t *testing.T) {
+	r := renderer(t)
+	p, err := prepare(context.Background(), "testdata/mini_faults.yaml", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.S.Faults = p.S.Faults[:1] // keep the stuck carrier, drop the uplink fault
+	srv, err := sink.Start(sink.Config{AllowedFingerprints: allowedFingerprints()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+
+	const speed = 20.0 // stuck carrier: scenario 20 s..80 s = wall 1.0 s..4.0 s
+	go func() {
+		time.Sleep(1600 * time.Millisecond)
+		if err := srv.SendCommand(p.S.ReceiverID(), proto.Command{Name: proto.CommandResquelch, FeedID: p.S.Feeds[0].ID}); err != nil {
+			t.Errorf("command: %v", err)
+		}
+	}()
+	st, err := edgesim.Run(context.Background(), p.S, p.TL, edgesim.Options{URL: srv.URL(), Speed: speed})
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(200 * time.Millisecond)
+	rep := srv.Report()
+	if v := rep.Violations(); len(v) > 0 {
+		t.Fatalf("violations: %v", v)
+	}
+	tower := rep.Feed(p.S.Feeds[0].ID)
+	reasons := map[string]int{}
+	for _, tx := range tower.Transmissions {
+		reasons[tx.Reason]++
+	}
+	if st.Resquelched != 1 || reasons[proto.CloseCommand] != 1 || tower.ForcedResquelch != 0 || !tower.StuckReported {
+		t.Fatalf("resquelched=%d reasons=%v forced=%d stuck=%v", st.Resquelched, reasons, tower.ForcedResquelch, tower.StuckReported)
+	}
+}
+
+func TestVerifyCatchesLostFrames(t *testing.T) {
+	r := renderer(t)
+	p, err := prepare(context.Background(), "testdata/mini_faults.yaml", r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := edgesim.Stats{LiveFrames: map[string]int{p.S.Feeds[0].ID: 10}, ReachedMs: 100000}
+	var failures []string
+	verify(p.S, st, sink.Report{}, func(f string, a ...any) { failures = append(failures, f) })
+	if len(failures) == 0 {
+		t.Fatal("verify accepted a report missing every frame")
+	}
+}
+
+// A recorded file replays like a TTS call, with and without the radio chain.
+func TestRecordedAudioTransmission(t *testing.T) {
+	r := renderer(t)
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "rec"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	wav := filepath.Join(dir, "rec", "call.wav")
+	if out, err := exec.Command("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi",
+		"-i", "sine=frequency=700:duration=2:sample_rate=44100", wav).CombinedOutput(); err != nil {
+		t.Fatalf("ffmpeg: %v: %s", err, out)
+	}
+	yaml := `name: recorded
+description: recorded-audio transmissions
+duration_s: 20
+receiver: ksfo-sim-01
+airport: KSFO
+feeds:
+  - { id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b, label: SFO Tower, frequency_khz: 120500 }
+transmissions:
+  - { at: 2, feed: SFO Tower, speaker: atc, callsign: UAL574, audio: rec/call.wav, text: "United five seventy four, contact ground." }
+  - { at: 8, feed: SFO Tower, speaker: pilot, callsign: UAL574, audio: rec/call.wav, audio_raw: true }
+aircraft:
+  - icao24: a4c2f1
+    callsign: UAL574
+    track:
+      - { t: 0,  lat: 37.60, lon: -122.33, alt_ft: 500, gs_kt: 140 }
+      - { t: 20, lat: 37.62, lon: -122.38, alt_ft: 13,  gs_kt: 10, on_ground: true }
+expect:
+  min_transmissions: 2
+`
+	path := filepath.Join(dir, "recorded.yaml")
+	if err := os.WriteFile(path, []byte(yaml), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, err := prepare(context.Background(), path, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, a := range p.Audio {
+		// 2 s of audio; the radio chain adds a 150 ms key-up and a 250 ms tail.
+		if got := float64(len(a.PCM)) / render.SampleRate; got < 1.9 || got > 2.6 {
+			t.Errorf("transmission %d: %.2fs of audio, want about 2s", i, got)
+		}
+	}
+	if res := runOne(context.Background(), path, r, 20, proto.CBOR, t.Logf); !res.Pass {
+		t.Fatalf("failures: %v", res.Failures)
+	}
+
+	// Paths may not escape the scenario directory.
+	bad := strings.Replace(yaml, "audio: rec/call.wav, text", "audio: ../call.wav, text", 1)
+	if err := os.WriteFile(path, []byte(bad), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := prepare(context.Background(), path, r); err == nil || !strings.Contains(err.Error(), "relative path") {
+		t.Fatalf("want a path error, got %v", err)
+	}
+}

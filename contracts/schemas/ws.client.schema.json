@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ws-client",
+  "oneOf": [
+    {
+      "title": "WsClientSubscribe",
+      "type": "object",
+      "required": [
+        "type",
+        "channel"
+      ],
+      "properties": {
+        "type": {
+          "const": "subscribe"
+        },
+        "channel": {
+          "enum": [
+            "feed",
+            "bbox",
+            "aircraft"
+          ]
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "bbox": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "icao24": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{6}$"
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    {
+      "title": "WsClientUnsubscribe",
+      "type": "object",
+      "required": [
+        "type",
+        "sub_id"
+      ],
+      "properties": {
+        "type": {
+          "const": "unsubscribe"
+        },
+        "sub_id": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "title": "WsClientFollow",
+      "type": "object",
+      "required": [
+        "type",
+        "icao24"
+      ],
+      "properties": {
+        "type": {
+          "const": "follow"
+        },
+        "icao24": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{6}$"
+        }
+      }
+    },
+    {
+      "title": "WsClientUnfollow",
+      "type": "object",
+      "required": [
+        "type",
+        "icao24"
+      ],
+      "properties": {
+        "type": {
+          "const": "unfollow"
+        },
+        "icao24": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{6}$"
+        }
+      }
+    },
+    {
+      "title": "WsClientPing",
+      "type": "object",
+      "required": [
+        "type",
+        "t"
+      ],
+      "properties": {
+        "type": {
+          "const": "ping"
+        },
+        "t": {
+          "type": "integer"
+        }
+      }
+    },
+    {
+      "title": "WsClientPlayerReport",
+      "type": "object",
+      "required": [
+        "type",
+        "feed_id",
+        "latency_ms",
+        "rendition"
+      ],
+      "properties": {
+        "type": {
+          "const": "player_report"
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "latency_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rendition": {
+          "enum": [
+            "rt",
+            "d60"
+          ]
+        }
+      }
+    }
+  ]
+}

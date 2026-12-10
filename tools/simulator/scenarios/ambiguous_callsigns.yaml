@@ -1,0 +1,50 @@
+name: ambiguous_callsigns
+description: >
+  Two United flights with near-identical callsigns (UAL574 and UAL547) are on parallel finals.
+  Several pilot replies clip or omit the callsign, so the talking aircraft cannot be told apart
+  from audio or geometry (acceptance B4: no halo, no balloon tail). Ground truth (callsign) is
+  still recorded for scoring attribution.
+duration_s: 180
+receiver: ksfo-sim-01
+airport: KSFO
+feeds:
+  - { id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b, label: SFO Tower, frequency_khz: 120500 }
+
+transmissions:
+  - { at: 5,   feed: SFO Tower, speaker: pilot, callsign: UAL574, voice: pilot1, text: "San Francisco tower, United five seventy four, ILS two eight left." }
+  - { at: 13,  feed: SFO Tower, speaker: atc,   callsign: UAL574, voice: atc1,   text: "United five seventy four, San Francisco tower, runway two eight left, cleared to land. Caution, similar callsign United five forty seven on the right side." }
+  - { at: 26,  feed: SFO Tower, speaker: pilot, callsign: UAL574, voice: pilot1, text: "Cleared to land." }
+  - { at: 38,  feed: SFO Tower, speaker: pilot, callsign: UAL547, voice: pilot2, text: "Tower, United five forty seven, visual two eight right." }
+  - { at: 46,  feed: SFO Tower, speaker: atc,   callsign: UAL547, voice: atc1,   text: "United five forty seven, runway two eight right, cleared to land." }
+  - { at: 55,  feed: SFO Tower, speaker: pilot, callsign: UAL547, voice: pilot2, text: "Roger, cleared to land, United." }
+  - { at: 70,  feed: SFO Tower, speaker: atc,   callsign: UAL574, voice: atc1,   text: "United five seventy four, say again, was that for you?" }
+  - { at: 78,  feed: SFO Tower, speaker: pilot, callsign: UAL574, voice: pilot1, text: "Uh, seventy four, affirmative." }
+  - { at: 92,  feed: SFO Tower, speaker: pilot, callsign: UAL547, voice: pilot2, text: "Say again for United?" }
+  - { at: 100, feed: SFO Tower, speaker: atc,   callsign: UAL547, voice: atc1,   text: "United five forty seven, wind two eight zero at one two, runway two eight right, cleared to land." }
+  - { at: 112, feed: SFO Tower, speaker: pilot, callsign: UAL547, voice: pilot2, text: "Two eight right, cleared to land." }
+
+aircraft:
+  - icao24: a4c2f1
+    callsign: UAL574
+    type_code: B738
+    category: A3
+    track:
+      - { t: 0,   lat: 37.5499, lon: -122.2081, alt_ft: 2550, gs_kt: 155, squawk: "4521" }
+      - { t: 120, lat: 37.6040, lon: -122.3387, alt_ft: 320,  gs_kt: 140 }
+      - { t: 135, lat: 37.6117, lon: -122.3573, alt_ft: 20,   gs_kt: 138 }
+      - { t: 160, lat: 37.6194, lon: -122.3759, alt_ft: 13,   gs_kt: 40, on_ground: true }
+      - { t: 180, lat: 37.6210, lon: -122.3797, alt_ft: 13,   gs_kt: 10, on_ground: true }
+  - icao24: a4c8e3
+    callsign: UAL547
+    type_code: B39M
+    category: A3
+    track:
+      - { t: 0,   lat: 37.5522, lon: -122.2090, alt_ft: 2600, gs_kt: 155, squawk: "4533" }
+      - { t: 120, lat: 37.6062, lon: -122.3395, alt_ft: 340,  gs_kt: 140 }
+      - { t: 136, lat: 37.6136, lon: -122.3577, alt_ft: 20,   gs_kt: 138 }
+      - { t: 160, lat: 37.6213, lon: -122.3763, alt_ft: 13,   gs_kt: 40, on_ground: true }
+      - { t: 180, lat: 37.6229, lon: -122.3801, alt_ft: 13,   gs_kt: 10, on_ground: true }
+
+expect:
+  aircraft: 2
+  min_transmissions: 11

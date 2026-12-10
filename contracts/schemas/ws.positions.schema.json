@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "positions",
+  "title": "WsPositions",
+  "type": "object",
+  "required": [
+    "type",
+    "sub_id",
+    "t",
+    "aircraft"
+  ],
+  "properties": {
+    "type": {
+      "const": "positions"
+    },
+    "sub_id": {
+      "type": "string"
+    },
+    "t": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aircraft": {
+      "type": "array",
+      "items": {
+        "title": "WsPositionAircraft",
+        "type": "object",
+        "required": [
+          "icao24",
+          "lat",
+          "lon",
+          "on_ground"
+        ],
+        "properties": {
+          "icao24": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{6}$"
+          },
+          "callsign": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lat": {
+            "type": "number"
+          },
+          "lon": {
+            "type": "number"
+          },
+          "alt_ft": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "gs_kt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "track_deg": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "on_ground": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "type_code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

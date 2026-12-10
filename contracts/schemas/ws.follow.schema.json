@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "follow",
+  "title": "WsFollow",
+  "type": "object",
+  "required": [
+    "type",
+    "icao24",
+    "state"
+  ],
+  "properties": {
+    "type": {
+      "const": "follow"
+    },
+    "icao24": {
+      "type": "string"
+    },
+    "state": {
+      "enum": [
+        "tuned",
+        "gap",
+        "landed",
+        "lost"
+      ]
+    },
+    "feed_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "reason": {
+      "enum": [
+        "handoff_heard",
+        "predicted",
+        "heard_elsewhere",
+        null
+      ]
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "from_label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "to_label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "next_feed_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "eta_seconds": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  }
+}

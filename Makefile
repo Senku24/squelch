@@ -1,4 +1,4 @@
-.PHONY: dev dev-down test e2e lint contracts migrate seed lessons
+.PHONY: dev dev-down test e2e lint contracts migrate seed lessons sim sim-sink sim-certs
 
 COMPOSE := docker compose -f infra/docker-compose.yml
 DATABASE_URL ?= postgres://squelch:squelch@localhost:55432/squelch?sslmode=disable
@@ -34,6 +34,12 @@ test:
 	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do \
 		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go test ./...); fi; \
 	done
+	@(cd packages/contracts/go && go test ./...)
+	@(cd packages/edgekit && go test ./...)
+	@echo "==> Running Swift contract tests (macOS only)"
+	@if command -v swift >/dev/null 2>&1 && [ "$$(uname)" = Darwin ]; then \
+		(cd packages/contracts/swift && swift test -q); \
+	fi
 	@echo "==> Running Python tests"
 	@if [ -f services/asr/pyproject.toml ]; then \
 		(cd services/asr && .venv/bin/pytest -q 2>/dev/null || python3 -m pytest -q); \
@@ -46,6 +52,8 @@ lint:
 	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do \
 		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go vet ./...); fi; \
 	done
+	@(cd packages/contracts/go && go vet ./...)
+	@(cd packages/edgekit && go vet ./...)
 	@echo "==> Running Python lint"
 	@if [ -f services/asr/pyproject.toml ] && command -v ruff >/dev/null 2>&1; then \
 		(cd services/asr && ruff check .); \
@@ -53,13 +61,25 @@ lint:
 	@echo "==> Running TypeScript lint"
 	@if [ -d node_modules ]; then pnpm lint; fi
 
+# Acceptance scenarios. WP3: every simulator scenario streams its full length over the edge
+# protocol to the reference sink (mTLS, CBOR) and is verified frame by frame. Later work packages
+# add scenarios that run against the full local stack.
+SIM_SPEED ?= 10
+SIM_TTS ?= auto
 e2e:
-	@if [ -d tests/e2e ]; then \
-		echo "Running E2E acceptance suite..."; \
-		$(COMPOSE) up -d --wait; \
-	else \
-		echo "tests/e2e not yet initialized"; \
-	fi
+	@echo "==> Simulator scenarios (tts=$(SIM_TTS), speed=$(SIM_SPEED)x)"
+	@cd tools/simulator && go run . e2e --tts $(SIM_TTS) --speed $(SIM_SPEED) --report-dir ../../.e2e-reports/simulator
+
+# Run one scenario against a local ingest (or `make sim-sink` in another terminal).
+SCENARIO ?= normal_tower
+sim:
+	@cd tools/simulator && go run . run --loop scenarios/$(SCENARIO).yaml
+
+sim-sink:
+	@cd tools/simulator && go run . sink
+
+sim-certs:
+	@cd tools/simulator && go run . certs --out certs
 
 lessons:
 	@if [ -f services/asr/scripts/build_lessons.py ]; then \

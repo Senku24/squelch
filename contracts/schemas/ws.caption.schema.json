@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "caption",
+  "title": "WsCaption",
+  "type": "object",
+  "required": [
+    "type",
+    "transmission_id",
+    "feed_id",
+    "start_ts",
+    "words",
+    "final"
+  ],
+  "properties": {
+    "type": {
+      "const": "caption"
+    },
+    "sub_id": {
+      "type": "string"
+    },
+    "transmission_id": {
+      "type": "string"
+    },
+    "feed_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "start_ts": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "words": {
+      "type": "array",
+      "items": {
+        "title": "WordTiming",
+        "type": "object",
+        "required": [
+          "w",
+          "t0_ms",
+          "t1_ms"
+        ],
+        "properties": {
+          "w": {
+            "type": "string"
+          },
+          "t0_ms": {
+            "type": "integer"
+          },
+          "t1_ms": {
+            "type": "integer"
+          },
+          "conf": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "final": {
+      "type": "boolean"
+    },
+    "speaker_role": {
+      "enum": [
+        "atc",
+        "pilot",
+        "unknown"
+      ]
+    },
+    "speaker_label": {
+      "type": "string"
+    },
+    "model_version": {
+      "type": "string"
+    }
+  }
+}

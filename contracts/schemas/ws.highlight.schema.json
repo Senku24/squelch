@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "highlight",
+  "title": "WsHighlight",
+  "type": "object",
+  "required": [
+    "type",
+    "transmission_id",
+    "feed_id",
+    "icao24",
+    "score",
+    "state"
+  ],
+  "properties": {
+    "type": {
+      "const": "highlight"
+    },
+    "sub_id": {
+      "type": "string"
+    },
+    "transmission_id": {
+      "type": "string"
+    },
+    "feed_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "icao24": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "pattern": "^[0-9a-f]{6}$"
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "state": {
+      "enum": [
+        "transmitting",
+        "addressed",
+        "ended"
+      ]
+    }
+  }
+}

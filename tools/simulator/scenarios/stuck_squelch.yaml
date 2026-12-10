@@ -1,0 +1,62 @@
+name: stuck_squelch
+description: >
+  A carrier on SFO Tower keys up at 40 s and never drops (a stuck microphone). After 60 s the edge
+  forces a re-squelch (carrier_close reason forced_resquelch), raises its threshold by 3 dB and
+  reports stuck_squelch in health. Ground keeps talking throughout; Tower traffic resumes after the
+  re-squelch (acceptance C3: feed degraded and auto-muted within 60 s, recovers after re-squelch).
+duration_s: 240
+receiver: ksfo-sim-01
+airport: KSFO
+feeds:
+  - { id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b, label: SFO Tower, frequency_khz: 120500 }
+  - { id: 30000000-0000-7000-8000-000000000002, label: SFO Ground, frequency_khz: 121800 }
+
+faults:
+  - { at: 40, kind: stuck_carrier, feed: SFO Tower, duration_s: 120 }
+
+transmissions:
+  - { at: 5,   feed: SFO Tower,  speaker: pilot, callsign: UAL574,  voice: pilot1, text: "San Francisco tower, United five seventy four, ILS two eight left." }
+  - { at: 12,  feed: SFO Tower,  speaker: atc,   callsign: UAL574,  voice: atc1,   text: "United five seventy four, San Francisco tower, runway two eight left, cleared to land." }
+  - { at: 20,  feed: SFO Tower,  speaker: pilot, callsign: UAL574,  voice: pilot1, text: "Cleared to land two eight left, United five seventy four." }
+  - { at: 30,  feed: SFO Ground, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "San Francisco ground, Alaska three thirty one, gate fifty three, ready to taxi with information Kilo." }
+  - { at: 40,  feed: SFO Ground, speaker: atc,   callsign: ASA331,  voice: atc2,   text: "Alaska three thirty one, San Francisco ground, runway one right, taxi via Alpha, hold short of Bravo." }
+  - { at: 50,  feed: SFO Ground, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "One right via Alpha, hold short Bravo, Alaska three thirty one." }
+  - { at: 75,  feed: SFO Ground, speaker: atc,   callsign: ASA331,  voice: atc2,   text: "Alaska three thirty one, cross Bravo, continue to one right, monitor tower." }
+  - { at: 84,  feed: SFO Ground, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Cross Bravo, monitoring tower, Alaska three thirty one." }
+  - { at: 105, feed: SFO Tower,  speaker: atc,   callsign: ASA331,  voice: atc1,   text: "Aircraft holding the mic on tower, check your push to talk. Alaska three thirty one, runway one right, line up and wait." }
+  - { at: 117, feed: SFO Tower,  speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Line up and wait one right, Alaska three thirty one." }
+  - { at: 140, feed: SFO Tower,  speaker: atc,   callsign: ASA331,  voice: atc1,   text: "Alaska three thirty one, runway one right, cleared for takeoff." }
+  - { at: 148, feed: SFO Tower,  speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Cleared for takeoff one right, Alaska three thirty one." }
+  - { at: 170, feed: SFO Ground, speaker: pilot, callsign: UAL574,  voice: pilot1, text: "Ground, United five seventy four, clear of two eight left at Foxtrot." }
+  - { at: 178, feed: SFO Ground, speaker: atc,   callsign: UAL574,  voice: atc2,   text: "United five seventy four, taxi to the gate via Alpha." }
+  - { at: 200, feed: SFO Tower,  speaker: atc,   callsign: ASA331,  voice: atc1,   text: "Alaska three thirty one, contact departure, good day." }
+  - { at: 207, feed: SFO Tower,  speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Departure, Alaska three thirty one." }
+
+aircraft:
+  - icao24: a4c2f1
+    callsign: UAL574
+    type_code: B738
+    category: A3
+    track:
+      - { t: 0,   lat: 37.5654, lon: -122.2454, alt_ft: 1900, gs_kt: 150, squawk: "4521" }
+      - { t: 92,  lat: 37.6117, lon: -122.3573, alt_ft: 20,   gs_kt: 138 }
+      - { t: 110, lat: 37.6194, lon: -122.3759, alt_ft: 13,   gs_kt: 45, on_ground: true }
+      - { t: 165, lat: 37.6210, lon: -122.3797, alt_ft: 13,   gs_kt: 0,  on_ground: true }
+      - { t: 240, lat: 37.6160, lon: -122.3880, alt_ft: 13,   gs_kt: 12, on_ground: true }
+  - icao24: a1f07c
+    callsign: ASA331
+    type_code: A321
+    category: A3
+    track:
+      - { t: 0,   lat: 37.6155, lon: -122.3900, alt_ft: 13,   gs_kt: 0,   on_ground: true, squawk: "2215" }
+      - { t: 55,  lat: 37.6155, lon: -122.3900, alt_ft: 13,   gs_kt: 0,   on_ground: true }
+      - { t: 120, lat: 37.6066, lon: -122.3816, alt_ft: 13,   gs_kt: 0,   on_ground: true }
+      - { t: 150, lat: 37.6066, lon: -122.3816, alt_ft: 13,   gs_kt: 0,   on_ground: true }
+      - { t: 180, lat: 37.6213, lon: -122.3717, alt_ft: 13,   gs_kt: 150, on_ground: true }
+      - { t: 240, lat: 37.6802, lon: -122.3322, alt_ft: 3500, gs_kt: 210 }
+
+expect:
+  aircraft: 2
+  forced_resquelch: 1
+  stuck_reported: true
+  min_transmissions: 17

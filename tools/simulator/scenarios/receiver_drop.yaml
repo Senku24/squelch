@@ -1,0 +1,72 @@
+name: receiver_drop
+description: >
+  The receiver's uplink drops at 90 s for two minutes while Tower and Ground keep talking. The
+  edge keeps capturing into its ring buffer, reconnects at 210 s, offers the missing ranges and
+  uploads them as Ogg Opus backfill (acceptance C2: feed offline within 60 s; backfill fills the
+  archive gap; the live playlist never contains backfill).
+duration_s: 300
+receiver: ksfo-sim-01
+airport: KSFO
+feeds:
+  - { id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b, label: SFO Tower, frequency_khz: 120500 }
+  - { id: 30000000-0000-7000-8000-000000000002, label: SFO Ground, frequency_khz: 121800 }
+
+faults:
+  - { at: 90, kind: drop, duration_s: 120 }
+
+transmissions:
+  - { at: 5,   feed: SFO Tower,  speaker: pilot, callsign: SWA1919, voice: pilot3, text: "San Francisco tower, Southwest nineteen nineteen, six mile final two eight right." }
+  - { at: 13,  feed: SFO Tower,  speaker: atc,   callsign: SWA1919, voice: atc1,   text: "Southwest nineteen nineteen, San Francisco tower, runway two eight right, cleared to land." }
+  - { at: 22,  feed: SFO Tower,  speaker: pilot, callsign: SWA1919, voice: pilot3, text: "Cleared to land two eight right, Southwest nineteen nineteen." }
+  - { at: 35,  feed: SFO Ground, speaker: pilot, callsign: SKW5402, voice: pilot4, text: "San Francisco ground, Skywest fifty four zero two, ramp three, ready to taxi." }
+  - { at: 44,  feed: SFO Ground, speaker: atc,   callsign: SKW5402, voice: atc2,   text: "Skywest fifty four zero two, runway one left, taxi via Alpha, Charlie." }
+  - { at: 53,  feed: SFO Ground, speaker: pilot, callsign: SKW5402, voice: pilot4, text: "One left via Alpha, Charlie, Skywest fifty four zero two." }
+  - { at: 70,  feed: SFO Tower,  speaker: atc,   callsign: SWA1919, voice: atc1,   text: "Southwest nineteen nineteen, left at Golf, contact ground point eight." }
+  - { at: 79,  feed: SFO Tower,  speaker: pilot, callsign: SWA1919, voice: pilot3, text: "Left at Golf, ground point eight, Southwest nineteen nineteen." }
+  - { at: 100, feed: SFO Ground, speaker: pilot, callsign: SWA1919, voice: pilot3, text: "Ground, Southwest nineteen nineteen, clear at Golf." }
+  - { at: 108, feed: SFO Ground, speaker: atc,   callsign: SWA1919, voice: atc2,   text: "Southwest nineteen nineteen, taxi to the gate via Alpha." }
+  - { at: 125, feed: SFO Tower,  speaker: pilot, callsign: SKW5402, voice: pilot4, text: "Tower, Skywest fifty four zero two, holding short one left." }
+  - { at: 133, feed: SFO Tower,  speaker: atc,   callsign: SKW5402, voice: atc1,   text: "Skywest fifty four zero two, runway one left, cleared for takeoff." }
+  - { at: 141, feed: SFO Tower,  speaker: pilot, callsign: SKW5402, voice: pilot4, text: "Cleared for takeoff one left, Skywest fifty four zero two." }
+  - { at: 170, feed: SFO Tower,  speaker: atc,   callsign: SKW5402, voice: atc1,   text: "Skywest fifty four zero two, contact departure, good day." }
+  - { at: 177, feed: SFO Tower,  speaker: pilot, callsign: SKW5402, voice: pilot4, text: "Departure, Skywest fifty four zero two." }
+  - { at: 225, feed: SFO Tower,  speaker: pilot, callsign: UAL574,  voice: pilot1, text: "San Francisco tower, United five seventy four, ILS two eight left." }
+  - { at: 233, feed: SFO Tower,  speaker: atc,   callsign: UAL574,  voice: atc1,   text: "United five seventy four, San Francisco tower, runway two eight left, cleared to land." }
+  - { at: 242, feed: SFO Tower,  speaker: pilot, callsign: UAL574,  voice: pilot1, text: "Cleared to land two eight left, United five seventy four." }
+  - { at: 260, feed: SFO Ground, speaker: atc,   callsign: SWA1919, voice: atc2,   text: "Southwest nineteen nineteen, gate twenty two is open, continue in." }
+
+aircraft:
+  - icao24: a9e3b2
+    callsign: SWA1919
+    type_code: B737
+    category: A3
+    track:
+      - { t: 0,   lat: 37.5654, lon: -122.2454, alt_ft: 1900, gs_kt: 148, squawk: "4610" }
+      - { t: 60,  lat: 37.6136, lon: -122.3577, alt_ft: 20,   gs_kt: 136 }
+      - { t: 80,  lat: 37.6213, lon: -122.3763, alt_ft: 13,   gs_kt: 40, on_ground: true }
+      - { t: 120, lat: 37.6229, lon: -122.3801, alt_ft: 13,   gs_kt: 10, on_ground: true }
+      - { t: 300, lat: 37.6140, lon: -122.3895, alt_ft: 13,   gs_kt: 0,  on_ground: true }
+  - icao24: ac5d19
+    callsign: SKW5402
+    type_code: E75L
+    category: A3
+    track:
+      - { t: 0,   lat: 37.6120, lon: -122.3920, alt_ft: 13,   gs_kt: 0,   on_ground: true, squawk: "3341" }
+      - { t: 60,  lat: 37.6120, lon: -122.3920, alt_ft: 13,   gs_kt: 0,   on_ground: true }
+      - { t: 125, lat: 37.6085, lon: -122.3865, alt_ft: 13,   gs_kt: 0,   on_ground: true }
+      - { t: 145, lat: 37.6085, lon: -122.3865, alt_ft: 13,   gs_kt: 0,   on_ground: true }
+      - { t: 172, lat: 37.6230, lon: -122.3768, alt_ft: 13,   gs_kt: 140, on_ground: true }
+      - { t: 230, lat: 37.6700, lon: -122.3200, alt_ft: 3200, gs_kt: 200 }
+  - icao24: a4c2f1
+    callsign: UAL574
+    type_code: B738
+    category: A3
+    track:
+      - { t: 180, lat: 37.5345, lon: -122.1709, alt_ft: 3200, gs_kt: 160, squawk: "4521" }
+      - { t: 290, lat: 37.6040, lon: -122.3387, alt_ft: 320,  gs_kt: 140 }
+      - { t: 300, lat: 37.6117, lon: -122.3573, alt_ft: 20,   gs_kt: 138 }
+
+expect:
+  sessions: 2
+  aircraft: 3
+  min_backfills: 1

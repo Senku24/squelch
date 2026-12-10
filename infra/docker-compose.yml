@@ -89,6 +89,27 @@ services:
         mc mb -p local/$${S3_BUCKET:-squelch-dev} || true
         exit 0
 
+  # Reference edge endpoint until services/ingest exists (WP5); then the simulator targets ingest.
+  simulator-sink:
+    build:
+      context: ..
+      dockerfile: tools/simulator/Dockerfile
+    command: ["sink", "--listen", "0.0.0.0:7443"]
+    ports:
+      - "7443:7443"
+
+  # Fake receiver: replays a scenario forever over the edge protocol (mTLS, dev PKI).
+  simulator:
+    build:
+      context: ..
+      dockerfile: tools/simulator/Dockerfile
+    command: ["run", "--loop", "--target", "${SQUELCH_INGEST_URL_DOCKER:-wss://simulator-sink:7443/v1/edge}", "/scenarios/${SIM_SCENARIO:-normal_tower}.yaml"]
+    depends_on:
+      - simulator-sink
+    volumes:
+      - simcache:/home/sim/cache
+    restart: unless-stopped
+
   mailhog:
     image: mailhog/mailhog:v1.0.1
     ports:
@@ -97,6 +118,7 @@ services:
     profiles: ["mail"]
 
 volumes:
+  simcache:
   pgdata:
   redisdata:
   redpandadata:

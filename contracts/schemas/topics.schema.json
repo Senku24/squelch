@@ -1,0 +1,538 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "topics",
+  "$defs": {
+    "transmissions.closed": {
+      "title": "TopicTransmissionClosed",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "transmission_id",
+        "feed_id",
+        "start_ts",
+        "end_ts",
+        "audio_uri",
+        "source"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "transmission_id": {
+          "type": "string"
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "start_ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "end_ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "audio_uri": {
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "live",
+            "backfill"
+          ]
+        }
+      }
+    },
+    "transcripts.partial": {
+      "title": "TopicTranscriptPartial",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "transmission_id",
+        "feed_id",
+        "words",
+        "model_version"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "transmission_id": {
+          "type": "string"
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "caption#/properties/words/items"
+          }
+        },
+        "model_version": {
+          "type": "string"
+        }
+      }
+    },
+    "transcripts": {
+      "title": "TopicTranscript",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "transmission_id",
+        "feed_id",
+        "text",
+        "words",
+        "speaker_role",
+        "callsigns",
+        "confidence",
+        "model_version",
+        "rank"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "transmission_id": {
+          "type": "string"
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "text": {
+          "type": "string"
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "caption#/properties/words/items"
+          }
+        },
+        "speaker_role": {
+          "enum": [
+            "atc",
+            "pilot",
+            "unknown"
+          ]
+        },
+        "speaker_label": {
+          "type": "string"
+        },
+        "callsigns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "model_version": {
+          "type": "string"
+        },
+        "rank": {
+          "type": "integer"
+        }
+      }
+    },
+    "attributions": {
+      "title": "TopicAttribution",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "transmission_id",
+        "feed_id",
+        "icao24",
+        "score",
+        "model_version"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "transmission_id": {
+          "type": "string"
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "icao24": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[0-9a-f]{6}$"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "margin": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "model_version": {
+          "type": "string"
+        }
+      }
+    },
+    "positions.raw": {
+      "title": "TopicPositionRaw",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "icao24",
+        "ts",
+        "lat",
+        "lon",
+        "on_ground",
+        "source"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "icao24": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{6}$"
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "alt_ft": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gs_kt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "track_deg": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "vrate_fpm": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "squawk": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "callsign": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on_ground": {
+          "type": "boolean"
+        },
+        "source": {
+          "enum": [
+            "own",
+            "adsblol"
+          ]
+        }
+      }
+    },
+    "positions.fused": {
+      "title": "TopicPositionFused",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "icao24",
+        "ts",
+        "lat",
+        "lon",
+        "on_ground",
+        "phase"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "icao24": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{6}$"
+        },
+        "ts": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lon": {
+          "type": "number"
+        },
+        "alt_ft": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "gs_kt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "track_deg": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "vrate_fpm": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "squawk": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "callsign": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "on_ground": {
+          "type": "boolean"
+        },
+        "phase": {
+          "enum": [
+            "ground",
+            "takeoff",
+            "climb",
+            "cruise",
+            "descent",
+            "approach",
+            "landing",
+            "unknown"
+          ]
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "events.candidate": {
+      "title": "TopicEventCandidate",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "dedupe_key",
+        "type",
+        "severity",
+        "detected_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "dedupe_key": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "icao24": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "feed_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "transmission_ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "detected_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "feed.health": {
+      "title": "TopicFeedHealth",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "feed_id",
+        "state",
+        "last_packet_at"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "enum": [
+            "live",
+            "degraded",
+            "offline"
+          ]
+        },
+        "last_packet_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "squelch_duty": {
+          "type": "number"
+        },
+        "snr_db": {
+          "type": "number"
+        }
+      }
+    },
+    "entitlement.changes": {
+      "title": "TopicEntitlementChange",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "user_id",
+        "product",
+        "status"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "product": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "trial",
+            "active",
+            "grace",
+            "expired",
+            "refunded"
+          ]
+        },
+        "expires_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "trial_ends_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "push.requests": {
+      "title": "TopicPushRequest",
+      "type": "object",
+      "required": [
+        "schema_version",
+        "event_id",
+        "user_id",
+        "title",
+        "body",
+        "deep_link"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "event_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "user_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "deep_link": {
+          "type": "string"
+        }
+      }
+    },
+    "follow.changes": {
+      "title": "TopicFollowChange",
+      "$ref": "openapi.json#/components/schemas/FollowState"
+    },
+    "events.confirmed": {
+      "title": "TopicEventConfirmed",
+      "$ref": "openapi.json#/components/schemas/Event"
+    }
+  }
+}

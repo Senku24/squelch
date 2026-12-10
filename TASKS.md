@@ -10,18 +10,18 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [x] docs/DECISIONS.md started
 
 ## WP1 Contracts
-- [ ] OpenAPI codegen (Go, TS, Swift, Kotlin)
-- [ ] WS and topic JSON Schemas + types
-- [ ] contracts/examples validated in CI
+- [x] OpenAPI codegen (Go, TS, Swift, Kotlin) — Swift/Kotlin via in-repo emitter, see DECISIONS; Kotlin not compiled locally (no Gradle)
+- [x] WS and topic JSON Schemas + types
+- [x] contracts/examples validated in CI
 
 ## WP2 Database
-- [ ] 0001_init migration from db/schema.sql
-- [ ] Dev seed (US, CA pending_legal, UK/IN airports without feeds)
-- [ ] Constraint and trigger tests
+- [x] 0001_init migration from db/schema.sql
+- [x] Dev seed (US, CA pending_legal, UK/IN airports without feeds)
+- [x] Constraint and trigger tests
 
 ## WP3 Simulator
-- [ ] Edge-protocol speaking simulator
-- [ ] Six scenario files with TTS audio and ADS-B tracks
+- [x] Edge-protocol speaking simulator
+- [x] Six scenario files with TTS audio and ADS-B tracks
 
 ## WP4 Edge daemon
 - [ ] SDR input, squelch, Opus encode

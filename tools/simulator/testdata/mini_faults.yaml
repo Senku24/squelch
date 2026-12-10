@@ -1,0 +1,31 @@
+name: mini_faults
+description: Short scenario for Go tests - two feeds, a drop and a stuck carrier.
+duration_s: 100
+receiver: ksfo-sim-01
+airport: KSFO
+feeds:
+  - { id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b, label: SFO Tower, frequency_khz: 120500 }
+  - { id: 30000000-0000-7000-8000-000000000002, label: SFO Ground, frequency_khz: 121800 }
+faults:
+  - { at: 20, kind: stuck_carrier, feed: SFO Tower, duration_s: 70 }
+  - { at: 30, kind: drop, duration_s: 15 }
+transmissions:
+  - { at: 2,  feed: SFO Tower,  speaker: atc,   callsign: UAL574, voice: atc1,   text: "United five seventy four, runway two eight left, cleared to land." }
+  - { at: 9,  feed: SFO Tower,  speaker: pilot, callsign: UAL574, voice: pilot1, text: "Cleared to land, United five seventy four." }
+  - { at: 25, feed: SFO Ground, speaker: atc,   callsign: UAL574, voice: atc2,   text: "United five seventy four, taxi via Alpha." }
+  - { at: 33, feed: SFO Ground, speaker: pilot, callsign: UAL574, voice: pilot1, text: "Alpha, United five seventy four." }
+  - { at: 50, feed: SFO Ground, speaker: atc,   callsign: UAL574, voice: atc2,   text: "Gate twenty two." }
+  - { at: 92, feed: SFO Tower,  speaker: atc,   callsign: UAL574, voice: atc1,   text: "Frequency is clear." }
+aircraft:
+  - icao24: a4c2f1
+    callsign: UAL574
+    track:
+      - { t: 0,   lat: 37.60, lon: -122.33, alt_ft: 500, gs_kt: 140, squawk: "4521" }
+      - { t: 100, lat: 37.62, lon: -122.38, alt_ft: 13,  gs_kt: 10,  on_ground: true }
+expect:
+  sessions: 2
+  forced_resquelch: 1
+  stuck_reported: true
+  min_backfills: 1
+  aircraft: 1
+  squawks: ["4521"]

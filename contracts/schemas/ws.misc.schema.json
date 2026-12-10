@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ws-misc",
+  "$defs": {
+    "subscribed": {
+      "title": "WsSubscribed",
+      "type": "object",
+      "required": [
+        "type",
+        "sub_id",
+        "channel",
+        "delay_seconds"
+      ],
+      "properties": {
+        "type": {
+          "const": "subscribed"
+        },
+        "sub_id": {
+          "type": "string"
+        },
+        "channel": {
+          "enum": [
+            "feed",
+            "bbox",
+            "aircraft"
+          ]
+        },
+        "delay_seconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "feed_status": {
+      "title": "WsFeedStatus",
+      "type": "object",
+      "required": [
+        "type",
+        "feed_id",
+        "state"
+      ],
+      "properties": {
+        "type": {
+          "const": "feed_status"
+        },
+        "feed_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "state": {
+          "enum": [
+            "live",
+            "degraded",
+            "offline"
+          ]
+        },
+        "listeners": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_heard_at": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        }
+      }
+    },
+    "upgrade_required": {
+      "title": "WsUpgradeRequired",
+      "type": "object",
+      "required": [
+        "type",
+        "feature",
+        "context"
+      ],
+      "properties": {
+        "type": {
+          "const": "upgrade_required"
+        },
+        "feature": {
+          "enum": [
+            "captions",
+            "follow",
+            "realtime"
+          ]
+        },
+        "context": {
+          "type": "string"
+        }
+      }
+    },
+    "error": {
+      "title": "WsError",
+      "type": "object",
+      "required": [
+        "type",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "type": {
+          "const": "error"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      }
+    },
+    "pong": {
+      "title": "WsPong",
+      "type": "object",
+      "required": [
+        "type",
+        "t"
+      ],
+      "properties": {
+        "type": {
+          "const": "pong"
+        },
+        "t": {
+          "type": "integer"
+        }
+      }
+    }
+  }
+}

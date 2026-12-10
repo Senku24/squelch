@@ -32,3 +32,10 @@ DerivedData/
 .DS_Store
 .idea/
 *.xcuserstate
+
+# Local reports
+.e2e-reports/
+
+# Simulator dev PKI output (deterministic, regenerate with make sim-certs)
+tools/simulator/certs/*
+!tools/simulator/certs/README.md

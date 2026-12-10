@@ -1,0 +1,84 @@
+name: normal_tower
+description: >
+  A routine West Plan session on SFO Tower: two arrivals on 28L/28R, two departures from 1R/1L.
+  Alternating controller and pilot calls, every pilot call made by an aircraft that is on the map
+  (acceptance B3: ATC balloon on the tower, pilot balloon on the talking aircraft).
+duration_s: 240
+receiver: ksfo-sim-01
+airport: KSFO
+feeds:
+  - { id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b, label: SFO Tower, frequency_khz: 120500 }
+
+transmissions:
+  - { at: 4,   feed: SFO Tower, speaker: pilot, callsign: UAL574,  voice: pilot1, text: "San Francisco tower, United five seventy four, ILS two eight left." }
+  - { at: 11,  feed: SFO Tower, speaker: atc,   callsign: UAL574,  voice: atc1,   text: "United five seventy four, San Francisco tower, wind two eight zero at one two, runway two eight left, cleared to land." }
+  - { at: 20,  feed: SFO Tower, speaker: pilot, callsign: UAL574,  voice: pilot1, text: "Cleared to land two eight left, United five seventy four." }
+  - { at: 30,  feed: SFO Tower, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Tower, Alaska three thirty one, holding short one right, ready." }
+  - { at: 37,  feed: SFO Tower, speaker: atc,   callsign: ASA331,  voice: atc1,   text: "Alaska three thirty one, runway one right, line up and wait." }
+  - { at: 45,  feed: SFO Tower, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Line up and wait one right, Alaska three thirty one." }
+  - { at: 58,  feed: SFO Tower, speaker: pilot, callsign: SWA1919, voice: pilot3, text: "San Francisco tower, Southwest nineteen nineteen, eight mile final two eight right." }
+  - { at: 66,  feed: SFO Tower, speaker: atc,   callsign: SWA1919, voice: atc1,   text: "Southwest nineteen nineteen, San Francisco tower, number two, runway two eight right, continue." }
+  - { at: 75,  feed: SFO Tower, speaker: pilot, callsign: SWA1919, voice: pilot3, text: "Continue two eight right, Southwest nineteen nineteen." }
+  - { at: 86,  feed: SFO Tower, speaker: atc,   callsign: ASA331,  voice: atc1,   text: "Alaska three thirty one, wind two niner zero at one four, runway one right, cleared for takeoff." }
+  - { at: 95,  feed: SFO Tower, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Cleared for takeoff one right, Alaska three thirty one." }
+  - { at: 108, feed: SFO Tower, speaker: atc,   callsign: UAL574,  voice: atc1,   text: "United five seventy four, turn right at the next high speed, remain this frequency." }
+  - { at: 116, feed: SFO Tower, speaker: pilot, callsign: UAL574,  voice: pilot1, text: "Right at the high speed, United five seventy four." }
+  - { at: 128, feed: SFO Tower, speaker: pilot, callsign: SKW5402, voice: pilot4, text: "Tower, Skywest fifty four zero two, holding short one left." }
+  - { at: 136, feed: SFO Tower, speaker: atc,   callsign: SKW5402, voice: atc1,   text: "Skywest fifty four zero two, runway one left, cleared for takeoff, turn right heading zero four zero." }
+  - { at: 146, feed: SFO Tower, speaker: pilot, callsign: SKW5402, voice: pilot4, text: "Cleared for takeoff one left, right zero four zero, Skywest fifty four zero two." }
+  - { at: 160, feed: SFO Tower, speaker: atc,   callsign: SWA1919, voice: atc1,   text: "Southwest nineteen nineteen, wind two eight zero at one three, runway two eight right, cleared to land." }
+  - { at: 169, feed: SFO Tower, speaker: pilot, callsign: SWA1919, voice: pilot3, text: "Cleared to land two eight right, Southwest nineteen nineteen." }
+  - { at: 182, feed: SFO Tower, speaker: atc,   callsign: ASA331,  voice: atc1,   text: "Alaska three thirty one, contact NorCal departure, good day." }
+  - { at: 189, feed: SFO Tower, speaker: pilot, callsign: ASA331,  voice: pilot2, text: "Over to departure, Alaska three thirty one, good day." }
+  - { at: 205, feed: SFO Tower, speaker: atc,   callsign: SKW5402, voice: atc1,   text: "Skywest fifty four zero two, contact departure." }
+  - { at: 212, feed: SFO Tower, speaker: pilot, callsign: SKW5402, voice: pilot4, text: "Departure, Skywest fifty four zero two." }
+
+aircraft:
+  - icao24: a4c2f1
+    callsign: UAL574
+    type_code: B738
+    category: A3
+    track:
+      - { t: 0,   lat: 37.5654, lon: -122.2454, alt_ft: 1900, gs_kt: 150, squawk: "4521" }
+      - { t: 60,  lat: 37.5963, lon: -122.3200, alt_ft: 640,  gs_kt: 145 }
+      - { t: 92,  lat: 37.6117, lon: -122.3573, alt_ft: 20,   gs_kt: 138 }
+      - { t: 110, lat: 37.6194, lon: -122.3759, alt_ft: 13,   gs_kt: 45, on_ground: true }
+      - { t: 135, lat: 37.6210, lon: -122.3797, alt_ft: 13,   gs_kt: 15, on_ground: true }
+      - { t: 240, lat: 37.6175, lon: -122.3865, alt_ft: 13,   gs_kt: 0,  on_ground: true }
+  - icao24: a9e3b2
+    callsign: SWA1919
+    type_code: B737
+    category: A3
+    track:
+      - { t: 0,   lat: 37.5191, lon: -122.1336, alt_ft: 3800, gs_kt: 180, squawk: "4610" }
+      - { t: 60,  lat: 37.5518, lon: -122.2090, alt_ft: 2550, gs_kt: 160 }
+      - { t: 150, lat: 37.5982, lon: -122.3204, alt_ft: 640,  gs_kt: 142 }
+      - { t: 185, lat: 37.6136, lon: -122.3577, alt_ft: 20,   gs_kt: 136 }
+      - { t: 205, lat: 37.6213, lon: -122.3763, alt_ft: 13,   gs_kt: 40, on_ground: true }
+      - { t: 240, lat: 37.6229, lon: -122.3801, alt_ft: 13,   gs_kt: 10, on_ground: true }
+  - icao24: a1f07c
+    callsign: ASA331
+    type_code: A321
+    category: A3
+    track:
+      - { t: 0,   lat: 37.6050, lon: -122.3828, alt_ft: 13,   gs_kt: 0,  on_ground: true, squawk: "2215" }
+      - { t: 40,  lat: 37.6066, lon: -122.3816, alt_ft: 13,   gs_kt: 5,  on_ground: true }
+      - { t: 98,  lat: 37.6066, lon: -122.3816, alt_ft: 13,   gs_kt: 0,  on_ground: true }
+      - { t: 128, lat: 37.6213, lon: -122.3717, alt_ft: 13,   gs_kt: 150, on_ground: true }
+      - { t: 160, lat: 37.6507, lon: -122.3520, alt_ft: 1800, gs_kt: 175 }
+      - { t: 200, lat: 37.6802, lon: -122.3322, alt_ft: 3500, gs_kt: 210 }
+      - { t: 240, lat: 37.7100, lon: -122.3050, alt_ft: 5000, gs_kt: 240 }
+  - icao24: ac5d19
+    callsign: SKW5402
+    type_code: E75L
+    category: A3
+    track:
+      - { t: 0,   lat: 37.6085, lon: -122.3865, alt_ft: 13,   gs_kt: 0,  on_ground: true, squawk: "3341" }
+      - { t: 148, lat: 37.6085, lon: -122.3865, alt_ft: 13,   gs_kt: 0,  on_ground: true }
+      - { t: 175, lat: 37.6230, lon: -122.3768, alt_ft: 13,   gs_kt: 140, on_ground: true }
+      - { t: 205, lat: 37.6460, lon: -122.3550, alt_ft: 1600, gs_kt: 170 }
+      - { t: 240, lat: 37.6700, lon: -122.3200, alt_ft: 3200, gs_kt: 200 }
+
+expect:
+  aircraft: 4
+  min_transmissions: 22
