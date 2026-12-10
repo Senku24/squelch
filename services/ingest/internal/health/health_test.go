@@ -104,3 +104,13 @@ func TestRepublishAndHandover(t *testing.T) {
 		t.Fatalf("handover emitted offline (n=%d, state=%q)", n, tr.State("f"))
 	}
 }
+
+func TestPacketAges(t *testing.T) {
+	now := time.Unix(1000, 0)
+	tr := New(func(store.FeedStatus) {}, func() time.Time { return now })
+	tr.Connected("f")
+	now = now.Add(7 * time.Second)
+	if age := tr.PacketAges()["f"]; age != 7*time.Second {
+		t.Fatalf("age = %v, want 7s", age)
+	}
+}

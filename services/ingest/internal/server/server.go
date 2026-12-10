@@ -9,7 +9,6 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
-	"crypto/tls"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -251,6 +250,16 @@ func (ss *session) closeWith(code websocket.StatusCode, reason string) {
 	_ = ss.conn.Close(code, reason)
 }
 
+// fail ends the session from outside the read loop: the close frame goes out before the
+// session context is cancelled (cancelling first would drop the connection without a status).
+// It runs asynchronously so writer workers never wait on the close handshake.
+func (ss *session) fail(code websocket.StatusCode, reason string, err error) {
+	go func() {
+		ss.closeWith(code, reason)
+		ss.cancel(err)
+	}()
+}
+
 func (ss *session) serve(ctx context.Context) error {
 	s := ss.s
 	hctx, hcancel := context.WithTimeout(ctx, helloTimeout)
@@ -280,8 +289,7 @@ func (ss *session) serve(ctx context.Context) error {
 	s.sessions[ss.rc.ID] = ss
 	s.mu.Unlock()
 	if prev != nil {
-		prev.cancel(errors.New("replaced by a new session"))
-		prev.closeWith(websocket.StatusGoingAway, "replaced by a new session")
+		prev.fail(websocket.StatusGoingAway, "replaced by a new session", errors.New("replaced by a new session"))
 		select {
 		case <-prev.done:
 		case <-time.After(30 * time.Second):
@@ -363,8 +371,7 @@ func (ss *session) renewLoop(ctx context.Context, feeds []string) {
 			ok, err := ss.s.cfg.Leases.Renew(ctx, id)
 			if err == nil && !ok {
 				ss.log.Error("lost the feed lease; ending the session", "feed_id", id)
-				ss.cancel(errors.New("lease lost"))
-				ss.closeWith(StatusFeedOwned, "feed lease lost")
+				ss.fail(StatusFeedOwned, "feed lease lost", errors.New("lease lost"))
 				return
 			}
 			if err != nil {
@@ -518,8 +525,8 @@ func (ss *session) submitCarrier(st *feedState) {
 			if err != nil {
 				// Stop acknowledging and end the session: the edge reconnects and offers what
 				// was not stored, which comes back as backfill.
-				ss.cancel(fmt.Errorf("storing feed %s failed: %w", feedID, err))
-				ss.closeWith(websocket.StatusInternalError, "storage failure; reconnect and backfill")
+				ss.fail(websocket.StatusInternalError, "storage failure; reconnect and backfill",
+					fmt.Errorf("storing feed %s failed: %w", feedID, err))
 				return
 			}
 			ss.mu.Lock()
@@ -531,8 +538,7 @@ func (ss *session) submitCarrier(st *feedState) {
 	})
 	if err != nil {
 		ss.log.Error("writer backlog; ending the session so the edge backfills", "feed_id", feedID, "err", err)
-		ss.cancel(err)
-		ss.closeWith(websocket.StatusTryAgainLater, "ingest backlog; reconnect and backfill")
+		ss.fail(websocket.StatusTryAgainLater, "ingest backlog; reconnect and backfill", err)
 	}
 }
 
@@ -796,9 +802,6 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 
 // ---- helpers
 
-// ServerTLS returns a TLS config that requires and verifies client certificates from pool.
-func ServerTLS(cert tls.Certificate, pool interface{ Subjects() [][]byte }) *tls.Config { return nil }
-
 func abs(v int64) int64 {
 	if v < 0 {
 		return -v
@@ -806,14 +809,14 @@ func abs(v int64) int64 {
 	return v
 }
 
-func newTraceID() string {
-	b := make([]byte, 16)
+func randomHex(n int) string {
+	b := make([]byte, n)
 	_, _ = rand.Read(b)
 	return hex.EncodeToString(b)
 }
 
-func newUploadID() string {
-	b := make([]byte, 12)
-	_, _ = rand.Read(b)
-	return hex.EncodeToString(b)
-}
+// newTraceID mints a 128-bit trace id for a carrier whose edge sent none or a malformed one.
+func newTraceID() string { return randomHex(16) }
+
+// newUploadID is an unguessable backfill upload id (the signature is the authorization).
+func newUploadID() string { return randomHex(16) }

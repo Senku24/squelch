@@ -40,3 +40,6 @@ DerivedData/
 # Simulator dev PKI output (deterministic, regenerate with make sim-certs)
 tools/simulator/certs/*
 !tools/simulator/certs/README.md
+
+# Latency harness output (make latency)
+.latency/

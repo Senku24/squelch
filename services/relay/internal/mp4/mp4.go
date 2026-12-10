@@ -208,7 +208,7 @@ func (w *writer) descriptor(tag uint8, body func()) {
 func (w *writer) esDescriptor(t Track) {
 	w.descriptor(0x03, func() { // ES_Descriptor
 		w.u16(TrackID)
-		w.u8(0) // flags
+		w.u8(0)                     // flags
 		w.descriptor(0x04, func() { // DecoderConfigDescriptor
 			w.u8(0x40)           // objectTypeIndication: MPEG-4 Audio
 			w.u8(0x05<<2 | 0x01) // streamType audio, upStream 0, reserved 1

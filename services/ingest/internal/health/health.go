@@ -197,3 +197,36 @@ func (t *Tracker) State(id string) string {
 	}
 	return ""
 }
+
+// Payload is the feed.health message body (contracts/events.md).
+type Payload struct {
+	SchemaVersion int      `json:"schema_version"`
+	FeedID        string   `json:"feed_id"`
+	State         string   `json:"state"`
+	LastPacketAt  *string  `json:"last_packet_at"`
+	SquelchDuty   *float64 `json:"squelch_duty"`
+	SNRDB         *float64 `json:"snr_db"`
+}
+
+// NewPayload converts a feed_status row to the feed.health payload.
+func NewPayload(s store.FeedStatus) Payload {
+	p := Payload{SchemaVersion: 1, FeedID: s.FeedID, State: s.State, SquelchDuty: s.SquelchDuty, SNRDB: s.SNRDB}
+	if !s.LastPacketAt.IsZero() {
+		ts := s.LastPacketAt.UTC().Format("2006-01-02T15:04:05.000Z")
+		p.LastPacketAt = &ts
+	}
+	return p
+}
+
+// PacketAges returns, per tracked feed, the time since its last audio or health frame
+// (feed_last_packet_age_seconds).
+func (t *Tracker) PacketAges() map[string]time.Duration {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	now := t.now()
+	out := make(map[string]time.Duration, len(t.feeds))
+	for id, f := range t.feeds {
+		out[id] = now.Sub(f.lastPacket)
+	}
+	return out
+}

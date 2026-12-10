@@ -21,6 +21,10 @@ const (
 // per 400 ms window), so the longest is 0.448 s and RFC 8216bis needs PART-TARGET >= that.
 var partTarget = map[string]string{"opus": "0.4", "aac": "0.448"}
 
+// partHoldBack is PART-HOLD-BACK per codec: the contract's 1.2 s for Opus; RFC 8216bis needs at
+// least 3 × PART-TARGET, so AAC uses 1.344 s.
+var partHoldBack = map[string]string{"opus": "1.2", "aac": "1.344"}
+
 func floorDiv(a, b int64) int64 {
 	q := a / b
 	if a%b != 0 && (a < 0) != (b < 0) {
@@ -66,7 +70,7 @@ func renderRT(codec string, t *track.Track) (body string, latest int64, ok bool)
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "#EXTM3U\n#EXT-X-VERSION:9\n#EXT-X-TARGETDURATION:2\n#EXT-X-PART-INF:PART-TARGET=%s\n", partTarget[codec])
-	b.WriteString("#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=1.2\n")
+	fmt.Fprintf(&b, "#EXT-X-SERVER-CONTROL:CAN-BLOCK-RELOAD=YES,PART-HOLD-BACK=%s\n", partHoldBack[codec])
 	fmt.Fprintf(&b, "#EXT-X-MEDIA-SEQUENCE:%d\n#EXT-X-MAP:URI=\"%s/init.mp4\"\n", start, codec)
 	fmt.Fprintf(&b, "#EXT-X-PROGRAM-DATE-TIME:%s\n", pdt(parts[0].Start, t.Timescale))
 	for seg := start; seg <= lastSeg+1; seg++ {

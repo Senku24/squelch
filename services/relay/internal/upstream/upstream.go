@@ -158,7 +158,7 @@ func session(ctx context.Context, feedID string, src Source, h Handler, opt Opti
 		return 0, err
 	}
 	var once sync.Once
-	closeStream := func() { once.Do(func() { s.Close() }) }
+	closeStream := func() { once.Do(func() { _ = s.Close() }) }
 	defer closeStream()
 	watchdog := time.AfterFunc(opt.ReadTimeout, closeStream)
 	defer watchdog.Stop()

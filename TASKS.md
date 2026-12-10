@@ -30,11 +30,11 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [x] systemd unit + watchdog
 
 ## WP5 Ingest and relay
-- [ ] Cert auth, per-feed lease, VAD segmentation
-- [ ] Object storage + transmission row + transmissions.closed
-- [ ] LL-HLS rt and d60 renditions, AAC fallback, signed URLs
-- [ ] Feed health + feed.health topic
-- [ ] Latency harness meets p50 < 3 s, p95 < 6 s
+- [x] Cert auth, per-feed lease, VAD segmentation
+- [x] Object storage + transmission row + transmissions.closed
+- [x] LL-HLS rt and d60 renditions, AAC fallback, signed URLs
+- [x] Feed health + feed.health topic
+- [x] Latency harness meets p50 < 3 s, p95 < 6 s (make latency, 4G profile: p50 1.93 s, p95 1.93 s, 25/25 beeps)
 
 ## WP6 API core and entitlements
 - [ ] Sessions, JWT, refresh

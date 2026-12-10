@@ -90,23 +90,87 @@ services:
         mc mb -p local/$${S3_BUCKET:-squelch-dev} || true
         exit 0
 
-  # Reference edge endpoint until services/ingest exists (WP5); then the simulator targets ingest.
+  # Ingest (WP5): mTLS edge sessions, durable transmission writes, backfill, feed health.
+  ingest:
+    build:
+      context: ..
+      dockerfile: services/ingest/Dockerfile
+    environment:
+      INGEST_INSTANCE_ID: ingest-1
+      INGEST_EDGE_ADDR: ":7443"
+      INGEST_PUBLIC_URL: https://ingest:7443
+      INGEST_INTERNAL_ADDR: ":8090"
+      INGEST_LIVE_URL: http://ingest:8090
+      INGEST_METRICS_ADDR: ":9111"
+      INGEST_DEV_PKI: "true"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+      INGEST_UPLOAD_SECRET: ${INGEST_UPLOAD_SECRET:-dev-upload-secret-change-me}
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: redpanda:9092
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+    ports:
+      - "7443:7443"
+      - "127.0.0.1:9111:9111"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9111/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Live relay (WP5): LL-HLS packager + origin (contracts/relay.md). The CDN pulls from :8088.
+  relay:
+    build:
+      context: ..
+      dockerfile: services/relay/Dockerfile
+    environment:
+      RELAY_ADDR: ":8088"
+      RELAY_METRICS_ADDR: ":9112"
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+      URL_SIGNING_KEY_CURRENT: ${URL_SIGNING_KEY_CURRENT:-dev-url-signing-key-current-change-me}
+      URL_SIGNING_KEY_PREVIOUS: ${URL_SIGNING_KEY_PREVIOUS:-dev-url-signing-key-previous-change-me}
+    ports:
+      - "8088:8088"
+      - "127.0.0.1:9112:9112"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9112/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Reference edge endpoint for protocol debugging without the stack: --profile sink.
   simulator-sink:
     build:
       context: ..
       dockerfile: tools/simulator/Dockerfile
     command: ["sink", "--listen", "0.0.0.0:7443"]
     ports:
-      - "7443:7443"
+      - "7444:7443"
+    profiles: ["sink"]
 
-  # Fake receiver: replays a scenario forever over the edge protocol (mTLS, dev PKI).
+  # Fake receiver: replays a scenario forever over the edge protocol (mTLS, dev PKI) into ingest.
   simulator:
     build:
       context: ..
       dockerfile: tools/simulator/Dockerfile
-    command: ["run", "--loop", "--target", "${SQUELCH_INGEST_URL_DOCKER:-wss://simulator-sink:7443/v1/edge}", "/scenarios/${SIM_SCENARIO:-normal_tower}.yaml"]
+    command: ["run", "--loop", "--target", "${SQUELCH_INGEST_URL_DOCKER:-wss://ingest:7443/v1/edge}", "/scenarios/${SIM_SCENARIO:-normal_tower}.yaml"]
     depends_on:
-      - simulator-sink
+      ingest: { condition: service_healthy }
     volumes:
       - simcache:/home/sim/cache
     restart: unless-stopped

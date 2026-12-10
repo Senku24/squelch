@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/squelch/squelch/packages/edgekit/livestream"
+	"github.com/squelch/squelch/services/ingest/internal/metrics"
 )
 
 const subBuffer = 1024 // records (~20 s of audio); a slower subscriber is dropped and reconnects
@@ -129,7 +130,8 @@ func (h *Hub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s, open := h.subscribe(feedID)
 	defer h.unsubscribe(feedID, s)
 	h.Subscribers.Add(1)
-	defer h.Subscribers.Add(-1)
+	metrics.LiveSubscribers.Inc()
+	defer func() { h.Subscribers.Add(-1); metrics.LiveSubscribers.Dec() }()
 
 	lw := livestream.NewWriter(w)
 	if open != nil {

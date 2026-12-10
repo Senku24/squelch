@@ -11,7 +11,7 @@ Ingest takes a lease per feed before it accepts audio for that feed:
 | `lease:ingest:feed:{feed_id}` | JSON `{"instance": "<ingest instance id>", "live_url": "http://<host>:<port>"}` | 10 s, renewed every 3 s by the owner |
 
 - Ingest takes and renews the lease with a compare-and-set on `instance`, using `SET NX PX` and a Lua renew script.
-- A session that cannot get the lease for one of its declared feeds refuses audio for that feed. The edge gets the `feed_not_owned` close described in §2.
+- A session that cannot get the lease for one of its declared feeds is closed with WebSocket status **4409** (`feed owned by another ingest instance; retry`). The edge reconnects with backoff, by which time the old owner has released the lease or it has expired.
 - On session end the owner deletes the lease only if it still holds it.
 
 ## 2. Internal live stream (ingest → relay)

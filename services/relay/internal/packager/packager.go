@@ -28,8 +28,8 @@ const (
 
 const (
 	opusTimescale  = 48000
-	opusFrameTicks = 960                                       // 20 ms at 48 kHz
-	opusPartTicks  = opusFrameTicks * timeline.SlotsPerPart    // 400 ms
+	opusFrameTicks = 960                                        // 20 ms at 48 kHz
+	opusPartTicks  = opusFrameTicks * timeline.SlotsPerPart     // 400 ms
 	aacPartTicks   = aacenc.SampleRate * timeline.PartMs / 1000 // 6400
 	pcmPartBytes   = opus.FrameSamples * 2 * timeline.SlotsPerPart
 )
@@ -296,16 +296,21 @@ func (f *Feed) drainAAC(p *aacPipe) {
 			continue // encoder priming
 		}
 		idx := t / aacPartTicks
-		if cur >= 0 && idx != cur && !p.dead.Load() {
-			f.AAC.Publish(track.Part{Index: cur, Start: curStart, Dur: int64(len(frames)) * aacenc.FrameSamples,
-				Data: mp4.Fragment(uint32(cur), uint64(curStart), aacenc.FrameSamples, frames)})
-			f.m.PartsPublished.WithLabelValues(f.ID, CodecAAC).Inc()
+		if cur >= 0 && idx != cur {
+			part := track.Part{Index: cur, Start: curStart, Dur: int64(len(frames)) * aacenc.FrameSamples,
+				Data: mp4.Fragment(uint32(cur), uint64(curStart), aacenc.FrameSamples, frames)}
 			frames = nil
-			if parts++; parts == 25 {
-				f.mu.Lock()
-				f.aacBackoff = f.cfg.AACBackoff // healthy for 10 s
-				f.mu.Unlock()
+			// Publish under f.mu so a pipe that was just stopped (and the track reset) cannot
+			// slip a stale part in after the reset.
+			f.mu.Lock()
+			if f.pipe == p && !p.dead.Load() {
+				f.AAC.Publish(part)
+				f.m.PartsPublished.WithLabelValues(f.ID, CodecAAC).Inc()
+				if parts++; parts == 25 {
+					f.aacBackoff = f.cfg.AACBackoff // healthy for 10 s
+				}
 			}
+			f.mu.Unlock()
 		}
 		if len(frames) == 0 {
 			curStart = t

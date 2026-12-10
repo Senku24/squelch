@@ -31,12 +31,12 @@ ON CONFLICT (id) DO NOTHING;
 -- Receivers (dev simulator). cert_fingerprint = SHA-256 of the DEV-ONLY deterministic client certs
 -- from packages/edgekit/devpki (`simulator certs` prints them). Never valid in production.
 INSERT INTO receiver (id, site_name, cert_fingerprint, status, lat, lon) VALUES
-  ('20000000-0000-7000-8000-000000000001', 'ksfo-sim-01', '6618766b4ba8d5e693ea38814e1c288901b7cdd3d7f5de3fd4849753aea803f0', 'active', 37.6213, -122.3790),
-  ('20000000-0000-7000-8000-000000000002', 'kjfk-sim-01', '4a8cfd2157fbd0fd25fdd78329c59673c3b14c6ce9243f95970f925ed37a559c', 'active', 40.6413, -73.7781),
-  ('20000000-0000-7000-8000-000000000003', 'kord-sim-01', '730f4c5dbff971da289906f825f8ff5480e4eb3943452b487f04d3c7949d38d7', 'active', 41.9742, -87.9073),
-  ('20000000-0000-7000-8000-000000000004', 'kdfw-sim-01', '851a078694a6124dca6f868b4073985e809e75caaadbfde0271afd489bffce0e', 'active', 32.8998, -97.0403),
-  ('20000000-0000-7000-8000-000000000005', 'katl-sim-01', 'b8fa89172dd9468fb1a57d59ae3e22ab9b9f003ab00607eb29782304118d14f1', 'active', 33.6407, -84.4277),
-  ('20000000-0000-7000-8000-000000000006', 'cyyz-sim-01', '681e442d300d32a17968017e94aee0b7dd529fc9824c1ff31f462bfec04abb68', 'provisioned', 43.6777, -79.6248)
+  ('20000000-0000-7000-8000-000000000001', 'ksfo-sim-01', '38f2a587b2b93a93ed45c274693ffcc3e170d127217abbcd04a413b082ec3dfe', 'active', 37.6213, -122.3790),
+  ('20000000-0000-7000-8000-000000000002', 'kjfk-sim-01', '22519c4917d44ea85eeddf8148e48fa199a3a124c5a4e914c1ec8770e9462990', 'active', 40.6413, -73.7781),
+  ('20000000-0000-7000-8000-000000000003', 'kord-sim-01', 'db1cd3dd126d55c422bc324aab537e9a559cdb69c178bbb448e62ea7360b13f3', 'active', 41.9742, -87.9073),
+  ('20000000-0000-7000-8000-000000000004', 'kdfw-sim-01', '1aaeb66fc57f4152a4879af87a60f911517c0264f1e60cbc428501816e1eedc8', 'active', 32.8998, -97.0403),
+  ('20000000-0000-7000-8000-000000000005', 'katl-sim-01', '8505ae24711d2b3c710bb838c513e1d88afd91e0357320ea5dbd51bc56ae2e6a', 'active', 33.6407, -84.4277),
+  ('20000000-0000-7000-8000-000000000006', 'cyyz-sim-01', '4273235d0c84bc1690c58cf03346a8465631cfd11e157c2df9aa92c0c6cb9f73', 'provisioned', 43.6777, -79.6248)
 ON CONFLICT (id) DO UPDATE SET cert_fingerprint = EXCLUDED.cert_fingerprint;
 
 -- Feeds: US = live, CA = pending_legal, UK/IN = NEVER created

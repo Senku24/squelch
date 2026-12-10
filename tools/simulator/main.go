@@ -158,7 +158,7 @@ func cmdRun(ctx context.Context, args []string) error {
 	loop := fs.Bool("loop", false, "repeat the scenario forever")
 	truth := fs.String("truth", "", "append ground-truth JSON lines (speaker, aircraft, text per transmission) to this file")
 	beepEvery := fs.Duration("beep-every", 0, "latency harness: key a coded beep every interval on --beep-feed (0 = off)")
-	beepFeed := fs.String("beep-feed", "", "latency harness: feed label for beeps (default: the first feed)")
+	beepFeed := fs.String("beep-feed", "", "latency harness: feed id or label for beeps (default: the first feed)")
 	beepLog := fs.String("beep-log", "", "latency harness: append one JSON line per beep (index, frequency, air time) to this file")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
@@ -215,15 +215,27 @@ const (
 	beepDBFS    = -12
 )
 
-// beepConfig renders the beep tones and opens the beep log.
-func beepConfig(ctx context.Context, r *render.Renderer, s *scenario.Scenario, every time.Duration, feedLabel, logPath string) (*edgesim.Beeps, func(), error) {
-	feed := s.Feeds[0]
-	if feedLabel != "" {
-		f, ok := s.FeedByLabel(feedLabel)
-		if !ok {
-			return nil, nil, fmt.Errorf("--beep-feed %q: no such feed in %s", feedLabel, s.Name)
+// beepFeed resolves --beep-feed: a feed id or label; empty means the first feed.
+func beepFeed(s *scenario.Scenario, idOrLabel string) (scenario.Feed, error) {
+	if idOrLabel == "" {
+		return s.Feeds[0], nil
+	}
+	for _, f := range s.Feeds {
+		if f.ID == idOrLabel {
+			return f, nil
 		}
-		feed = f
+	}
+	if f, ok := s.FeedByLabel(idOrLabel); ok {
+		return f, nil
+	}
+	return scenario.Feed{}, fmt.Errorf("--beep-feed %q: no feed with that id or label in %s", idOrLabel, s.Name)
+}
+
+// beepConfig renders the beep tones and opens the beep log.
+func beepConfig(ctx context.Context, r *render.Renderer, s *scenario.Scenario, every time.Duration, feedRef, logPath string) (*edgesim.Beeps, func(), error) {
+	feed, err := beepFeed(s, feedRef)
+	if err != nil {
+		return nil, nil, err
 	}
 	b := &edgesim.Beeps{Every: every, FeedID: feed.ID}
 	for c := range edgesim.BeepClasses {

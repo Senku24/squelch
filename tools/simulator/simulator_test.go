@@ -15,6 +15,7 @@ import (
 	"github.com/squelch/squelch/packages/edgekit/sink"
 	"github.com/squelch/squelch/tools/simulator/internal/edgesim"
 	"github.com/squelch/squelch/tools/simulator/internal/render"
+	"github.com/squelch/squelch/tools/simulator/internal/scenario"
 	"github.com/squelch/squelch/tools/simulator/internal/timeline"
 )
 
@@ -243,5 +244,29 @@ func TestBeepInjection(t *testing.T) {
 	}
 	if got, want := st.LiveOpens[ground.ID], 3+len(recs); got != want {
 		t.Errorf("Ground carriers: %d, want %d", got, want)
+	}
+}
+
+// --beep-feed takes a feed id or a label; empty means the first feed.
+func TestBeepFeedResolution(t *testing.T) {
+	s, err := scenario.Load("testdata/mini_faults.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ground, ok := s.FeedByLabel("SFO Ground")
+	if !ok {
+		t.Fatal("no SFO Ground feed in testdata")
+	}
+	for _, ref := range []string{ground.ID, "SFO Ground"} {
+		f, err := beepFeed(s, ref)
+		if err != nil || f.ID != ground.ID {
+			t.Errorf("beepFeed(%q) = %v, %v; want %s", ref, f.ID, err, ground.ID)
+		}
+	}
+	if f, err := beepFeed(s, ""); err != nil || f.ID != s.Feeds[0].ID {
+		t.Errorf("default feed = %v, %v; want %s", f.ID, err, s.Feeds[0].ID)
+	}
+	if _, err := beepFeed(s, "nope"); err == nil {
+		t.Error("unknown feed accepted")
 	}
 }

@@ -2,24 +2,25 @@
 PNPM_VERSION := $(shell sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)
 PNPM ?= $(if $(filter $(PNPM_VERSION),$(shell pnpm --version 2>/dev/null)),pnpm,npx -y pnpm@$(PNPM_VERSION))
 
-.PHONY: dev dev-down test e2e lint contracts migrate seed lessons sim sim-sink sim-certs
+.PHONY: dev dev-down test e2e e2e-stack latency lint contracts migrate seed lessons sim sim-sink sim-certs
 
 COMPOSE := docker compose -f infra/docker-compose.yml
 DATABASE_URL ?= postgres://squelch:squelch@localhost:55432/squelch?sslmode=disable
 
+# Infra first, then schema and dev seed, then ingest, relay and the simulator.
+INFRA := postgres redis redpanda minio
 dev:
-	$(COMPOSE) up -d --wait
+	$(COMPOSE) up -d --wait $(INFRA)
 	$(COMPOSE) --profile init run --rm minio-init
+	@DATABASE_URL="$(DATABASE_URL)" ./scripts/migrate.sh
+	@$(MAKE) --no-print-directory seed
+	$(COMPOSE) up -d --build --wait
 
 dev-down:
 	$(COMPOSE) down
 
 migrate:
-	@for f in db/migrations/*.up.sql; do \
-		echo "Applying $$f..."; \
-		PGPASSWORD=squelch psql "$(DATABASE_URL)" -v ON_ERROR_STOP=1 -f "$$f" || \
-		$(COMPOSE) exec -T postgres psql -U squelch -d squelch -v ON_ERROR_STOP=1 < "$$f"; \
-	done
+	@DATABASE_URL="$(DATABASE_URL)" ./scripts/migrate.sh
 
 seed:
 	@if [ -f db/seed/dev.sql ]; then \
@@ -35,7 +36,7 @@ contracts:
 
 test:
 	@echo "==> Running Go tests"
-	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do \
+	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders; do \
 		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go test -short ./...); fi; \
 	done
 	@(cd packages/contracts/go && go test ./...)
@@ -53,7 +54,7 @@ test:
 
 lint:
 	@echo "==> Running Go lint"
-	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do \
+	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders; do \
 		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go vet ./...); fi; \
 	done
 	@(cd packages/contracts/go && go vet ./...)
@@ -75,6 +76,48 @@ e2e:
 	@cd tools/simulator && go run . e2e --tts $(SIM_TTS) --speed $(SIM_SPEED) --report-dir ../../.e2e-reports/simulator
 	@echo "==> Edge daemon against the simulator's raw radio input (WP4)"
 	@cd services/edge && SQUELCH_SIM_TTS=$(SIM_TTS) SQUELCH_EDGE_E2E_SPEED=$(SIM_SPEED) go test -count=1 ./e2e/
+
+# WP5 acceptance against the real stack (Postgres, Redis, Redpanda, MinIO): ingest runs in-process,
+# the simulator plays receiver_drop through it (C2: exact backfill, offline within 60 s).
+e2e-stack:
+	$(COMPOSE) up -d --wait $(INFRA)
+	$(COMPOSE) --profile init run --rm minio-init
+	@DATABASE_URL="$(DATABASE_URL)" ./scripts/migrate.sh
+	@$(MAKE) --no-print-directory seed
+	@echo "==> Ingest against the local stack (receiver_drop, speed $(SIM_SPEED)x)"
+	@cd services/ingest && INGEST_E2E=1 INGEST_E2E_SPEED=$(SIM_SPEED) SQUELCH_SIM_TTS=$(SIM_TTS) go test -count=1 -v ./e2e/
+
+# WP5 air-to-ear latency gate (contracts/relay.md §5) against the running stack (`make dev`):
+# simulator (host, real time, beeps) -> ingest :7443 -> relay :8088 -> headless LL-HLS player
+# behind the 4G throttle. Pauses the compose simulator (same receiver; ingest allows one owner per
+# feed) and restarts it afterwards. Exit 0 = p50 < 3 s and p95 < 6 s. Report: .latency/.
+# Needs libopus (brew install opus / libopus-dev) and ffmpeg (beep encoding).
+LATENCY_FEED ?= 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b
+LATENCY_SCENARIO ?= normal_tower
+LATENCY_DURATION ?= 120s
+LATENCY_BEEP_EVERY ?= 5s
+LATENCY_THROTTLE ?= 4g
+LATENCY_WARMUP ?= 10
+LATENCY_INGEST_URL ?= wss://localhost:7443/v1/edge
+RELAY_ORIGIN ?= http://localhost:8088
+URL_SIGNING_KEY_CURRENT ?= dev-url-signing-key-current-change-me
+LATENCY_DIR := $(CURDIR)/.latency
+latency:
+	@mkdir -p $(LATENCY_DIR) && rm -f $(LATENCY_DIR)/beeps.jsonl
+	@cd tools/simulator && go build -o $(LATENCY_DIR)/simulator .
+	@cd tools/latency && go build -o $(LATENCY_DIR)/latency ./cmd/latency
+	@restart=; if [ -n "$$($(COMPOSE) ps -q simulator 2>/dev/null)" ]; then \
+		echo "==> Pausing the compose simulator"; $(COMPOSE) stop simulator >/dev/null && restart=1; fi; \
+	(cd tools/simulator && exec $(LATENCY_DIR)/simulator run --loop --speed 1 --target "$(LATENCY_INGEST_URL)" \
+		--beep-every $(LATENCY_BEEP_EVERY) --beep-feed $(LATENCY_FEED) --beep-log $(LATENCY_DIR)/beeps.jsonl \
+		scenarios/$(LATENCY_SCENARIO).yaml 2>$(LATENCY_DIR)/simulator.log) & sim=$$!; \
+	trap 'kill $$sim 2>/dev/null; wait $$sim 2>/dev/null; [ -n "$$restart" ] && $(COMPOSE) start simulator >/dev/null' EXIT INT TERM; \
+	echo "==> Simulator beeping on $(LATENCY_FEED) every $(LATENCY_BEEP_EVERY); warming up $(LATENCY_WARMUP)s"; \
+	sleep $(LATENCY_WARMUP); \
+	echo "==> Playing $(RELAY_ORIGIN) for $(LATENCY_DURATION) (throttle: $(LATENCY_THROTTLE))"; \
+	URL_SIGNING_KEY_CURRENT="$(URL_SIGNING_KEY_CURRENT)" $(LATENCY_DIR)/latency --origin $(RELAY_ORIGIN) --feed $(LATENCY_FEED) \
+		--beep-log $(LATENCY_DIR)/beeps.jsonl --duration $(LATENCY_DURATION) --throttle $(LATENCY_THROTTLE) \
+		--report $(LATENCY_DIR)/report.json --metrics $(LATENCY_DIR)/air_to_ear.prom
 
 # Run one scenario against a local ingest (or `make sim-sink` in another terminal).
 SCENARIO ?= normal_tower

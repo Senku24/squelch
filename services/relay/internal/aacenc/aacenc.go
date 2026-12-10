@@ -84,7 +84,7 @@ func Start(ctx context.Context, ffmpeg string, queue int, log *slog.Logger) (*En
 	}
 	e := &Encoder{cmd: cmd, in: make(chan []byte, queue), frames: make(chan []byte, 64), cancel: cancel, done: make(chan struct{})}
 	go func() { // writer
-		defer stdin.Close()
+		defer func() { _ = stdin.Close() }()
 		for {
 			select {
 			case b := <-e.in:
@@ -190,7 +190,7 @@ type limitedWriter struct {
 func (l *limitedWriter) Write(p []byte) (int, error) {
 	if l.n > 0 {
 		k := min(len(p), l.n)
-		l.w.Write(p[:k])
+		_, _ = l.w.Write(p[:k])
 		l.n -= k
 	}
 	return len(p), nil

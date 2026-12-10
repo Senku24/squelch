@@ -86,7 +86,7 @@ Rules the loader enforces: pilot calls name the talking aircraft (`callsign`, gr
 
 ## Latency beeps (WP5)
 
-`run --beep-every 5s [--beep-feed "SFO Tower"] [--beep-log beeps.jsonl]` adds, on top of the scenario, a short carrier on one feed (default: the first) every interval: `carrier_open`, about 300 ms of a pure tone, `carrier_close`. `tools/latency` detects the tones at a headless LL-HLS player and measures air-to-ear latency (`contracts/relay.md` §5).
+`run --beep-every 5s [--beep-feed "SFO Tower"] [--beep-log beeps.jsonl]` adds, on top of the scenario, a short carrier on one feed (`--beep-feed` takes a feed id or label; default: the first feed) every interval: `carrier_open`, about 300 ms of a pure tone, `carrier_close`. `tools/latency` detects the tones at a headless LL-HLS player and measures air-to-ear latency (`contracts/relay.md` §5).
 
 - Beep *i* (counted from 0 across loops) is a sine at 700 + 150·(*i* mod 8) Hz, -12 dBFS, 5 ms ramps, without the radio chain, so the tone starts in the first frame. It is Opus-encoded like every other clip (ffmpeg libopus, 16 kHz mono, 24 kbps, 20 ms) and cached.
 - Beeps never overlap scenario carriers on that feed: a beep is delayed until the frequency has been clear for 300 ms, and skipped if that pushes it past the next slot or the end of the loop.

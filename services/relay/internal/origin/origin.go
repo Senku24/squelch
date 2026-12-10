@@ -29,9 +29,12 @@ type Origin struct {
 	Now          func() time.Time
 	Metrics      *metrics.Metrics
 	Log          *slog.Logger
-	BlockTimeout time.Duration // 3 × target duration = 6 s
+	BlockTimeout time.Duration // DefaultBlockTimeout: 3 × target duration
 	JitterMs     int64
 }
+
+// DefaultBlockTimeout is the longest a blocking request waits: 3 × the 2 s target duration.
+const DefaultBlockTimeout = 6 * time.Second
 
 const (
 	ctPlaylist = "application/vnd.apple.mpegurl"
@@ -102,12 +105,12 @@ func (o *Origin) serve(rw http.ResponseWriter, r *http.Request) {
 	defer func() {
 		o.Metrics.Requests.WithLabelValues(kind, strconv.Itoa(w.code)).Inc()
 	}()
-	if err != nil || (rendition != urlsign.RT && rendition != urlsign.D60) {
-		fail(w, http.StatusNotFound)
+	if errors.Is(err, errBadRequest) {
+		fail(w, http.StatusBadRequest)
 		return
 	}
-	if err == errBadRequest {
-		fail(w, http.StatusBadRequest)
+	if err != nil || (rendition != urlsign.RT && rendition != urlsign.D60) {
+		fail(w, http.StatusNotFound)
 		return
 	}
 	starting := req.kind == "master" || (req.kind == "playlist" && req.hlsMsn < 0)
@@ -123,7 +126,7 @@ func (o *Origin) serve(rw http.ResponseWriter, r *http.Request) {
 	if req.kind == "master" {
 		h.Set("Cache-Control", "no-cache")
 		h.Set("Content-Type", ctPlaylist)
-		w.Write([]byte(master))
+		_, _ = w.Write([]byte(master))
 		return
 	}
 	t := feed.Opus
@@ -138,7 +141,7 @@ func (o *Origin) serve(rw http.ResponseWriter, r *http.Request) {
 	case "init":
 		h.Set("Cache-Control", "max-age=86400")
 		h.Set("Content-Type", ctMP4)
-		w.Write(t.Init)
+		_, _ = w.Write(t.Init)
 	case "playlist":
 		o.playlist(w, r, req, rendition, t)
 	case "segment", "part":
@@ -292,7 +295,7 @@ func (o *Origin) writePlaylist(w http.ResponseWriter, blocking bool, render func
 	}
 	h.Set("Content-Type", ctPlaylist)
 	h.Set("X-Squelch-Latest-Msn", strconv.FormatInt(latest, 10))
-	w.Write([]byte(body))
+	_, _ = w.Write([]byte(body))
 }
 
 func (o *Origin) media(w http.ResponseWriter, r *http.Request, req request, rendition string, t *track.Track) {
@@ -334,7 +337,8 @@ func (o *Origin) media(w http.ResponseWriter, r *http.Request, req request, rend
 	if req.codec == packager.CodecAAC {
 		dueMs += aacSlackMs
 	}
-	if time.Duration(dueMs-o.Now().UnixMilli())*time.Millisecond > o.BlockTimeout {
+	// Too far in the future to be a preload hint, or long overdue (never coming): 404.
+	if untilDue := time.Duration(dueMs-o.Now().UnixMilli()) * time.Millisecond; untilDue > o.BlockTimeout || untilDue < -o.BlockTimeout {
 		fail(w, http.StatusNotFound)
 		return
 	}
@@ -351,5 +355,5 @@ func writeMedia(w http.ResponseWriter, b []byte) {
 	h.Set("Cache-Control", "max-age=120, immutable")
 	h.Set("Content-Type", ctMP4)
 	h.Set("Content-Length", strconv.Itoa(len(b)))
-	w.Write(b)
+	_, _ = w.Write(b)
 }
