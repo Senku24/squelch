@@ -43,10 +43,10 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [x] Replay quota, rate limits, problem+json
 
 ## WP7 ADS-B fusion
-- [ ] Own receivers + adsb.lol with circuit breaker
-- [ ] Kalman smoothing, phase of flight
-- [ ] Block list enforcement
-- [ ] positions WS + aircraft endpoint
+- [x] Own receivers + adsb.lol with circuit breaker
+- [x] Kalman smoothing, phase of flight
+- [x] Block list enforcement
+- [x] positions WS + aircraft endpoint
 
 ## WP8 ASR and attribution
 - [ ] Streaming + final ASR, transcript upsert

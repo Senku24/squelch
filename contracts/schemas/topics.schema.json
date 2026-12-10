@@ -262,6 +262,27 @@
             "own",
             "adsblol"
           ]
+        },
+        "registration": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Tail number when the source knows it (adsb.lol); used for registration-based block-list checks"
+        },
+        "type_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ICAO type designator when the source knows it (adsb.lol)"
+        },
+        "category": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ADS-B emitter category, e.g. A3"
         }
       }
     },
@@ -352,6 +373,20 @@
             "string",
             "null"
           ]
+        },
+        "source": {
+          "enum": [
+            "own",
+            "adsblol"
+          ],
+          "description": "Source of the latest measurement; own receivers win when both report within a second"
+        },
+        "type_code": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "ICAO type designator from the aircraft registry, e.g. B738"
         }
       }
     },

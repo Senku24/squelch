@@ -71,6 +71,9 @@ export interface TopicPositionRaw {
   callsign?: string | null;
   on_ground: boolean;
   source: "own" | "adsblol";
+  registration?: string | null;
+  type_code?: string | null;
+  category?: string | null;
 }
 
 /** Payload of topic `positions.fused`. */
@@ -89,6 +92,8 @@ export interface TopicPositionFused {
   on_ground: boolean;
   phase: "ground" | "takeoff" | "climb" | "cruise" | "descent" | "approach" | "landing" | "unknown";
   category?: string | null;
+  source?: "own" | "adsblol";
+  type_code?: string | null;
 }
 
 /** Payload of topic `events.candidate`. */

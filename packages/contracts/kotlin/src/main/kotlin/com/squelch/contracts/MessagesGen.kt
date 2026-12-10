@@ -90,6 +90,9 @@ data class TopicPositionRaw(
     @SerialName("callsign") val callsign: String? = null,
     @SerialName("on_ground") val onGround: Boolean,
     @SerialName("source") val source: String,
+    @SerialName("registration") val registration: String? = null,
+    @SerialName("type_code") val typeCode: String? = null,
+    @SerialName("category") val category: String? = null,
 )
 
 /** Payload of topic `positions.fused`. */
@@ -109,6 +112,8 @@ data class TopicPositionFused(
     @SerialName("on_ground") val onGround: Boolean,
     @SerialName("phase") val phase: String,
     @SerialName("category") val category: String? = null,
+    @SerialName("source") val source: String? = null,
+    @SerialName("type_code") val typeCode: String? = null,
 )
 
 /** Payload of topic `events.candidate`. */

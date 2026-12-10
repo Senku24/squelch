@@ -44,6 +44,11 @@ type Config struct {
 	RevenueCatAPIKey        string        // REVENUECAT_API_KEY
 	RevenueCatAPIBase       string        // REVENUECAT_API_BASE (tests/staging)
 	ReconcileEvery          time.Duration // ENTITLEMENT_RECONCILE_EVERY
+
+	// WebSocket positions (WP7)
+	WSFreeDelay    time.Duration // WS_FREE_DELAY, default 60s: free positions delay (whole seconds; match the d60 rendition)
+	WSHomeRadiusNM float64       // WS_HOME_RADIUS_NM, default 30: free real-time radius around the home airport
+	BlocklistEvery time.Duration // BLOCKLIST_REFRESH_EVERY, default 60s
 }
 
 // FromEnv reads and validates the configuration.
@@ -81,6 +86,13 @@ func Load(getenv func(string) string) (*Config, error) {
 		}
 		return n
 	}
+	float := func(k string, def float64) float64 {
+		n, err := strconv.ParseFloat(get(k, strconv.FormatFloat(def, 'f', -1, 64)), 64)
+		if err != nil || n <= 0 || n != n {
+			errs = append(errs, fmt.Errorf("%s: invalid number", k))
+		}
+		return n
+	}
 	c := &Config{
 		Addr:                    get("API_ADDR", ":8080"),
 		MetricsAddr:             get("API_METRICS_ADDR", "127.0.0.1:9113"),
@@ -110,6 +122,9 @@ func Load(getenv func(string) string) (*Config, error) {
 		RevenueCatAPIKey:        get("REVENUECAT_API_KEY", ""),
 		RevenueCatAPIBase:       get("REVENUECAT_API_BASE", ""),
 		ReconcileEvery:          dur("ENTITLEMENT_RECONCILE_EVERY", "24h"),
+		WSFreeDelay:             dur("WS_FREE_DELAY", "60s"),
+		WSHomeRadiusNM:          float("WS_HOME_RADIUS_NM", 30),
+		BlocklistEvery:          dur("BLOCKLIST_REFRESH_EVERY", "60s"),
 	}
 	c.S3PublicEndpoint = get("S3_PUBLIC_ENDPOINT", c.S3Endpoint)
 	if err := c.validate(); err != nil {
@@ -136,6 +151,9 @@ func (c *Config) validate() error {
 	}
 	if c.JWTKeyPrevious != "" && len(c.JWTKeyPrevious) < 32 {
 		errs = append(errs, errors.New("JWT_SIGNING_KEY_PREVIOUS must be at least 32 bytes"))
+	}
+	if c.WSFreeDelay > 0 && c.WSFreeDelay%time.Second != 0 {
+		errs = append(errs, errors.New("WS_FREE_DELAY must be whole seconds"))
 	}
 	if u, err := url.Parse(c.RelayURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
 		errs = append(errs, errors.New("RELAY_PUBLIC_URL must be an http(s) URL"))

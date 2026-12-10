@@ -201,6 +201,30 @@ services:
     profiles: ["sink"]
 
   # Fake receiver: replays a scenario forever over the edge protocol (mTLS, dev PKI) into ingest.
+  fusion:
+    build:
+      context: ..
+      dockerfile: services/fusion/Dockerfile
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      FUSION_METRICS_ADDR: ":9114"
+      # Local dev never calls adsb.lol unless you opt in with your own key and areas.
+      ADSBLOL_API_KEY: ${ADSBLOL_API_KEY:-}
+      ADSBLOL_AREAS: ${ADSBLOL_AREAS:-}
+      LADD_SOURCE: ${LADD_SOURCE:-}
+    ports:
+      - "127.0.0.1:9114:9114"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9114/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   simulator:
     build:
       context: ..

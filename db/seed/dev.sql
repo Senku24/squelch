@@ -91,3 +91,21 @@ INSERT INTO lesson (id, edition, track, ordinal, title, free, content) VALUES
   ('in-bom-01-pushback', 'IN', 'pushback-to-takeoff', 3, 'Pushback to takeoff at Mumbai', false,
    '{"airport":"VABB","lines":[{"speaker":"Air India 101","role":"pilot","voice":"pilot_in_male_1","text":"Mumbai Ground, Air India 101, stand 42, request pushback."},{"speaker":"Mumbai Ground","role":"atc","voice":"atc_in_female_1","text":"Air India 101, pushback approved, face west."},{"quiz":{"prompt":"What does the pilot read back?","choices":["Pushback approved, facing west, Air India 101.","Cleared for takeoff, Air India 101.","Taxi to holding point, Air India 101."],"answer_index":0}},{"speaker":"Air India 101","role":"pilot","voice":"pilot_in_male_1","text":"Pushback approved, facing west, Air India 101."},{"speaker":"Air India 101","role":"pilot","voice":"pilot_in_male_1","text":"Air India 101, request taxi."},{"speaker":"Mumbai Ground","role":"atc","voice":"atc_in_female_1","text":"Air India 101, taxi to holding point runway 27 via November, Alpha."}]}'::jsonb)
 ON CONFLICT (id) DO NOTHING;
+
+-- Aircraft registry rows for the simulator's aircraft (type and ADS-B emitter category for the map).
+INSERT INTO aircraft (icao24, registration, type_code, operator_icao, category) VALUES
+  ('a4c2f1', NULL, 'B738', 'UAL', 'A3'),
+  ('a4c8e3', NULL, 'B39M', 'UAL', 'A3'),
+  ('a9e3b2', NULL, 'B737', 'SWA', 'A3'),
+  ('a1f07c', NULL, 'A321', 'ASA', 'A3'),
+  ('ac5d19', NULL, 'E75L', 'SKW', 'A3'),
+  ('a37b8e', NULL, 'B739', 'DAL', 'A3'),
+  ('a0d4c6', NULL, 'A21N', 'AAL', 'A3'),
+  ('a81c3e', 'N617XY', 'C172', NULL, 'A1')
+ON CONFLICT (icao24) DO NOTHING;
+
+-- Block list: the simulator's private Cessna is on the FAA LADD list. Ingest and fusion drop it
+-- before storage; the API never returns it (WP7 acceptance).
+INSERT INTO blocked_aircraft (id, icao24, registration, source) VALUES
+  ('40000000-0000-7000-8000-000000000001', 'a81c3e', NULL, 'ladd')
+ON CONFLICT DO NOTHING;

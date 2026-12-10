@@ -77,8 +77,9 @@ e2e:
 	@echo "==> Edge daemon against the simulator's raw radio input (WP4)"
 	@cd services/edge && SQUELCH_SIM_TTS=$(SIM_TTS) SQUELCH_EDGE_E2E_SPEED=$(SIM_SPEED) go test -count=1 ./e2e/
 
-# WP5 acceptance against the real stack (Postgres, Redis, Redpanda, MinIO): ingest runs in-process,
-# the simulator plays receiver_drop through it (C2: exact backfill, offline within 60 s).
+# Acceptance against the real stack (Postgres, Redis, Redpanda, MinIO). WP5: ingest runs in-process and
+# the simulator plays receiver_drop through it (C2: exact backfill, offline within 60 s). WP6/WP7: API,
+# fusion and their database/Kafka tests.
 e2e-stack:
 	$(COMPOSE) up -d --wait $(INFRA)
 	$(COMPOSE) --profile init run --rm minio-init
@@ -88,8 +89,11 @@ e2e-stack:
 	@$(COMPOSE) stop simulator ingest >/dev/null 2>&1 || true
 	@echo "==> Ingest against the local stack (receiver_drop, speed $(SIM_SPEED)x)"
 	@cd services/ingest && INGEST_E2E=1 INGEST_E2E_SPEED=$(SIM_SPEED) SQUELCH_SIM_TTS=$(SIM_TTS) go test -count=1 -v ./e2e/
-	@echo "==> API against Postgres (A1, A3-A6, L2, webhooks, outbox)"
-	@cd services/api && API_TEST_DATABASE_URL="$(DATABASE_URL)" go test -race -count=1 ./...
+	@echo "==> Fusion against the local stack (WP7: block list never stored or published, adsb.lol outage)"
+	@cd services/fusion && FUSION_E2E=1 FUSION_TEST_DATABASE_URL="$(DATABASE_URL)" DATABASE_URL="$(DATABASE_URL)" \
+		KAFKA_BROKERS=localhost:19092 go test -race -count=1 ./...
+	@echo "==> API against Postgres + Redpanda (A1, A3-A6, L2, webhooks, outbox, positions WebSocket, aircraft, search)"
+	@cd services/api && API_TEST_DATABASE_URL="$(DATABASE_URL)" API_TEST_KAFKA_BROKERS=localhost:19092 go test -race -count=1 ./...
 
 # WP5 air-to-ear latency gate (contracts/relay.md §5) against the running stack (`make dev`):
 # simulator (host, real time, beeps) -> ingest :7443 -> relay :8088 -> headless LL-HLS player

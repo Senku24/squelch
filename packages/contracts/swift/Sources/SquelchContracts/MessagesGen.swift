@@ -167,8 +167,11 @@ public struct TopicPositionRaw: Codable, Sendable, Equatable {
     public var callsign: String?
     public var onGround: Bool
     public var source: String
+    public var registration: String?
+    public var typeCode: String?
+    public var category: String?
 
-    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, source: String) {
+    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, source: String, registration: String? = nil, typeCode: String? = nil, category: String? = nil) {
         self.schemaVersion = schemaVersion
         self.icao24 = icao24
         self.ts = ts
@@ -182,6 +185,9 @@ public struct TopicPositionRaw: Codable, Sendable, Equatable {
         self.callsign = callsign
         self.onGround = onGround
         self.source = source
+        self.registration = registration
+        self.typeCode = typeCode
+        self.category = category
     }
 
     enum CodingKeys: String, CodingKey {
@@ -198,6 +204,9 @@ public struct TopicPositionRaw: Codable, Sendable, Equatable {
         case callsign
         case onGround = "on_ground"
         case source
+        case registration
+        case typeCode = "type_code"
+        case category
     }
 }
 
@@ -217,8 +226,10 @@ public struct TopicPositionFused: Codable, Sendable, Equatable {
     public var onGround: Bool
     public var phase: String
     public var category: String?
+    public var source: String?
+    public var typeCode: String?
 
-    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, phase: String, category: String? = nil) {
+    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, phase: String, category: String? = nil, source: String? = nil, typeCode: String? = nil) {
         self.schemaVersion = schemaVersion
         self.icao24 = icao24
         self.ts = ts
@@ -233,6 +244,8 @@ public struct TopicPositionFused: Codable, Sendable, Equatable {
         self.onGround = onGround
         self.phase = phase
         self.category = category
+        self.source = source
+        self.typeCode = typeCode
     }
 
     enum CodingKeys: String, CodingKey {
@@ -250,6 +263,8 @@ public struct TopicPositionFused: Codable, Sendable, Equatable {
         case onGround = "on_ground"
         case phase
         case category
+        case source
+        case typeCode = "type_code"
     }
 }
 

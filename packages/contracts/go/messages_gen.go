@@ -77,6 +77,9 @@ type TopicPositionRaw struct {
 	Callsign      *string   `json:"callsign,omitempty"`
 	OnGround      bool      `json:"on_ground"`
 	Source        string    `json:"source"`
+	Registration  *string   `json:"registration,omitempty"`
+	TypeCode      *string   `json:"type_code,omitempty"`
+	Category      *string   `json:"category,omitempty"`
 }
 
 // TopicPositionFused is the payload of topic "positions.fused".
@@ -95,6 +98,8 @@ type TopicPositionFused struct {
 	OnGround      bool      `json:"on_ground"`
 	Phase         string    `json:"phase"`
 	Category      *string   `json:"category,omitempty"`
+	Source        *string   `json:"source,omitempty"`
+	TypeCode      *string   `json:"type_code,omitempty"`
 }
 
 // TopicEventCandidate is the payload of topic "events.candidate".

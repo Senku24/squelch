@@ -37,6 +37,7 @@ type Deps struct {
 	S3Bucket  string
 	AudioTTL  time.Duration
 	Webhook   http.Handler                                   // RevenueCat
+	WS        http.Handler                                   // GET /v1/ws gateway (not in openapi); nil: 404
 	Reconcile func(ctx context.Context, userID string) error // best effort on session refresh; may be nil
 
 	RefreshTTL     time.Duration
@@ -75,6 +76,9 @@ func (s *Server) Handler() http.Handler {
 	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
 		problem.Write(w, http.StatusMethodNotAllowed, problem.InvalidRequest, "method not allowed")
 	})
+	if s.d.WS != nil {
+		r.Method(http.MethodGet, wsPath, s.d.WS) // authenticates the token itself (query or header)
+	}
 	return contracts.HandlerWithOptions(s, contracts.ChiServerOptions{
 		BaseURL: "/v1", BaseRouter: r,
 		ErrorHandlerFunc: func(w http.ResponseWriter, _ *http.Request, err error) {
@@ -83,15 +87,18 @@ func (s *Server) Handler() http.Handler {
 	})
 }
 
+const wsPath = "/v1/ws"
+
 func public(r *http.Request) bool {
 	p := strings.TrimPrefix(r.URL.Path, "/v1")
 	return (p == "/session" && r.Method == http.MethodPost) || strings.HasPrefix(p, "/webhooks/") ||
-		(strings.HasPrefix(p, "/clips/") && r.Method == http.MethodGet)
+		(strings.HasPrefix(p, "/clips/") && r.Method == http.MethodGet) ||
+		(r.URL.Path == wsPath && r.Method == http.MethodGet) // the gateway checks ?token= itself
 }
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if tok := auth.Bearer(r); tok != "" && !strings.HasPrefix(r.URL.Path, "/v1/webhooks/") {
+		if tok := auth.Bearer(r); tok != "" && !strings.HasPrefix(r.URL.Path, "/v1/webhooks/") && r.URL.Path != wsPath {
 			c, err := s.d.Tokens.Verify(tok)
 			if err != nil {
 				problem.Write(w, http.StatusUnauthorized, problem.Unauthorized, "access token invalid or expired; refresh the session")

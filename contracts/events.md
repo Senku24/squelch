@@ -8,8 +8,8 @@ All payloads are JSON with `schema_version`. Headers carry `trace_id`. Consumers
 | `transcripts.partial` | feed_id | asr | api (ws captions) | `{transmission_id, feed_id, words[], model_version}` |
 | `transcripts` | feed_id | asr | api, event worker, follow engine | `{transmission_id, feed_id, text, words[], speaker_role, callsigns[], confidence, model_version, rank}` |
 | `attributions` | feed_id | asr | api (ws highlight), event worker | `{transmission_id, feed_id, icao24 \| null, score, margin, model_version}` |
-| `positions.raw` | icao24 | ingest (from edge adsb frames) | fusion | `{icao24, ts, lat, lon, alt_ft, gs_kt, track_deg, vrate_fpm, squawk, callsign, on_ground, source:'own'}` |
-| `positions.fused` | icao24 | fusion | api (ws), follow engine, event worker | `{icao24, ts, lat, lon, alt_ft, gs_kt, track_deg, vrate_fpm, squawk, callsign, on_ground, phase, category}` |
+| `positions.raw` | icao24 | ingest (from edge adsb frames, `source:'own'`); fusion adsb.lol poller (`source:'adsblol'`, one leader) | fusion | `{icao24, ts, lat, lon, alt_ft, gs_kt, track_deg, vrate_fpm, squawk, callsign, on_ground, source, registration?, type_code?, category?}`; blocked aircraft are dropped before publishing |
+| `positions.fused` | icao24 | fusion | api (ws), follow engine, event worker | `{icao24, ts, lat, lon, alt_ft, gs_kt, track_deg, vrate_fpm, squawk, callsign, on_ground, phase, category, type_code, source}` (at most 1 Hz per aircraft; blocked aircraft never published) |
 | `follow.changes` | icao24 | follow engine (in api) | api (ws) | FollowState from OpenAPI |
 | `events.candidate` | dedupe_key | event worker | event worker (LLM stage) | `{dedupe_key, type, severity, icao24, feed_id, transmission_ids[], detected_at}` |
 | `events.confirmed` | event_id | outbox relay | notifier, api (home feed cache) | Event object (OpenAPI) |

@@ -87,6 +87,14 @@ Authenticate with `?token=<access_token>` or the `Authorization` header on upgra
 }
 ```
 
+## Positions delivery (WP7)
+
+- `bbox` subscriptions receive one `positions` message per second with every aircraft whose latest fused position lies inside [w,s,e,n]; `aircraft` subscriptions receive the same message shape with at most one aircraft. Aircraft not heard for 30 s are left out.
+- Delay: premium connections get `delay_seconds = 0`. Free connections get `delay_seconds = 60` (the snapshot from 60 s ago), except when the bbox centre is within 30 nm of the airport of the caller's home feed, where they listen in real time (`docs/BUSINESS_LOGIC.md` §5: positions are delayed when listening is delayed). The tier is read from the database on every `subscribe`.
+- Aircraft on the block list (`blocked_aircraft`, by icao24 or registration) are never sent, even if a message for one reaches the gateway.
+- `bbox` must satisfy w < e, s < n, |lat| ≤ 90, |lon| ≤ 180 and span at most 5° on each axis.
+- Error codes: `invalid_message`, `invalid_bbox`, `too_many_subscriptions`, `unknown_subscription`, `unsupported_channel`, `unauthorized`.
+
 ## Client behaviour
 
 - Captions: render a balloon on the first `caption` with `final=false`; reveal words as audio playback reaches each `t0_ms` relative to `start_ts` (align with the player clock using the stream's program date time). Replace with the `final=true` words when they arrive.

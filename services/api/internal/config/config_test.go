@@ -22,7 +22,11 @@ func TestLoad(t *testing.T) {
 	if c.AccessTTL != 15*time.Minute || c.Addr != ":8080" || c.RateLimit != 600 || c.S3PublicEndpoint != "http://minio:9000" {
 		t.Fatalf("defaults: %+v", c)
 	}
-	for k, v := range map[string]string{"JWT_SIGNING_KEY": "short", "API_ACCESS_TTL": "x", "RELAY_PUBLIC_URL": "ftp://x", "DATABASE_URL": "", "API_RATE_LIMIT_PER_MIN": "0"} {
+	if c.WSFreeDelay != 60*time.Second || c.WSHomeRadiusNM != 30 || c.BlocklistEvery != time.Minute {
+		t.Fatalf("ws defaults: %+v", c)
+	}
+	for k, v := range map[string]string{"JWT_SIGNING_KEY": "short", "API_ACCESS_TTL": "x", "RELAY_PUBLIC_URL": "ftp://x", "DATABASE_URL": "", "API_RATE_LIMIT_PER_MIN": "0",
+		"WS_FREE_DELAY": "1500ms", "WS_HOME_RADIUS_NM": "-1", "BLOCKLIST_REFRESH_EVERY": "0s"} {
 		m := base()
 		m[k] = v
 		if _, err := Load(func(key string) string { return m[key] }); err == nil || !strings.Contains(err.Error(), strings.Split(k, "_URL")[0]) {

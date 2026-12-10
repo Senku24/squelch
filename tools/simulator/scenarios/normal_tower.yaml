@@ -79,6 +79,18 @@ aircraft:
       - { t: 205, lat: 37.6460, lon: -122.3550, alt_ft: 1600, gs_kt: 170 }
       - { t: 240, lat: 37.6700, lon: -122.3200, alt_ft: 3200, gs_kt: 200 }
 
+  # Privately owned Cessna on the FAA LADD list (seeded into blocked_aircraft). It transmits nothing
+  # and must never reach storage, positions.fused, the WebSocket or search (WP7 acceptance).
+  - icao24: a81c3e
+    callsign: N617XY
+    type_code: C172
+    category: A1
+    track:
+      - { t: 0,   lat: 37.5480, lon: -122.2950, alt_ft: 2500, gs_kt: 105, squawk: "1200" }
+      - { t: 80,  lat: 37.5830, lon: -122.3350, alt_ft: 2500, gs_kt: 105 }
+      - { t: 160, lat: 37.6180, lon: -122.3150, alt_ft: 2600, gs_kt: 108 }
+      - { t: 240, lat: 37.6520, lon: -122.2800, alt_ft: 2600, gs_kt: 108 }
+
 expect:
-  aircraft: 4
+  aircraft: 5
   min_transmissions: 22

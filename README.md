@@ -53,10 +53,10 @@ Requirements: Docker, Go 1.27, Node 26, `ffmpeg` and `libopus` (`brew install ff
 
 ```sh
 cp .env.example .env
-make dev        # infra → migrations → dev seed → ingest, relay and a looping simulated receiver
+make dev        # infra → migrations → dev seed → ingest, relay, fusion, API and a looping simulated receiver
 make test       # unit tests, all languages
 make e2e        # simulator scenarios + edge daemon end to end
-make e2e-stack  # ingest acceptance against real Postgres/Redis/Redpanda/MinIO
+make e2e-stack  # ingest, fusion and API acceptance against real Postgres/Redis/Redpanda/MinIO
 make latency    # air-to-ear through ingest → relay → player on a 4G profile (needs make dev)
 make lint
 ```
@@ -66,9 +66,12 @@ With `make dev` running, the simulator streams KSFO into ingest and the relay se
 ```sh
 TOKEN=$(curl -s localhost:8080/v1/session -d '{"device_id":"dev-device-0001","storefront":"USA","platform":"ios","app_version":"1.0.0"}' | jq -r .access_token)
 curl -s -H "Authorization: Bearer $TOKEN" localhost:8080/v1/feeds/0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b/stream   # free: d60 URL
+curl -s -H "Authorization: Bearer $TOKEN" "localhost:8080/v1/search?q=UAL574"                                     # fused ADS-B
 ```
 
-Metrics: ingest `:9111`, relay `:9112`, API `:9113` (`/metrics`). No radio hardware is needed anywhere: [tools/simulator](tools/simulator) replays scenarios (normal tower, handoff, go-around, mayday, receiver drop, stuck squelch) as a real receiver would.
+Live positions arrive over `ws://localhost:8080/v1/ws?token=$TOKEN`: send `{"type":"subscribe","channel":"bbox","bbox":[-123,37.2,-121.8,38]}` and receive a `positions` message every second (60 s behind for free users away from their home airport).
+
+Metrics: ingest `:9111`, relay `:9112`, API `:9113`, fusion `:9114` (`/metrics`). No radio hardware is needed anywhere: [tools/simulator](tools/simulator) replays scenarios (normal tower, handoff, go-around, mayday, receiver drop, stuck squelch) as a real receiver would.
 
 ## Repository
 
@@ -78,7 +81,9 @@ Metrics: ingest `:9111`, relay `:9112`, API `:9113` (`/metrics`). No radio hardw
 | `services/edge` | Receiver daemon: SDR input, squelch, Opus, 72 h ring buffer, backfill |
 | `services/ingest` | Edge sessions, feed leases, storage, backfill, feed health ([README](services/ingest/README.md)) |
 | `services/relay` | LL-HLS packager and origin, signed URLs, 60 s delayed rendition ([README](services/relay/README.md)) |
-| `services/api`, `services/fusion`, `services/asr`, `services/notifier` | API + WS gateway, ADS-B fusion, ASR/attribution/events, push |
+| `services/api` | REST + WebSocket gateway, sessions, entitlements, positions ([README](services/api/README.md)) |
+| `services/fusion` | ADS-B fusion: own receivers + adsb.lol, Kalman smoothing, phase of flight, block list ([README](services/fusion/README.md)) |
+| `services/asr`, `services/notifier` | ASR/attribution/events, push |
 | `packages/contracts`, `packages/edgekit` | Generated types (Go, TS, Swift, Kotlin); shared edge protocol, Ogg Opus, dev PKI |
 | `db/` | Migrations, dev seed |
 | `tools/simulator`, `tools/latency` | Fake receiver; air-to-ear latency harness |
@@ -93,7 +98,8 @@ Metrics: ingest `:9111`, relay `:9112`, API `:9113` (`/metrics`). No radio hardw
 | WP4 Edge daemon | Done |
 | WP5 Ingest and live relay | Done: air-to-ear p50 1.9 s on a simulated 4G link |
 | WP6 API, sessions and entitlements | Done: tiered stream grants, replay quotas, RevenueCat webhooks + reconcile |
-| WP7–WP12 fusion, ASR, replay, events, follow, search | Next |
+| WP7 ADS-B fusion and positions | Done: 1 Hz Kalman-smoothed tracks, phase of flight, LADD/owner block list end to end, adsb.lol circuit breaker, positions WebSocket |
+| WP8–WP12 ASR, replay, events, follow, search | Next |
 | WP13–WP15 iOS, Android, hardening | Planned |
 
 Progress is tracked in [TASKS.md](TASKS.md); every deviation from the docs is logged in [docs/DECISIONS.md](docs/DECISIONS.md).

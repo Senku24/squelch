@@ -17,14 +17,17 @@ import (
 	"github.com/redis/go-redis/v9"
 	"github.com/twmb/franz-go/pkg/kgo"
 
+	contracts "github.com/squelch/squelch/packages/contracts/go"
 	"github.com/squelch/squelch/packages/edgekit/urlsign"
 	"github.com/squelch/squelch/services/api/internal/auth"
 	"github.com/squelch/squelch/services/api/internal/config"
 	"github.com/squelch/squelch/services/api/internal/entitlements"
 	"github.com/squelch/squelch/services/api/internal/httpapi"
+	"github.com/squelch/squelch/services/api/internal/positions"
 	"github.com/squelch/squelch/services/api/internal/ratelimit"
 	"github.com/squelch/squelch/services/api/internal/store"
 	"github.com/squelch/squelch/services/api/internal/telemetry"
+	"github.com/squelch/squelch/services/api/internal/ws"
 )
 
 // Addrs are the bound listener addresses.
@@ -85,12 +88,31 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 		log.Warn("KAFKA_BROKERS not set: outbox rows (entitlement.changes) stay queued in Postgres")
 	}
 
+	// Positions (WP7): buffer fed from positions.fused, block list loaded before serving
+	// (the buffer fails closed until then), WebSocket hub fanning out at 1 Hz.
+	telemetry.Registry.MustRegister(positions.Metrics()...)
+	telemetry.Registry.MustRegister(ws.Metrics()...)
+	keep := cfg.WSFreeDelay + positions.DefaultStale + 10*time.Second
+	buf := positions.NewBuffer(positions.Options{Keep: keep})
+	if err := positions.LoadBlocked(startCtx, buf, pg.BlockedICAO); err != nil {
+		return fmt.Errorf("block list: %w", err)
+	}
+	tokens := auth.NewTokens(cfg.JWTKey, cfg.JWTKeyPrevious, cfg.AccessTTL)
+	hub := ws.New(ws.Config{Policy: ws.Policy{FreeDelay: cfg.WSFreeDelay, HomeRadiusNM: cfg.WSHomeRadiusNM}},
+		tokens, pg, buf, log)
+	var posSource positions.Source
+	if len(cfg.Brokers) > 0 {
+		posSource = positions.KafkaSource{Brokers: cfg.Brokers, Prefill: keep, Log: log.With("component", "positions")}
+	} else {
+		log.Warn("KAFKA_BROKERS not set: WebSocket positions stay empty")
+	}
+
 	reconcile := ent.ReconcileUser
 	if cfg.RevenueCatAPIKey == "" {
 		reconcile = nil
 	}
 	api := httpapi.New(httpapi.Deps{
-		Store: pg, Tokens: auth.NewTokens(cfg.JWTKey, cfg.JWTKeyPrevious, cfg.AccessTTL),
+		Store: pg, Tokens: tokens, WS: hub,
 		Identity: auth.NewVerifier(auth.Apple(cfg.AppleClientIDs), auth.Google(cfg.GoogleClientIDs)),
 		Limiter:  ratelimit.New(rdb, time.Minute), Signer: signer, RelayURL: cfg.RelayURL,
 		S3: s3, S3Bucket: cfg.S3Bucket, AudioTTL: cfg.AudioURLTTL,
@@ -140,6 +162,19 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 		bg.Go(func() { entitlements.RunOutbox(runCtx, pg.Pool, kafkaProducer{kafka}, log.With("component", "outbox")) })
 	}
 	bg.Go(func() { ent.RunReconcile(runCtx) })
+	bg.Go(func() { hub.Run(runCtx) })
+	bg.Go(func() { positions.RunPruner(runCtx, buf) })
+	bg.Go(func() {
+		positions.RunBlocklist(runCtx, buf, pg.BlockedICAO, cfg.BlocklistEvery, log.With("component", "positions"))
+	})
+	if posSource != nil {
+		bg.Go(func() {
+			sink := func(m contracts.TopicPositionFused) { buf.Ingest(m) }
+			if err := posSource.Run(runCtx, sink); err != nil {
+				log.Error("positions consumer stopped", "component", "positions", "err", err)
+			}
+		})
+	}
 	log.Info("started", "version", version)
 	if started != nil {
 		started(Addrs{API: bound[0], Ops: bound[1]})
@@ -151,7 +186,7 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 	case runErr = <-errc:
 	}
 	log.Info("shutting down")
-	cancelRun()
+	cancelRun() // also closes WebSocket connections (hijacked: http.Server.Shutdown does not track them)
 	sctx, scancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer scancel()
 	for _, hs := range servers {

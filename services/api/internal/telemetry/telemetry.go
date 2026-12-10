@@ -51,6 +51,13 @@ type recorder struct {
 
 func (r *recorder) WriteHeader(c int) { r.code = c; r.ResponseWriter.WriteHeader(c) }
 
+// Unwrap lets http.ResponseController and the WebSocket upgrade reach the Hijacker.
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
+
+// longLived routes are excluded from the latency histogram (a WebSocket "request" lasts as
+// long as the connection and would wreck the API p95).
+var longLived = map[string]bool{"/v1/ws": true}
+
 // Middleware records RED metrics by chi route pattern and wraps the request in a trace span.
 func Middleware(next http.Handler) http.Handler {
 	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -62,7 +69,9 @@ func Middleware(next http.Handler) http.Handler {
 			route = rc.RoutePattern()
 		}
 		Requests.WithLabelValues(route, r.Method, strconv.Itoa(rec.code)).Inc()
-		Duration.WithLabelValues(route, r.Method).Observe(time.Since(start).Seconds())
+		if !longLived[route] {
+			Duration.WithLabelValues(route, r.Method).Observe(time.Since(start).Seconds())
+		}
 	})
 	return otelhttp.NewHandler(h, "api", otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string { return r.Method + " " + r.URL.Path }))
 }
