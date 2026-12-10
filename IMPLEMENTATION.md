@@ -43,7 +43,7 @@ flowchart LR
 
 Build:
 - Monorepo layout from `CLAUDE.md`. Root `Makefile` with `dev`, `test`, `e2e`, `lint`, `contracts`, `migrate`.
-- `infra/docker-compose.yml`: postgres:16 with timescaledb, redis:7, redpanda, minio, mailhog (optional), all services, simulator.
+- `infra/docker-compose.yml`: postgres:18 with timescaledb, redis:8, redpanda, minio, mailpit (optional), all services, simulator.
 - CI (GitHub Actions): lint + unit tests per language, contract generation check, migration check.
 - `docs/DECISIONS.md` started.
 

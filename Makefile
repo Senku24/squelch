@@ -1,3 +1,7 @@
+# pnpm version comes from package.json "packageManager"; fall back to npx when the local pnpm differs.
+PNPM_VERSION := $(shell sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)
+PNPM ?= $(if $(filter $(PNPM_VERSION),$(shell pnpm --version 2>/dev/null)),pnpm,npx -y pnpm@$(PNPM_VERSION))
+
 .PHONY: dev dev-down test e2e lint contracts migrate seed lessons sim sim-sink sim-certs
 
 COMPOSE := docker compose -f infra/docker-compose.yml
@@ -24,7 +28,7 @@ seed:
 
 contracts:
 	@if [ -d packages/contracts ] && [ -f packages/contracts/package.json ]; then \
-		pnpm --filter @squelch/contracts generate; \
+		$(PNPM) --filter @squelch/contracts generate; \
 	else \
 		echo "packages/contracts not yet initialized (WP1)"; \
 	fi
@@ -32,7 +36,7 @@ contracts:
 test:
 	@echo "==> Running Go tests"
 	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do \
-		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go test ./...); fi; \
+		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go test -short ./...); fi; \
 	done
 	@(cd packages/contracts/go && go test ./...)
 	@(cd packages/edgekit && go test ./...)
@@ -45,7 +49,7 @@ test:
 		(cd services/asr && .venv/bin/pytest -q 2>/dev/null || python3 -m pytest -q); \
 	fi
 	@echo "==> Running TypeScript tests"
-	@if [ -d node_modules ]; then pnpm test; fi
+	@if [ -d node_modules ]; then $(PNPM) test; fi
 
 lint:
 	@echo "==> Running Go lint"
@@ -59,9 +63,9 @@ lint:
 		(cd services/asr && ruff check .); \
 	fi
 	@echo "==> Running TypeScript lint"
-	@if [ -d node_modules ]; then pnpm lint; fi
+	@if [ -d node_modules ]; then $(PNPM) lint; fi
 
-# Acceptance scenarios. WP3: every simulator scenario streams its full length over the edge
+# Acceptance scenarios (needs ffmpeg; the edge daemon also needs libopus). WP3: every simulator scenario streams its full length over the edge
 # protocol to the reference sink (mTLS, CBOR) and is verified frame by frame. Later work packages
 # add scenarios that run against the full local stack.
 SIM_SPEED ?= 10
@@ -69,6 +73,8 @@ SIM_TTS ?= auto
 e2e:
 	@echo "==> Simulator scenarios (tts=$(SIM_TTS), speed=$(SIM_SPEED)x)"
 	@cd tools/simulator && go run . e2e --tts $(SIM_TTS) --speed $(SIM_SPEED) --report-dir ../../.e2e-reports/simulator
+	@echo "==> Edge daemon against the simulator's raw radio input (WP4)"
+	@cd services/edge && SQUELCH_SIM_TTS=$(SIM_TTS) SQUELCH_EDGE_E2E_SPEED=$(SIM_SPEED) go test -count=1 ./e2e/
 
 # Run one scenario against a local ingest (or `make sim-sink` in another terminal).
 SCENARIO ?= normal_tower

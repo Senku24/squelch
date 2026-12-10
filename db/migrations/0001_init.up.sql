@@ -1,4 +1,4 @@
--- Squelch starting schema: Postgres 16 + TimescaleDB.
+-- Squelch starting schema: Postgres 18 + TimescaleDB.
 -- Convert to db/migrations/0001_init.up.sql. Keep every constraint; they encode legal and product rules.
 
 CREATE EXTENSION IF NOT EXISTS timescaledb;

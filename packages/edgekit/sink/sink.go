@@ -6,7 +6,6 @@
 package sink
 
 import (
-	"bytes"
 	"context"
 	"crypto/hmac"
 	"crypto/rand"
@@ -17,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"net/http"
 	"regexp"
@@ -27,8 +27,8 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/squelch/squelch/packages/edgekit/backfill"
 	"github.com/squelch/squelch/packages/edgekit/devpki"
-	"github.com/squelch/squelch/packages/edgekit/oggopus"
 	"github.com/squelch/squelch/packages/edgekit/proto"
 )
 
@@ -53,6 +53,25 @@ type Transmission struct {
 	Reason  string `json:"reason,omitempty"`
 }
 
+// SeqRun is a run of consecutive frames (seq and 20 ms steps).
+type SeqRun struct {
+	FirstSeq uint32 `json:"first_seq"`
+	StartMs  int64  `json:"start_ms"`
+	Frames   int    `json:"frames"`
+}
+
+func (r *SeqRun) next(seq uint32, startMs int64) bool {
+	return seq == r.FirstSeq+uint32(r.Frames) && startMs == r.StartMs+int64(r.Frames)*backfill.FrameMs
+}
+
+func appendRun(runs []SeqRun, seq uint32, startMs int64) []SeqRun {
+	if n := len(runs); n > 0 && runs[n-1].next(seq, startMs) {
+		runs[n-1].Frames++
+		return runs
+	}
+	return append(runs, SeqRun{FirstSeq: seq, StartMs: startMs, Frames: 1})
+}
+
 // FeedStats summarises one feed within a session.
 type FeedStats struct {
 	AudioFrames     int            `json:"audio_frames"`
@@ -63,6 +82,8 @@ type FeedStats struct {
 	ForcedResquelch int            `json:"forced_resquelch"`
 	StuckReported   bool           `json:"stuck_reported"`
 	MaxSquelchDuty  float64        `json:"max_squelch_duty"`
+	Runs            []SeqRun       `json:"runs"` // live audio frames
+	TraceIDs        int            `json:"trace_ids"`
 	open            *Transmission
 	seen            bool
 	lastStartTs     int64
@@ -79,16 +100,18 @@ type Aircraft struct {
 
 // Backfill is one requested upload.
 type Backfill struct {
-	UploadID string `json:"upload_id"`
-	FeedID   string `json:"feed_id"`
-	FromMs   int64  `json:"from_ms"`
-	ToMs     int64  `json:"to_ms"`
-	Uploaded bool   `json:"uploaded"`
-	Bytes    int64  `json:"bytes"`
-	Packets  int    `json:"packets"`
-	Done     bool   `json:"done"`
-	Verified bool   `json:"verified"` // done frame matched the uploaded bytes and the file parsed
-	Error    string `json:"error,omitempty"`
+	UploadID string   `json:"upload_id"`
+	FeedID   string   `json:"feed_id"`
+	FromMs   int64    `json:"from_ms"`
+	ToMs     int64    `json:"to_ms"`
+	Uploaded bool     `json:"uploaded"`
+	Bytes    int64    `json:"bytes"`
+	Packets  int      `json:"packets"`
+	Runs     []SeqRun `json:"runs,omitempty"`
+	Empty    bool     `json:"empty,omitempty"` // edge had no frames in the range
+	Done     bool     `json:"done"`
+	Verified bool     `json:"verified"` // done frame matched the uploaded bytes and the file parsed
+	Error    string   `json:"error,omitempty"`
 	session  int
 	sha256   string
 }
@@ -131,10 +154,33 @@ type Server struct {
 	nextID    int
 	live      map[string]*Session // receiver id -> current session
 	backfills map[string]*Backfill
+	// held is what the cloud has per feed (live frames and verified backfill); requested is what
+	// it has asked for and not yet received.
+	held      map[string]*backfill.Set
+	requested map[string]*backfill.Set
 	wg        sync.WaitGroup
 }
 
-var icaoRe = regexp.MustCompile(`^[0-9a-f]{6}$`)
+func setOf(m map[string]*backfill.Set, id string) *backfill.Set {
+	if m[id] == nil {
+		m[id] = &backfill.Set{}
+	}
+	return m[id]
+}
+
+var (
+	icaoRe  = regexp.MustCompile(`^[0-9a-f]{6}$`)
+	traceRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
+)
+
+var emptySHA = func() string { h := sha256.Sum256(nil); return hex.EncodeToString(h[:]) }()
+
+type logfWriter func(string, ...any)
+
+func (w logfWriter) Write(b []byte) (int, error) {
+	w("%s", strings.TrimRight(string(b), "\n"))
+	return len(b), nil
+}
 
 // Start listens and serves until Close.
 func Start(cfg Config) (*Server, error) {
@@ -157,7 +203,8 @@ func Start(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Server{cfg: cfg, ln: ln, live: map[string]*Session{}, backfills: map[string]*Backfill{}}
+	s := &Server{cfg: cfg, ln: ln, live: map[string]*Session{}, backfills: map[string]*Backfill{},
+		held: map[string]*backfill.Set{}, requested: map[string]*backfill.Set{}}
 	s.secret = make([]byte, 32)
 	if _, err := rand.Read(s.secret); err != nil {
 		return nil, err
@@ -170,7 +217,8 @@ func Start(cfg Config) (*Server, error) {
 		_ = json.NewEncoder(w).Encode(s.Report())
 	})
 	mux.HandleFunc("POST /command", s.handleCommand)
-	s.http = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	// Route net/http's own errors (TLS handshakes cut by fault injection) through Logf.
+	s.http = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second, ErrorLog: log.New(logfWriter(cfg.Logf), "", 0)}
 	go func() { _ = s.http.Serve(ln) }()
 	return s, nil
 }
@@ -428,6 +476,12 @@ func (s *Server) handleFrame(ctx context.Context, sess *Session, f proto.Frame, 
 			s.violation(sess, "carrier_open on %s while already open", m.FeedID)
 		}
 		fs.open = &Transmission{OpenMs: m.TsMs}
+		if m.TraceID != "" {
+			if !traceRe.MatchString(m.TraceID) {
+				s.violation(sess, "bad trace_id %q on %s", m.TraceID, m.FeedID)
+			}
+			fs.TraceIDs++
+		}
 	case *proto.Audio:
 		fs := s.feed(sess, m.FeedID)
 		if fs.open == nil {
@@ -457,6 +511,8 @@ func (s *Server) handleFrame(ctx context.Context, sess *Session, f proto.Frame, 
 		fs.LastSeq = m.Seq
 		fs.lastStartTs = m.StartTsMs
 		fs.AudioFrames++
+		fs.Runs = appendRun(fs.Runs, m.Seq, m.StartTsMs)
+		setOf(s.held, m.FeedID).Add(backfill.Range{From: m.StartTsMs, To: m.StartTsMs + backfill.FrameMs})
 	case *proto.CarrierClose:
 		fs := s.feed(sess, m.FeedID)
 		if fs.open == nil {
@@ -522,17 +578,37 @@ func (s *Server) handleFrame(ctx context.Context, sess *Session, f proto.Frame, 
 			if s.cfg.SkipBackfill {
 				continue
 			}
-			id := newID()
-			b := &Backfill{UploadID: id, FeedID: rg.FeedID, FromMs: rg.FromMs, ToMs: rg.ToMs, session: sess.ID}
-			s.backfills[id] = b
-			s.report.Backfills = append(s.report.Backfills, b)
-			requests = append(requests, proto.BackfillRequest{UploadID: id, FeedID: rg.FeedID, FromMs: rg.FromMs, ToMs: rg.ToMs, PutURL: s.putURL(host, id)})
+			// Request only what is neither held nor already requested.
+			var have backfill.Set
+			for _, r := range setOf(s.held, rg.FeedID).Ranges() {
+				have.Add(r)
+			}
+			for _, r := range setOf(s.requested, rg.FeedID).Ranges() {
+				have.Add(r)
+			}
+			for _, miss := range have.Missing(backfill.Range{From: rg.FromMs, To: rg.ToMs}) {
+				id := newID()
+				b := &Backfill{UploadID: id, FeedID: rg.FeedID, FromMs: miss.From, ToMs: miss.To, session: sess.ID}
+				s.backfills[id] = b
+				s.report.Backfills = append(s.report.Backfills, b)
+				setOf(s.requested, rg.FeedID).Add(miss)
+				requests = append(requests, proto.BackfillRequest{UploadID: id, FeedID: rg.FeedID, FromMs: miss.From, ToMs: miss.To, PutURL: s.putURL(host, id)})
+			}
 		}
 	case *proto.BackfillDone:
 		b := s.backfills[m.UploadID]
 		switch {
 		case b == nil:
 			s.violation(sess, "backfill_done for unknown upload %s", m.UploadID)
+		case b.Done:
+			s.violation(sess, "second backfill_done for %s", m.UploadID)
+		case !b.Uploaded && m.Bytes == 0:
+			// Nothing in the range at the edge: no upload, SHA-256 of empty input.
+			b.Done, b.Empty = true, true
+			b.Verified = strings.EqualFold(m.SHA256, emptySHA) && m.FeedID == b.FeedID && m.FromMs == b.FromMs && m.ToMs == b.ToMs
+			if !b.Verified {
+				s.violation(sess, "empty backfill_done %s does not match the request", m.UploadID)
+			}
 		case !b.Uploaded:
 			s.violation(sess, "backfill_done for %s before upload", m.UploadID)
 		default:
@@ -540,7 +616,14 @@ func (s *Server) handleFrame(ctx context.Context, sess *Session, f proto.Frame, 
 			b.Verified = b.Error == "" && m.Bytes == b.Bytes && strings.EqualFold(m.SHA256, b.sha256) &&
 				m.FeedID == b.FeedID && m.FromMs == b.FromMs && m.ToMs == b.ToMs
 			if !b.Verified {
-				s.violation(sess, "backfill_done %s does not match the upload", m.UploadID)
+				s.violation(sess, "backfill_done %s does not match the upload: %s", m.UploadID, b.Error)
+			}
+		}
+		if b != nil && b.Verified {
+			rg := backfill.Range{From: b.FromMs, To: b.ToMs}
+			setOf(s.requested, b.FeedID).Remove(rg)
+			for _, r := range b.Runs {
+				setOf(s.held, b.FeedID).Add(backfill.Range{From: r.StartMs, To: r.StartMs + int64(r.Frames)*backfill.FrameMs})
 			}
 		}
 	}
@@ -597,12 +680,24 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sum := sha256.Sum256(body)
-	b.Uploaded, b.Bytes, b.sha256 = true, int64(len(body)), hex.EncodeToString(sum[:])
-	file, err := oggopus.Read(bytes.NewReader(body))
-	if err != nil {
+	b.Uploaded, b.Bytes, b.sha256, b.Error, b.Runs, b.Packets = true, int64(len(body)), hex.EncodeToString(sum[:]), "", nil, 0
+	feedID, runs, err := backfill.Parse(body)
+	switch {
+	case err != nil:
 		b.Error = err.Error()
-	} else {
-		b.Packets = len(file.Packets)
+	case feedID != b.FeedID:
+		b.Error = fmt.Sprintf("file is feed %s, request was %s", feedID, b.FeedID)
+	default:
+		rg := backfill.Range{From: b.FromMs, To: b.ToMs}
+		for _, r := range runs {
+			for _, f := range r.Frames() {
+				if !rg.Contains(f.StartMs) {
+					b.Error = fmt.Sprintf("frame seq %d at %d is outside [%d, %d)", f.Seq, f.StartMs, b.FromMs, b.ToMs)
+				}
+				b.Runs = appendRun(b.Runs, f.Seq, f.StartMs)
+			}
+			b.Packets += len(r.Packets)
+		}
 	}
 	w.WriteHeader(http.StatusOK)
 }
@@ -623,8 +718,34 @@ func (r Report) Feed(feedID string) FeedStats {
 		out.ForcedResquelch += fs.ForcedResquelch
 		out.StuckReported = out.StuckReported || fs.StuckReported
 		out.MaxSquelchDuty = max(out.MaxSquelchDuty, fs.MaxSquelchDuty)
+		out.Runs = append(out.Runs, fs.Runs...)
+		out.TraceIDs += fs.TraceIDs
 	}
 	return out
+}
+
+// FeedFrames returns seq -> start time of every frame of a feed the cloud received, live and by
+// verified backfill. A frame received both ways is reported in both maps.
+func (r Report) FeedFrames(feedID string) (live, backfilled map[uint32]int64) {
+	live, backfilled = map[uint32]int64{}, map[uint32]int64{}
+	expand := func(m map[uint32]int64, runs []SeqRun) {
+		for _, run := range runs {
+			for i := 0; i < run.Frames; i++ {
+				m[run.FirstSeq+uint32(i)] = run.StartMs + int64(i)*backfill.FrameMs
+			}
+		}
+	}
+	for _, s := range r.Sessions {
+		if fs := s.Feeds[feedID]; fs != nil {
+			expand(live, fs.Runs)
+		}
+	}
+	for _, b := range r.Backfills {
+		if b.FeedID == feedID && b.Verified {
+			expand(backfilled, b.Runs)
+		}
+	}
+	return live, backfilled
 }
 
 // Violations lists every protocol violation across sessions.

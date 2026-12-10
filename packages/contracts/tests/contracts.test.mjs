@@ -8,7 +8,7 @@ import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
-import yaml from "js-yaml";
+import { load as loadYaml } from "js-yaml";
 import { buildMessageModels, buildOpenApiModels, loadMessageSchemas } from "../scripts/lib/model.mjs";
 import { emitKotlinMessages, emitKotlinOpenApi, emitSwiftMessages, emitSwiftOpenApi, emitTypeScript } from "../scripts/lib/emitters.mjs";
 
@@ -17,7 +17,7 @@ const repoRoot = path.resolve(pkgRoot, "../..");
 const schemaDir = path.join(repoRoot, "contracts/schemas");
 const examplesDir = path.join(repoRoot, "contracts/examples");
 
-const openapiDoc = yaml.load(fs.readFileSync(path.join(repoRoot, "contracts/openapi.yaml"), "utf8"));
+const openapiDoc = loadYaml(fs.readFileSync(path.join(repoRoot, "contracts/openapi.yaml"), "utf8"));
 const { docs, entries } = loadMessageSchemas(fs, path, schemaDir);
 
 const ajv = new Ajv2020({ allErrors: true, strict: true, strictTypes: false });

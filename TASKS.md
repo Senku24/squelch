@@ -24,10 +24,10 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [x] Six scenario files with TTS audio and ADS-B tracks
 
 ## WP4 Edge daemon
-- [ ] SDR input, squelch, Opus encode
-- [ ] mTLS stream, reconnect, health frames
-- [ ] 72 h ring buffer + backfill upload
-- [ ] systemd unit + watchdog
+- [x] SDR input, squelch, Opus encode
+- [x] mTLS stream, reconnect, health frames
+- [x] 72 h ring buffer + backfill upload
+- [x] systemd unit + watchdog
 
 ## WP5 Ingest and relay
 - [ ] Cert auth, per-feed lease, VAD segmentation

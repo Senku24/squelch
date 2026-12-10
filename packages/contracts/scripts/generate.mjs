@@ -9,12 +9,12 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import yaml from "js-yaml";
+import { load as loadYaml } from "js-yaml";
 import { buildMessageModels, buildOpenApiModels } from "./lib/model.mjs";
 import { emitGo, emitKotlinMessages, emitKotlinOpenApi, emitSwiftMessages, emitSwiftOpenApi, emitTypeScript } from "./lib/emitters.mjs";
 
 // Pinned so every machine and CI produce identical output.
-const OAPI_CODEGEN_VERSION = "v2.4.1";
+const OAPI_CODEGEN_VERSION = "v2.9.0";
 const OAPI_CODEGEN_PKG = "github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -23,7 +23,7 @@ const repoRoot = path.resolve(pkgRoot, "../..");
 const openapiPath = path.join(repoRoot, "contracts/openapi.yaml");
 const schemaDir = path.join(repoRoot, "contracts/schemas");
 
-const openapiDoc = yaml.load(fs.readFileSync(openapiPath, "utf8"));
+const openapiDoc = loadYaml(fs.readFileSync(openapiPath, "utf8"));
 const messageModels = buildMessageModels(fs, path, schemaDir);
 const openapiModels = buildOpenApiModels(openapiDoc);
 
@@ -57,7 +57,7 @@ function generateGo() {
 }
 
 function generateTypeScript() {
-  const bin = path.join(pkgRoot, "node_modules/.bin/openapi-typescript");
+  const bin = path.join(pkgRoot, "../openapi-ts/node_modules/.bin/openapi-typescript");
   execFileSync(bin, [openapiPath, "-o", path.join(pkgRoot, "ts/openapi.d.ts")], { stdio: ["ignore", "ignore", "inherit"] });
   write("ts/messages.ts", emitTypeScript(messageModels));
 }

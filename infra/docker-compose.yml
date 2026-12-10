@@ -2,7 +2,7 @@ name: squelch
 
 services:
   postgres:
-    image: timescale/timescaledb:latest-pg16
+    image: timescale/timescaledb:2.32.2-pg18
     environment:
       POSTGRES_USER: squelch
       POSTGRES_PASSWORD: squelch
@@ -10,7 +10,8 @@ services:
     ports:
       - "${POSTGRES_PORT:-55432}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Postgres 18 images keep PGDATA under /var/lib/postgresql/18/docker; mount the parent.
+      - pgdata18:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U squelch -d squelch"]
       interval: 5s
@@ -18,7 +19,7 @@ services:
       retries: 12
 
   redis:
-    image: redis:7-alpine
+    image: redis:8.12-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "${REDIS_PORT:-56379}:6379"
@@ -31,7 +32,7 @@ services:
       retries: 12
 
   redpanda:
-    image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
     command:
       - redpanda
       - start
@@ -51,7 +52,7 @@ services:
       - "18082:18082"
       - "9644:9644"
     volumes:
-      - redpandadata:/var/lib/redpanda/data
+      - redpandadata26:/var/lib/redpanda/data
     healthcheck:
       test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
       interval: 5s
@@ -110,8 +111,8 @@ services:
       - simcache:/home/sim/cache
     restart: unless-stopped
 
-  mailhog:
-    image: mailhog/mailhog:v1.0.1
+  mailpit:
+    image: axllent/mailpit:v1.34.1
     ports:
       - "1025:1025"
       - "8025:8025"
@@ -119,7 +120,7 @@ services:
 
 volumes:
   simcache:
-  pgdata:
+  pgdata18:
   redisdata:
-  redpandadata:
+  redpandadata26:
   miniodata:

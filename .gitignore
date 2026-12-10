@@ -16,6 +16,7 @@ bin/
 .next/
 DerivedData/
 .build/
+.gradle/
 *.ipa
 *.apk
 *.aab

@@ -11,7 +11,7 @@ Interfaces in detail: `contracts/`. Schema: `db/schema.sql`. Algorithms: `docs/B
 | Store billing | RevenueCat; raw store notifications archived in `store_event` | Direct App Store Server Notifications v2 + Google RTDN is two integrations of undifferentiated work. Revisit only if fees matter at scale |
 | Live delivery | LL-HLS over the CDN, 400 ms parts, 2 s segments | WebRTC needs an SFU fleet and does not cache at the CDN, poor for 100x spikes on one emergency feed. LL-HLS gives a 2–4 s budget; validate p95 < 6 s on cellular early |
 | Messaging | Redpanda (Kafka API), one cluster | A plain queue lacks replay, per-feed ordering (key = feed_id), several independent consumers and lag as a metric. The one slightly exotic choice |
-| Data store | Postgres 16 + TimescaleDB | Position volume is modest; one engine means one backup, one auth model and joins to transmissions |
+| Data store | Postgres 18 + TimescaleDB | Position volume is modest; one engine means one backup, one auth model and joins to transmissions |
 | Topology | Single region + CDN | 99.9% feed availability is bounded by receivers, not the region; edge buffering covers cloud blips |
 
 ## 2. Components
@@ -130,7 +130,7 @@ Healthchecks: `/healthz` (liveness) and `/readyz` (dependencies) per cloud servi
 
 ## 8. Tech choices
 
-Go for edge, ingest, fusion, API and notifier; Python for ASR workers. Managed Postgres 16 + TimescaleDB, S3-compatible storage, Redis for leases, rate limits and WebSocket fan-out. Self-hosted Whisper-class ASR (faster-whisper) with a small streaming model for fast captions and a larger model for correction; versioned. LLM classifier only after rules flag a candidate, so cost scales with candidates, not traffic. Opus at the edge; AAC-LC fallback rendition. APNs and FCM directly. No service mesh; one API service, not microservices.
+Go for edge, ingest, fusion, API and notifier; Python for ASR workers. Managed Postgres 18 + TimescaleDB, S3-compatible storage, Redis for leases, rate limits and WebSocket fan-out. Self-hosted Whisper-class ASR (faster-whisper) with a small streaming model for fast captions and a larger model for correction; versioned. LLM classifier only after rules flag a candidate, so cost scales with candidates, not traffic. Opus at the edge; AAC-LC fallback rendition. APNs and FCM directly. No service mesh; one API service, not microservices.
 
 ## 9. Open questions
 

@@ -33,13 +33,13 @@ Read this file fully before writing code. Then read the files in the order liste
 
 | Area | Choice |
 | --- | --- |
-| Monorepo | pnpm workspaces + Turborepo for TS; Go modules under `services/`; Python under `services/asr` |
-| iOS | Swift 6, SwiftUI, iOS 17+, MapLibre Native for the map with a custom style, AVPlayer for LL-HLS |
-| Android | Kotlin, Jetpack Compose, MapLibre Android, Media3 ExoPlayer for LL-HLS |
-| Edge daemon, ingest, ADS-B fusion | Go 1.23 |
-| API + WebSocket gateway | Go 1.23 (chi + nhooyr/websocket) |
-| ASR + attribution + event classifier | Python 3.12, faster-whisper (fine-tunable), FastAPI for health only, Kafka client |
-| Data | Postgres 16 + TimescaleDB, Redis 7, S3-compatible object storage |
+| Monorepo | pnpm 12 workspaces + Turborepo 2 for TS (Node 26 LTS, TypeScript 7); Go modules under `services/`; Python under `services/asr` |
+| iOS | Swift 6 (tools 6.0+, Xcode 27), SwiftUI, iOS 17+, MapLibre Native for the map with a custom style, AVPlayer for LL-HLS |
+| Android | Kotlin 2.5 (JDK 25), Jetpack Compose, MapLibre Android, Media3 ExoPlayer for LL-HLS |
+| Edge daemon, ingest, ADS-B fusion | Go 1.27 |
+| API + WebSocket gateway | Go 1.27 (chi + coder/websocket, the maintained successor of nhooyr/websocket) |
+| ASR + attribution + event classifier | Python 3.14, faster-whisper (fine-tunable), FastAPI for health only, Kafka client |
+| Data | Postgres 18 + TimescaleDB 2.32, Redis 8, S3-compatible object storage |
 | Events | Redpanda (Kafka API) |
 | Billing | RevenueCat (iOS + Android SDKs, webhooks) |
 | Push | APNs + FCM direct |

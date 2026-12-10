@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 )
 
 // PacketSamples48k is the granule increment of one 20 ms Opus packet (granules are always 48 kHz).
@@ -62,6 +63,12 @@ type Writer struct {
 
 // NewWriter writes the OpusHead and OpusTags pages. perPage packets are grouped per page (0 = 50, i.e. 1 s).
 func NewWriter(w io.Writer, serial uint32, head Head, perPage int) (*Writer, error) {
+	return NewWriterTags(w, serial, head, perPage, nil)
+}
+
+// NewWriterTags is NewWriter with user comments ("KEY=value") in OpusTags. Writing several
+// streams one after another (distinct serials) to the same io.Writer produces a chained file.
+func NewWriterTags(w io.Writer, serial uint32, head Head, perPage int, comments []string) (*Writer, error) {
 	if perPage <= 0 {
 		perPage = 50
 	}
@@ -79,11 +86,19 @@ func NewWriter(w io.Writer, serial uint32, head Head, perPage int) (*Writer, err
 		return nil, err
 	}
 	vendor := "squelch-edgekit"
-	tags := make([]byte, 8+4+len(vendor)+4)
-	copy(tags, "OpusTags")
-	binary.LittleEndian.PutUint32(tags[8:], uint32(len(vendor)))
-	copy(tags[12:], vendor)
-	if err := ow.page([][]byte{tags}, 0, 0); err != nil {
+	var tags bytes.Buffer
+	tags.WriteString("OpusTags")
+	_ = binary.Write(&tags, binary.LittleEndian, uint32(len(vendor)))
+	tags.WriteString(vendor)
+	_ = binary.Write(&tags, binary.LittleEndian, uint32(len(comments)))
+	for _, c := range comments {
+		_ = binary.Write(&tags, binary.LittleEndian, uint32(len(c)))
+		tags.WriteString(c)
+	}
+	if tags.Len() > 255*255 {
+		return nil, errors.New("oggopus: OpusTags too large")
+	}
+	if err := ow.page([][]byte{tags.Bytes()}, 0, 0); err != nil {
 		return nil, err
 	}
 	ow.started = true
@@ -169,20 +184,47 @@ func Encode(packets [][]byte, serial uint32, head Head) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// File is a parsed Ogg Opus stream.
-type File struct {
-	Head    Head
-	Packets [][]byte // audio packets only (headers stripped)
+// Link is one logical stream of a (possibly chained) Ogg Opus file.
+type Link struct {
+	Serial   uint32
+	Head     Head
+	Comments []string // user comments from OpusTags ("KEY=value")
+	Packets  [][]byte // audio packets (headers stripped)
 }
 
-// ErrNotOpus is returned when the first packet is not an OpusHead.
+// Tag returns the value of the first comment KEY=value (key compared case-insensitively).
+func (l Link) Tag(key string) (string, bool) {
+	for _, c := range l.Comments {
+		if k, v, ok := strings.Cut(c, "="); ok && strings.EqualFold(k, key) {
+			return v, true
+		}
+	}
+	return "", false
+}
+
+// File is a parsed Ogg Opus file.
+type File struct {
+	Head    Head     // of the first link
+	Packets [][]byte // audio packets of all links, in order (headers stripped)
+	Links   []Link
+}
+
+// ErrNotOpus is returned when a logical stream does not start with an OpusHead.
 var ErrNotOpus = errors.New("oggopus: stream is not Ogg Opus")
 
-// Read parses a single-stream Ogg Opus file, verifying page checksums.
+type stream struct {
+	link    *Link
+	partial []byte
+	n       int // packets seen, including headers
+	ended   bool
+}
+
+// Read parses an Ogg Opus file, single or chained (streams one after another), verifying page
+// checksums. Interleaved (multiplexed) streams are rejected.
 func Read(r io.Reader) (*File, error) {
 	br := bufio.NewReader(r)
-	var packets [][]byte
-	var partial []byte
+	var links []*Link
+	var cur *stream
 	for {
 		hdr := make([]byte, 27)
 		if _, err := io.ReadFull(br, hdr); err != nil {
@@ -212,25 +254,103 @@ func Read(r io.Reader) (*File, error) {
 		if crc(check) != want {
 			return nil, errors.New("oggopus: page checksum mismatch")
 		}
+		flags, serial := hdr[5], binary.LittleEndian.Uint32(hdr[14:])
+		if flags&0x02 != 0 { // beginning of stream
+			if cur != nil && !cur.ended {
+				return nil, errors.New("oggopus: multiplexed streams are not supported")
+			}
+			cur = &stream{link: &Link{Serial: serial}}
+			links = append(links, cur.link)
+		}
+		if cur == nil || serial != cur.link.Serial || cur.ended {
+			return nil, errors.New("oggopus: page outside a stream")
+		}
 		off := 0
 		for _, l := range lacing {
-			partial = append(partial, body[off:off+int(l)]...)
+			cur.partial = append(cur.partial, body[off:off+int(l)]...)
 			off += int(l)
 			if l < 255 {
-				packets = append(packets, partial)
-				partial = nil
+				if err := cur.packet(cur.partial); err != nil {
+					return nil, err
+				}
+				cur.partial = nil
 			}
 		}
+		if flags&0x04 != 0 {
+			cur.ended = true
+		}
 	}
-	if len(packets) < 2 || !bytes.HasPrefix(packets[0], []byte("OpusHead")) || len(packets[0]) < 19 {
+	if len(links) == 0 {
 		return nil, ErrNotOpus
 	}
-	if !bytes.HasPrefix(packets[1], []byte("OpusTags")) {
-		return nil, errors.New("oggopus: missing OpusTags")
+	f := &File{Head: links[0].Head}
+	for _, l := range links {
+		f.Links = append(f.Links, *l)
+		f.Packets = append(f.Packets, l.Packets...)
 	}
-	h := packets[0]
-	return &File{
-		Head:    Head{Channels: h[9], PreSkip: binary.LittleEndian.Uint16(h[10:]), InputSampleRate: binary.LittleEndian.Uint32(h[12:])},
-		Packets: packets[2:],
-	}, nil
+	for _, l := range links {
+		if l.Head.Channels == 0 {
+			return nil, ErrNotOpus
+		}
+	}
+	return f, nil
+}
+
+func (s *stream) packet(p []byte) error {
+	defer func() { s.n++ }()
+	switch s.n {
+	case 0:
+		if !bytes.HasPrefix(p, []byte("OpusHead")) || len(p) < 19 {
+			return ErrNotOpus
+		}
+		s.link.Head = Head{Channels: p[9], PreSkip: binary.LittleEndian.Uint16(p[10:]), InputSampleRate: binary.LittleEndian.Uint32(p[12:])}
+	case 1:
+		if !bytes.HasPrefix(p, []byte("OpusTags")) {
+			return errors.New("oggopus: missing OpusTags")
+		}
+		c, err := parseComments(p[8:])
+		if err != nil {
+			return err
+		}
+		s.link.Comments = c
+	default:
+		s.link.Packets = append(s.link.Packets, p)
+	}
+	return nil
+}
+
+func parseComments(b []byte) ([]string, error) {
+	bad := errors.New("oggopus: malformed OpusTags")
+	next := func() ([]byte, error) {
+		if len(b) < 4 {
+			return nil, bad
+		}
+		n := int(binary.LittleEndian.Uint32(b))
+		if n < 0 || len(b)-4 < n {
+			return nil, bad
+		}
+		v := b[4 : 4+n]
+		b = b[4+n:]
+		return v, nil
+	}
+	if _, err := next(); err != nil { // vendor
+		return nil, err
+	}
+	if len(b) < 4 {
+		return nil, bad
+	}
+	count := int(binary.LittleEndian.Uint32(b))
+	b = b[4:]
+	if count < 0 || count > len(b)/4 {
+		return nil, bad
+	}
+	out := make([]string, 0, count)
+	for i := 0; i < count; i++ {
+		v, err := next()
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, string(v))
+	}
+	return out, nil
 }

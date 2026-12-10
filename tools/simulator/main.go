@@ -196,11 +196,13 @@ func cmdRun(ctx context.Context, args []string) error {
 func cmdRaw(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("raw", flag.ExitOnError)
 	c := addCommon(fs)
-	pcm := fs.String("pcm", "127.0.0.1:7600", "first PCM port; feed i listens on port+i")
+	pcm := fs.String("pcm", "127.0.0.1:7600", "first PCM port; feed i listens on port+i (port 0: each feed picks a free port, logged)")
 	adsb := fs.String("adsb", "127.0.0.1:8080", "readsb JSON address (empty to disable)")
 	stdout := fs.String("stdout", "", "write this feed's PCM to stdout instead of TCP (feed label)")
 	speed := fs.Float64("speed", 1, "time compression")
 	loop := fs.Bool("loop", false, "repeat forever")
+	wait := fs.Bool("wait-clients", false, "start the scenario clock once every feed has a PCM client")
+	truth := fs.String("truth", "", "write ground truth JSON lines (clock start + scenario offset, i.e. sample-count time) to this file")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return fmt.Errorf("raw takes exactly one scenario file")
@@ -214,7 +216,16 @@ func cmdRaw(ctx context.Context, args []string) error {
 		return err
 	}
 	logf := func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }
-	return runRaw(ctx, p, *pcm, *adsb, *stdout, os.Stdout, *speed, *loop, logf)
+	o := rawOptions{PCMAddr: *pcm, ADSBAddr: *adsb, StdoutFeed: *stdout, Out: os.Stdout, Speed: *speed, Loop: *loop, WaitClients: *wait, Logf: logf}
+	if *truth != "" {
+		f, err := os.Create(*truth)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		o.Truth = f
+	}
+	return runRaw(ctx, p, o)
 }
 
 func cmdSink(ctx context.Context, args []string) error {
