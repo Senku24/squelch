@@ -84,8 +84,12 @@ e2e-stack:
 	$(COMPOSE) --profile init run --rm minio-init
 	@DATABASE_URL="$(DATABASE_URL)" ./scripts/migrate.sh
 	@$(MAKE) --no-print-directory seed
+	@echo "==> Stopping compose ingest/simulator: the e2e ingest must own the scenario feeds"
+	@$(COMPOSE) stop simulator ingest >/dev/null 2>&1 || true
 	@echo "==> Ingest against the local stack (receiver_drop, speed $(SIM_SPEED)x)"
 	@cd services/ingest && INGEST_E2E=1 INGEST_E2E_SPEED=$(SIM_SPEED) SQUELCH_SIM_TTS=$(SIM_TTS) go test -count=1 -v ./e2e/
+	@echo "==> API against Postgres (A1, A3-A6, L2, webhooks, outbox)"
+	@cd services/api && API_TEST_DATABASE_URL="$(DATABASE_URL)" go test -race -count=1 ./...
 
 # WP5 air-to-ear latency gate (contracts/relay.md §5) against the running stack (`make dev`):
 # simulator (host, real time, beeps) -> ingest :7443 -> relay :8088 -> headless LL-HLS player

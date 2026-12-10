@@ -488,6 +488,10 @@
             "null"
           ],
           "format": "date-time"
+        },
+        "will_renew": {
+          "type": "boolean",
+          "description": "false once auto-renew is off (cancelled trial or subscription, refunds, flight passes); the notifier cancels the day-5 trial reminder"
         }
       }
     },

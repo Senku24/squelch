@@ -61,7 +61,14 @@ make latency    # air-to-ear through ingest → relay → player on a 4G profile
 make lint
 ```
 
-With `make dev` running, the simulator streams KSFO into ingest; the relay serves it at `http://localhost:8088/v1/live/{feed}/{rt|d60}/{token}/master.m3u8` (tokens are signed with `URL_SIGNING_KEY_CURRENT`, see [contracts/relay.md](contracts/relay.md)). Metrics: ingest `:9111/metrics`, relay `:9112/metrics`. No radio hardware is needed anywhere: [tools/simulator](tools/simulator) replays scenarios (normal tower, handoff, go-around, mayday, receiver drop, stuck squelch) as a real receiver would.
+With `make dev` running, the simulator streams KSFO into ingest and the relay serves it on `:8088`. Get a session and a signed stream URL from the API on `:8080`:
+
+```sh
+TOKEN=$(curl -s localhost:8080/v1/session -d '{"device_id":"dev-device-0001","storefront":"USA","platform":"ios","app_version":"1.0.0"}' | jq -r .access_token)
+curl -s -H "Authorization: Bearer $TOKEN" localhost:8080/v1/feeds/0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b/stream   # free: d60 URL
+```
+
+Metrics: ingest `:9111`, relay `:9112`, API `:9113` (`/metrics`). No radio hardware is needed anywhere: [tools/simulator](tools/simulator) replays scenarios (normal tower, handoff, go-around, mayday, receiver drop, stuck squelch) as a real receiver would.
 
 ## Repository
 
@@ -85,7 +92,8 @@ With `make dev` running, the simulator streams KSFO into ingest; the relay serve
 | WP3 Simulator | Done |
 | WP4 Edge daemon | Done |
 | WP5 Ingest and live relay | Done: air-to-ear p50 1.9 s on a simulated 4G link |
-| WP6–WP12 API, fusion, ASR, replay, events, follow, search | Next |
+| WP6 API, sessions and entitlements | Done: tiered stream grants, replay quotas, RevenueCat webhooks + reconcile |
+| WP7–WP12 fusion, ASR, replay, events, follow, search | Next |
 | WP13–WP15 iOS, Android, hardening | Planned |
 
 Progress is tracked in [TASKS.md](TASKS.md); every deviation from the docs is logged in [docs/DECISIONS.md](docs/DECISIONS.md).

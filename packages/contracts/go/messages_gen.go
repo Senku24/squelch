@@ -127,6 +127,7 @@ type TopicEntitlementChange struct {
 	Status        string     `json:"status"`
 	ExpiresAt     *time.Time `json:"expires_at,omitempty"`
 	TrialEndsAt   *time.Time `json:"trial_ends_at,omitempty"`
+	WillRenew     *bool      `json:"will_renew,omitempty"`
 }
 
 // TopicPushRequest is the payload of topic "push.requests".

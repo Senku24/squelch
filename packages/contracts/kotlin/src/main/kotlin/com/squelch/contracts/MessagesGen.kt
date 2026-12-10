@@ -144,6 +144,7 @@ data class TopicEntitlementChange(
     @SerialName("status") val status: String,
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("trial_ends_at") val trialEndsAt: String? = null,
+    @SerialName("will_renew") val willRenew: Boolean? = null,
 )
 
 /** Payload of topic `push.requests`. */

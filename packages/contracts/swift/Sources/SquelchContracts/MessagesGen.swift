@@ -323,14 +323,16 @@ public struct TopicEntitlementChange: Codable, Sendable, Equatable {
     public var status: String
     public var expiresAt: String?
     public var trialEndsAt: String?
+    public var willRenew: Bool?
 
-    public init(schemaVersion: Int = 1, userId: String, product: String, status: String, expiresAt: String? = nil, trialEndsAt: String? = nil) {
+    public init(schemaVersion: Int = 1, userId: String, product: String, status: String, expiresAt: String? = nil, trialEndsAt: String? = nil, willRenew: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.userId = userId
         self.product = product
         self.status = status
         self.expiresAt = expiresAt
         self.trialEndsAt = trialEndsAt
+        self.willRenew = willRenew
     }
 
     enum CodingKeys: String, CodingKey {
@@ -340,6 +342,7 @@ public struct TopicEntitlementChange: Codable, Sendable, Equatable {
         case status
         case expiresAt = "expires_at"
         case trialEndsAt = "trial_ends_at"
+        case willRenew = "will_renew"
     }
 }
 

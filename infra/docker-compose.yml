@@ -153,6 +153,43 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # REST gateway (WP6): sessions, feeds, signed stream grants, history, RevenueCat webhook.
+  api:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    environment:
+      API_ADDR: ":8080"
+      API_METRICS_ADDR: ":9113"
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: redpanda:9092
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-dev-jwt-signing-key-change-me-0123456789abcdef}
+      URL_SIGNING_KEY_CURRENT: ${URL_SIGNING_KEY_CURRENT:-dev-url-signing-key-current-change-me}
+      URL_SIGNING_KEY_PREVIOUS: ${URL_SIGNING_KEY_PREVIOUS:-dev-url-signing-key-previous-change-me}
+      RELAY_PUBLIC_URL: http://localhost:8088
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET:-dev-rc-webhook-secret}
+      REVENUECAT_API_KEY: ${REVENUECAT_API_KEY:-}
+    ports:
+      - "8080:8080"
+      - "127.0.0.1:9113:9113"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9113/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   # Reference edge endpoint for protocol debugging without the stack: --profile sink.
   simulator-sink:
     build:

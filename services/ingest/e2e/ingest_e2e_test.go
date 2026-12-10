@@ -94,6 +94,13 @@ func TestReceiverDropBackfillAndOffline(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer pool.Close()
+	// An accelerated run stamps audio up to the scenario length ahead of the wall clock. Clear what
+	// a previous run left there: transmission ids derive from start times, so a rerun within that
+	// window would collide (ON CONFLICT DO NOTHING) and under-count.
+	if _, err := pool.Exec(ctx, `DELETE FROM transmission WHERE feed_id = ANY($1::uuid[])
+		AND start_ts > now() - interval '1 minute' AND start_ts < now() + interval '1 hour'`, feeds); err != nil {
+		t.Fatal(err)
+	}
 	testStart := time.Now().Add(-5 * time.Second)
 
 	// Play receiver_drop through ingest.

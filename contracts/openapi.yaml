@@ -78,6 +78,19 @@ paths:
                 properties:
                   feeds: { type: array, items: { $ref: "#/components/schemas/Feed" } }
 
+  /feeds/{feed_id}:
+    get:
+      tags: [feeds]
+      summary: One live feed (pending_legal and disabled feeds are not found)
+      parameters: [ { $ref: "#/components/parameters/FeedId" } ]
+      responses:
+        "200":
+          description: Feed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Feed" }
+        "404": { $ref: "#/components/responses/Problem" }
+
   /feeds/{feed_id}/stream:
     get:
       tags: [feeds]

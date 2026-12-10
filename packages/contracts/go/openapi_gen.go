@@ -1310,6 +1310,11 @@ type ClientInterface interface {
 	// Corresponds with GET /feeds (the `GetFeeds` operationId).
 	GetFeeds(ctx context.Context, params *GetFeedsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetFeedsFeedId One live feed (pending_legal and disabled feeds are not found)
+	//
+	// Corresponds with GET /feeds/{feed_id} (the `GetFeedsFeedId` operationId).
+	GetFeedsFeedId(ctx context.Context, feedId FeedId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetFeedsFeedIdHistory Transmissions with transcripts, attributions and signed audio URLs in a window
 	//
 	// Corresponds with GET /feeds/{feed_id}/history (the `GetFeedsFeedIdHistory` operationId).
@@ -1755,6 +1760,21 @@ func (c *Client) GetFeedHome(ctx context.Context, params *GetFeedHomeParams, req
 // Corresponds with GET /feeds (the `GetFeeds` operationId).
 func (c *Client) GetFeeds(ctx context.Context, params *GetFeedsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetFeedsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetFeedsFeedId One live feed (pending_legal and disabled feeds are not found)
+//
+// Corresponds with GET /feeds/{feed_id} (the `GetFeedsFeedId` operationId).
+func (c *Client) GetFeedsFeedId(ctx context.Context, feedId FeedId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFeedsFeedIdRequest(c.Server, feedId)
 	if err != nil {
 		return nil, err
 	}
@@ -2862,6 +2882,40 @@ func NewGetFeedsRequest(server string, params *GetFeedsParams) (*http.Request, e
 	return req, nil
 }
 
+// NewGetFeedsFeedIdRequest constructs an http.Request for the GetFeedsFeedId method
+func NewGetFeedsFeedIdRequest(server string, feedId FeedId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "feed_id", feedId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/feeds/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetFeedsFeedIdHistoryRequest constructs an http.Request for the GetFeedsFeedIdHistory method
 func NewGetFeedsFeedIdHistoryRequest(server string, feedId FeedId, params *GetFeedsFeedIdHistoryParams) (*http.Request, error) {
 	var err error
@@ -3651,6 +3705,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /feeds (the `GetFeeds` operationId).
 	GetFeedsWithResponse(ctx context.Context, params *GetFeedsParams, reqEditors ...RequestEditorFn) (*GetFeedsResponse, error)
+
+	// GetFeedsFeedIdWithResponse One live feed (pending_legal and disabled feeds are not found)
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /feeds/{feed_id} (the `GetFeedsFeedId` operationId).
+	GetFeedsFeedIdWithResponse(ctx context.Context, feedId FeedId, reqEditors ...RequestEditorFn) (*GetFeedsFeedIdResponse, error)
 
 	// GetFeedsFeedIdHistoryWithResponse Transmissions with transcripts, attributions and signed audio URLs in a window
 	//
@@ -4551,6 +4612,54 @@ func (r GetFeedsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetFeedsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetFeedsFeedIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *Feed
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFeedsFeedIdResponse) GetJSON200() *Feed {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetFeedsFeedIdResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFeedsFeedIdResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFeedsFeedIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFeedsFeedIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFeedsFeedIdResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -5479,6 +5588,19 @@ func (c *ClientWithResponses) GetFeedsWithResponse(ctx context.Context, params *
 	return ParseGetFeedsResponse(rsp)
 }
 
+// GetFeedsFeedIdWithResponse One live feed (pending_legal and disabled feeds are not found)
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /feeds/{feed_id} (the `GetFeedsFeedId` operationId).
+func (c *ClientWithResponses) GetFeedsFeedIdWithResponse(ctx context.Context, feedId FeedId, reqEditors ...RequestEditorFn) (*GetFeedsFeedIdResponse, error) {
+	rsp, err := c.GetFeedsFeedId(ctx, feedId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFeedsFeedIdResponse(rsp)
+}
+
 // GetFeedsFeedIdHistoryWithResponse Transmissions with transcripts, attributions and signed audio URLs in a window
 //
 // Returns a wrapper object for the known response body format(s).
@@ -6206,6 +6328,39 @@ func ParseGetFeedsResponse(rsp *http.Response) (*GetFeedsResponse, error) {
 	return response, nil
 }
 
+// ParseGetFeedsFeedIdResponse parses an HTTP response from a GetFeedsFeedIdWithResponse call
+func ParseGetFeedsFeedIdResponse(rsp *http.Response) (*GetFeedsFeedIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFeedsFeedIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest Feed
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetFeedsFeedIdHistoryResponse parses an HTTP response from a GetFeedsFeedIdHistoryWithResponse call
 func ParseGetFeedsFeedIdHistoryResponse(rsp *http.Response) (*GetFeedsFeedIdHistoryResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6655,6 +6810,9 @@ type ServerInterface interface {
 	// GetFeeds List feeds near a point, by airport, pinned or by query
 	// (GET /feeds)
 	GetFeeds(w http.ResponseWriter, r *http.Request, params GetFeedsParams)
+	// GetFeedsFeedId One live feed (pending_legal and disabled feeds are not found)
+	// (GET /feeds/{feed_id})
+	GetFeedsFeedId(w http.ResponseWriter, r *http.Request, feedId FeedId)
 	// GetFeedsFeedIdHistory Transmissions with transcripts, attributions and signed audio URLs in a window
 	// (GET /feeds/{feed_id}/history)
 	GetFeedsFeedIdHistory(w http.ResponseWriter, r *http.Request, feedId FeedId, params GetFeedsFeedIdHistoryParams)
@@ -6796,6 +6954,12 @@ func (_ Unimplemented) GetFeedHome(w http.ResponseWriter, r *http.Request, param
 // GetFeeds List feeds near a point, by airport, pinned or by query
 // (GET /feeds)
 func (_ Unimplemented) GetFeeds(w http.ResponseWriter, r *http.Request, params GetFeedsParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetFeedsFeedId One live feed (pending_legal and disabled feeds are not found)
+// (GET /feeds/{feed_id})
+func (_ Unimplemented) GetFeedsFeedId(w http.ResponseWriter, r *http.Request, feedId FeedId) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7402,6 +7566,32 @@ func (siw *ServerInterfaceWrapper) GetFeeds(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// GetFeedsFeedId operation middleware
+func (siw *ServerInterfaceWrapper) GetFeedsFeedId(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "feed_id" -------------
+	var feedId FeedId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "feed_id", chi.URLParam(r, "feed_id"), &feedId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "feed_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFeedsFeedId(w, r, feedId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFeedsFeedIdHistory operation middleware
 func (siw *ServerInterfaceWrapper) GetFeedsFeedIdHistory(w http.ResponseWriter, r *http.Request) {
 
@@ -7893,6 +8083,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/feeds", wrapper.GetFeeds)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/feeds/{feed_id}", wrapper.GetFeedsFeedId)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/feeds/{feed_id}/stream", wrapper.GetFeedsFeedIdStream)

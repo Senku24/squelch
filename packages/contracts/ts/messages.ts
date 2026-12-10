@@ -121,6 +121,7 @@ export interface TopicEntitlementChange {
   status: "trial" | "active" | "grace" | "expired" | "refunded";
   expires_at?: string | null;
   trial_ends_at?: string | null;
+  will_renew?: boolean;
 }
 
 /** Payload of topic `push.requests`. */

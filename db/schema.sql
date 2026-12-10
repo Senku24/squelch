@@ -231,6 +231,7 @@ CREATE TABLE app_user (
   market        market NOT NULL,
   home_feed_id  uuid REFERENCES feed(id),
   home_feed_changed_at timestamptz,
+  revenuecat_app_user_id text UNIQUE,          -- (0003) when it differs from id
   deleted_at    timestamptz,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
@@ -244,9 +245,24 @@ CREATE TABLE entitlement (
   original_transaction_id text NOT NULL,
   expires_at              timestamptz,
   last_event_at           timestamptz NOT NULL,
+  trial_ends_at           timestamptz,               -- (0003)
+  updated_at              timestamptz NOT NULL DEFAULT now(), -- (0003)
+  will_renew              boolean NOT NULL DEFAULT true,     -- (0003) false after cancellation
   UNIQUE (store, original_transaction_id)
 );
 CREATE INDEX entitlement_user ON entitlement (user_id);
+
+CREATE TABLE refresh_token (                 -- (0003) hashed, rotated; reuse revokes the family
+  token_hash  bytea PRIMARY KEY CHECK (octet_length(token_hash) = 32),
+  user_id     uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  family      uuid NOT NULL,
+  expires_at  timestamptz NOT NULL,
+  used_at     timestamptz,
+  revoked_at  timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX refresh_token_user ON refresh_token (user_id);
+CREATE INDEX refresh_token_family ON refresh_token (family);
 
 CREATE TABLE store_event (
   event_id     text PRIMARY KEY,             -- RevenueCat event id

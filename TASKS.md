@@ -37,10 +37,10 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [x] Latency harness meets p50 < 3 s, p95 < 6 s (make latency, 4G profile: p50 1.93 s, p95 1.93 s, 25/25 beeps)
 
 ## WP6 API core and entitlements
-- [ ] Sessions, JWT, refresh
-- [ ] /v1/config, feeds, stream URLs by tier
-- [ ] RevenueCat webhook, store_event archive, reconcile cron
-- [ ] Replay quota, rate limits, problem+json
+- [x] Sessions, JWT, refresh
+- [x] /v1/config, feeds, stream URLs by tier
+- [x] RevenueCat webhook, store_event archive, reconcile cron
+- [x] Replay quota, rate limits, problem+json
 
 ## WP7 ADS-B fusion
 - [ ] Own receivers + adsb.lol with circuit breaker
@@ -56,7 +56,7 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [ ] Labelling export
 
 ## WP9 Replay, clips, retention
-- [ ] History endpoint with tier windows
+- [x] History endpoint with tier windows (landed in WP6; clips and retention remain)
 - [ ] Clips + captioned MP4 + web-share page
 - [ ] Retention and orphan cleanup cron
 
