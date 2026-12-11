@@ -638,6 +638,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/share/clips/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public, privacy-safe view of a shared clip for the web share page (no auth)
+         * @description Projection for apps/web-share. Never includes icao24, registration, operator, owner or position data.
+         *     Transmissions attributed to blocked aircraft (FAA LADD, owner requests) are omitted, or carry a null
+         *     speaker_label. Returns 410 once the clip has expired or been deleted by retention or account deletion.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    slug: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Shared clip */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShareClip"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+                410: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/share/events/{event_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public, privacy-safe view of a published event for the web share page (no auth)
+         * @description Only events with status `published` are returned; every other status is 404.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    event_id: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Shared event */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ShareEvent"];
+                    };
+                };
+                404: components["responses"]["Problem"];
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/alerts": {
         parameters: {
             query?: never;
@@ -1192,7 +1279,8 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            events?: components["schemas"]["Event"][];
+                            /** @description Oldest first */
+                            events?: components["schemas"]["ReviewEvent"][];
                         };
                     };
                 };
@@ -1251,6 +1339,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/feeds": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every feed with its legal status, for the admin kill switch and legal flip */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Feeds */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            feeds: components["schemas"]["AdminFeed"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/feeds/{feed_id}/legal-status": {
         parameters: {
             query?: never;
@@ -1288,6 +1414,43 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Flags */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            flags: components["schemas"]["Flag"][];
+                        };
+                    };
+                };
+            };
+        };
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1565,6 +1728,95 @@ export interface components {
             video_url?: string | null;
             /** Format: date-time */
             expires_at?: string;
+        };
+        ShareTransmission: {
+            /** @description Start of the transmission relative to the clip or event start */
+            offset_ms: number;
+            duration_ms?: number | null;
+            /** @enum {string} */
+            speaker_role: "atc" | "pilot" | "unknown";
+            /** @description Facility name for ATC or the spoken callsign; null when the aircraft is blocked or unsure */
+            speaker_label?: string | null;
+            text: string;
+        };
+        ShareAirport: {
+            icao: string;
+            iata?: string | null;
+            name: string;
+            city?: string;
+            market?: components["schemas"]["Market"];
+        };
+        ShareFeed: {
+            /** @example SFO Tower */
+            label: string;
+            kind?: string;
+            /** @example 120.500 */
+            frequency_mhz?: string;
+        };
+        ShareClip: {
+            slug: string;
+            /** @enum {string} */
+            status: "ready" | "rendering";
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            /** Format: date-time */
+            expires_at: string;
+            /**
+             * Format: uri
+             * @description Short-lived signed URL
+             */
+            audio_url?: string | null;
+            /** Format: uri */
+            video_url?: string | null;
+            feed?: components["schemas"]["ShareFeed"];
+            airport?: components["schemas"]["ShareAirport"];
+            transmissions?: components["schemas"]["ShareTransmission"][];
+        };
+        ShareEvent: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "emergency" | "hijack" | "radio_failure" | "go_around" | "bird_strike" | "runway_incursion" | "medical" | "diversion" | "tfr" | "laser" | "banter";
+            /** @enum {string} */
+            severity: "low" | "medium" | "high";
+            title: string;
+            summary?: string | null;
+            quote?: string | null;
+            /** Format: date-time */
+            detected_at: string;
+            /** Format: date-time */
+            published_at?: string | null;
+            view_count?: number;
+            feed?: components["schemas"]["ShareFeed"];
+            airport?: components["schemas"]["ShareAirport"];
+            /** @description Short excerpt */
+            transcript?: components["schemas"]["ShareTransmission"][];
+        };
+        ReviewEvent: components["schemas"]["Event"] & {
+            /** @description Evidence for the reviewer, with signed audio URLs */
+            transmissions?: components["schemas"]["Transmission"][];
+        };
+        AdminFeed: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            kind?: string;
+            frequency_mhz?: string;
+            airport_icao?: string | null;
+            market: components["schemas"]["Market"];
+            /** @enum {string} */
+            legal_status: "live" | "pending_legal" | "disabled";
+            kill_reason?: string | null;
+            /** @enum {string} */
+            status?: "live" | "degraded" | "offline";
+        };
+        Flag: {
+            key: string;
+            value: unknown;
+            /** Format: date-time */
+            updated_at?: string | null;
         };
         AlertSubscription: {
             /** @enum {string} */

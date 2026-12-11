@@ -20,6 +20,7 @@ tags:
   - name: learn
   - name: billing
   - name: admin
+  - name: share
 
 paths:
   /session:
@@ -280,6 +281,40 @@ paths:
               schema: { $ref: "#/components/schemas/Clip" }
         "404": { $ref: "#/components/responses/Problem" }
 
+  /share/clips/{slug}:
+    get:
+      tags: [share]
+      security: []
+      summary: Public, privacy-safe view of a shared clip for the web share page (no auth)
+      description: |
+        Projection for apps/web-share. Never includes icao24, registration, operator, owner or position data.
+        Transmissions attributed to blocked aircraft (FAA LADD, owner requests) are omitted, or carry a null
+        speaker_label. Returns 410 once the clip has expired or been deleted by retention or account deletion.
+      parameters: [ { name: slug, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z0-9_-]{4,64}$" } } ]
+      responses:
+        "200":
+          description: Shared clip
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShareClip" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "410": { $ref: "#/components/responses/Problem" }
+
+  /share/events/{event_id}:
+    get:
+      tags: [share]
+      security: []
+      summary: Public, privacy-safe view of a published event for the web share page (no auth)
+      description: Only events with status `published` are returned; every other status is 404.
+      parameters: [ { name: event_id, in: path, required: true, schema: { type: string, format: uuid } } ]
+      responses:
+        "200":
+          description: Shared event
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShareEvent" }
+        "404": { $ref: "#/components/responses/Problem" }
+
   /alerts:
     get:
       tags: [me]
@@ -462,7 +497,7 @@ paths:
           description: Review queue
           content:
             application/json:
-              schema: { type: object, properties: { events: { type: array, items: { $ref: "#/components/schemas/Event" } } } }
+              schema: { type: object, properties: { events: { type: array, description: "Oldest first", items: { $ref: "#/components/schemas/ReviewEvent" } } } }
 
   /admin/review/{event_id}:
     post:
@@ -477,6 +512,18 @@ paths:
       responses:
         "204": { description: Recorded }
         "409": { $ref: "#/components/responses/Problem" }
+
+  /admin/feeds:
+    get:
+      tags: [admin]
+      security: [ { admin_sso: [admin] } ]
+      summary: Every feed with its legal status, for the admin kill switch and legal flip
+      responses:
+        "200":
+          description: Feeds
+          content:
+            application/json:
+              schema: { type: object, required: [feeds], properties: { feeds: { type: array, items: { $ref: "#/components/schemas/AdminFeed" } } } }
 
   /admin/feeds/{feed_id}/legal-status:
     put:
@@ -496,6 +543,17 @@ paths:
                 reason: { type: string }
       responses:
         "204": { description: Applied; streams stop within 60 s when disabled }
+
+  /admin/flags:
+    get:
+      tags: [admin]
+      security: [ { admin_sso: [admin] } ]
+      responses:
+        "200":
+          description: Flags
+          content:
+            application/json:
+              schema: { type: object, required: [flags], properties: { flags: { type: array, items: { $ref: "#/components/schemas/Flag" } } } }
 
   /admin/flags/{key}:
     put:
@@ -741,6 +799,95 @@ components:
         audio_url: { type: string, format: uri, nullable: true }
         video_url: { type: string, format: uri, nullable: true }
         expires_at: { type: string, format: date-time }
+
+    ShareTransmission:
+      type: object
+      required: [offset_ms, speaker_role, text]
+      properties:
+        offset_ms: { type: integer, description: "Start of the transmission relative to the clip or event start" }
+        duration_ms: { type: integer, nullable: true }
+        speaker_role: { type: string, enum: [atc, pilot, unknown] }
+        speaker_label: { type: string, nullable: true, description: "Facility name for ATC or the spoken callsign; null when the aircraft is blocked or unsure" }
+        text: { type: string }
+
+    ShareAirport:
+      type: object
+      required: [icao, name]
+      properties:
+        icao: { type: string }
+        iata: { type: string, nullable: true }
+        name: { type: string }
+        city: { type: string }
+        market: { $ref: "#/components/schemas/Market" }
+
+    ShareFeed:
+      type: object
+      required: [label]
+      properties:
+        label: { type: string, example: "SFO Tower" }
+        kind: { type: string }
+        frequency_mhz: { type: string, example: "120.500" }
+
+    ShareClip:
+      type: object
+      required: [slug, status, from, to, expires_at]
+      properties:
+        slug: { type: string }
+        status: { type: string, enum: [ready, rendering] }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        expires_at: { type: string, format: date-time }
+        audio_url: { type: string, format: uri, nullable: true, description: "Short-lived signed URL" }
+        video_url: { type: string, format: uri, nullable: true }
+        feed: { $ref: "#/components/schemas/ShareFeed" }
+        airport: { $ref: "#/components/schemas/ShareAirport" }
+        transmissions: { type: array, items: { $ref: "#/components/schemas/ShareTransmission" } }
+
+    ShareEvent:
+      type: object
+      required: [id, type, severity, title, detected_at]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, enum: [emergency, hijack, radio_failure, go_around, bird_strike, runway_incursion, medical, diversion, tfr, laser, banter] }
+        severity: { type: string, enum: [low, medium, high] }
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        quote: { type: string, nullable: true }
+        detected_at: { type: string, format: date-time }
+        published_at: { type: string, format: date-time, nullable: true }
+        view_count: { type: integer }
+        feed: { $ref: "#/components/schemas/ShareFeed" }
+        airport: { $ref: "#/components/schemas/ShareAirport" }
+        transcript: { type: array, description: "Short excerpt", items: { $ref: "#/components/schemas/ShareTransmission" } }
+
+    ReviewEvent:
+      allOf:
+        - $ref: "#/components/schemas/Event"
+        - type: object
+          properties:
+            transmissions: { type: array, description: "Evidence for the reviewer, with signed audio URLs", items: { $ref: "#/components/schemas/Transmission" } }
+
+    AdminFeed:
+      type: object
+      required: [id, label, market, legal_status]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        kind: { type: string }
+        frequency_mhz: { type: string }
+        airport_icao: { type: string, nullable: true }
+        market: { $ref: "#/components/schemas/Market" }
+        legal_status: { type: string, enum: [live, pending_legal, disabled] }
+        kill_reason: { type: string, nullable: true }
+        status: { type: string, enum: [live, degraded, offline] }
+
+    Flag:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string }
+        value: {}
+        updated_at: { type: string, format: date-time, nullable: true }
 
     AlertSubscription:
       type: object

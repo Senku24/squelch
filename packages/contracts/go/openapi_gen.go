@@ -19,6 +19,48 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AdminFeedLegalStatus.
+const (
+	AdminFeedLegalStatusDisabled     AdminFeedLegalStatus = "disabled"
+	AdminFeedLegalStatusLive         AdminFeedLegalStatus = "live"
+	AdminFeedLegalStatusPendingLegal AdminFeedLegalStatus = "pending_legal"
+)
+
+// Valid indicates whether the value is a known member of the AdminFeedLegalStatus enum.
+func (e AdminFeedLegalStatus) Valid() bool {
+	switch e {
+	case AdminFeedLegalStatusDisabled:
+		return true
+	case AdminFeedLegalStatusLive:
+		return true
+	case AdminFeedLegalStatusPendingLegal:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminFeedStatus.
+const (
+	AdminFeedStatusDegraded AdminFeedStatus = "degraded"
+	AdminFeedStatusLive     AdminFeedStatus = "live"
+	AdminFeedStatusOffline  AdminFeedStatus = "offline"
+)
+
+// Valid indicates whether the value is a known member of the AdminFeedStatus enum.
+func (e AdminFeedStatus) Valid() bool {
+	switch e {
+	case AdminFeedStatusDegraded:
+		return true
+	case AdminFeedStatusLive:
+		return true
+	case AdminFeedStatusOffline:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AlertSubscriptionMinSeverity.
 const (
 	AlertSubscriptionMinSeverityHigh   AlertSubscriptionMinSeverity = "high"
@@ -87,22 +129,22 @@ func (e EventSeverity) Valid() bool {
 
 // Defines values for EventStatus.
 const (
-	Candidate EventStatus = "candidate"
-	Confirmed EventStatus = "confirmed"
-	Published EventStatus = "published"
-	Rejected  EventStatus = "rejected"
+	EventStatusCandidate EventStatus = "candidate"
+	EventStatusConfirmed EventStatus = "confirmed"
+	EventStatusPublished EventStatus = "published"
+	EventStatusRejected  EventStatus = "rejected"
 )
 
 // Valid indicates whether the value is a known member of the EventStatus enum.
 func (e EventStatus) Valid() bool {
 	switch e {
-	case Candidate:
+	case EventStatusCandidate:
 		return true
-	case Confirmed:
+	case EventStatusConfirmed:
 		return true
-	case Published:
+	case EventStatusPublished:
 		return true
-	case Rejected:
+	case EventStatusRejected:
 		return true
 	default:
 		return false
@@ -406,6 +448,96 @@ func (e ProblemCode) Valid() bool {
 	}
 }
 
+// Defines values for ReviewEventSeverity.
+const (
+	ReviewEventSeverityHigh   ReviewEventSeverity = "high"
+	ReviewEventSeverityLow    ReviewEventSeverity = "low"
+	ReviewEventSeverityMedium ReviewEventSeverity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the ReviewEventSeverity enum.
+func (e ReviewEventSeverity) Valid() bool {
+	switch e {
+	case ReviewEventSeverityHigh:
+		return true
+	case ReviewEventSeverityLow:
+		return true
+	case ReviewEventSeverityMedium:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReviewEventStatus.
+const (
+	ReviewEventStatusCandidate ReviewEventStatus = "candidate"
+	ReviewEventStatusConfirmed ReviewEventStatus = "confirmed"
+	ReviewEventStatusPublished ReviewEventStatus = "published"
+	ReviewEventStatusRejected  ReviewEventStatus = "rejected"
+)
+
+// Valid indicates whether the value is a known member of the ReviewEventStatus enum.
+func (e ReviewEventStatus) Valid() bool {
+	switch e {
+	case ReviewEventStatusCandidate:
+		return true
+	case ReviewEventStatusConfirmed:
+		return true
+	case ReviewEventStatusPublished:
+		return true
+	case ReviewEventStatusRejected:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ReviewEventType.
+const (
+	ReviewEventTypeBanter          ReviewEventType = "banter"
+	ReviewEventTypeBirdStrike      ReviewEventType = "bird_strike"
+	ReviewEventTypeDiversion       ReviewEventType = "diversion"
+	ReviewEventTypeEmergency       ReviewEventType = "emergency"
+	ReviewEventTypeGoAround        ReviewEventType = "go_around"
+	ReviewEventTypeHijack          ReviewEventType = "hijack"
+	ReviewEventTypeLaser           ReviewEventType = "laser"
+	ReviewEventTypeMedical         ReviewEventType = "medical"
+	ReviewEventTypeRadioFailure    ReviewEventType = "radio_failure"
+	ReviewEventTypeRunwayIncursion ReviewEventType = "runway_incursion"
+	ReviewEventTypeTfr             ReviewEventType = "tfr"
+)
+
+// Valid indicates whether the value is a known member of the ReviewEventType enum.
+func (e ReviewEventType) Valid() bool {
+	switch e {
+	case ReviewEventTypeBanter:
+		return true
+	case ReviewEventTypeBirdStrike:
+		return true
+	case ReviewEventTypeDiversion:
+		return true
+	case ReviewEventTypeEmergency:
+		return true
+	case ReviewEventTypeGoAround:
+		return true
+	case ReviewEventTypeHijack:
+		return true
+	case ReviewEventTypeLaser:
+		return true
+	case ReviewEventTypeMedical:
+		return true
+	case ReviewEventTypeRadioFailure:
+		return true
+	case ReviewEventTypeRunwayIncursion:
+		return true
+	case ReviewEventTypeTfr:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SessionUserProduct.
 const (
 	Annual        SessionUserProduct = "annual"
@@ -427,6 +559,111 @@ func (e SessionUserProduct) Valid() bool {
 	case Monthly:
 		return true
 	case StudentAnnual:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShareClipStatus.
+const (
+	Ready     ShareClipStatus = "ready"
+	Rendering ShareClipStatus = "rendering"
+)
+
+// Valid indicates whether the value is a known member of the ShareClipStatus enum.
+func (e ShareClipStatus) Valid() bool {
+	switch e {
+	case Ready:
+		return true
+	case Rendering:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShareEventSeverity.
+const (
+	ShareEventSeverityHigh   ShareEventSeverity = "high"
+	ShareEventSeverityLow    ShareEventSeverity = "low"
+	ShareEventSeverityMedium ShareEventSeverity = "medium"
+)
+
+// Valid indicates whether the value is a known member of the ShareEventSeverity enum.
+func (e ShareEventSeverity) Valid() bool {
+	switch e {
+	case ShareEventSeverityHigh:
+		return true
+	case ShareEventSeverityLow:
+		return true
+	case ShareEventSeverityMedium:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShareEventType.
+const (
+	ShareEventTypeBanter          ShareEventType = "banter"
+	ShareEventTypeBirdStrike      ShareEventType = "bird_strike"
+	ShareEventTypeDiversion       ShareEventType = "diversion"
+	ShareEventTypeEmergency       ShareEventType = "emergency"
+	ShareEventTypeGoAround        ShareEventType = "go_around"
+	ShareEventTypeHijack          ShareEventType = "hijack"
+	ShareEventTypeLaser           ShareEventType = "laser"
+	ShareEventTypeMedical         ShareEventType = "medical"
+	ShareEventTypeRadioFailure    ShareEventType = "radio_failure"
+	ShareEventTypeRunwayIncursion ShareEventType = "runway_incursion"
+	ShareEventTypeTfr             ShareEventType = "tfr"
+)
+
+// Valid indicates whether the value is a known member of the ShareEventType enum.
+func (e ShareEventType) Valid() bool {
+	switch e {
+	case ShareEventTypeBanter:
+		return true
+	case ShareEventTypeBirdStrike:
+		return true
+	case ShareEventTypeDiversion:
+		return true
+	case ShareEventTypeEmergency:
+		return true
+	case ShareEventTypeGoAround:
+		return true
+	case ShareEventTypeHijack:
+		return true
+	case ShareEventTypeLaser:
+		return true
+	case ShareEventTypeMedical:
+		return true
+	case ShareEventTypeRadioFailure:
+		return true
+	case ShareEventTypeRunwayIncursion:
+		return true
+	case ShareEventTypeTfr:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ShareTransmissionSpeakerRole.
+const (
+	ShareTransmissionSpeakerRoleAtc     ShareTransmissionSpeakerRole = "atc"
+	ShareTransmissionSpeakerRolePilot   ShareTransmissionSpeakerRole = "pilot"
+	ShareTransmissionSpeakerRoleUnknown ShareTransmissionSpeakerRole = "unknown"
+)
+
+// Valid indicates whether the value is a known member of the ShareTransmissionSpeakerRole enum.
+func (e ShareTransmissionSpeakerRole) Valid() bool {
+	switch e {
+	case ShareTransmissionSpeakerRoleAtc:
+		return true
+	case ShareTransmissionSpeakerRolePilot:
+		return true
+	case ShareTransmissionSpeakerRoleUnknown:
 		return true
 	default:
 		return false
@@ -592,6 +829,25 @@ func (e GetSearchParamsType) Valid() bool {
 	}
 }
 
+// AdminFeed defines model for AdminFeed.
+type AdminFeed struct {
+	AirportIcao  *string              `json:"airport_icao"`
+	FrequencyMhz *string              `json:"frequency_mhz,omitempty"`
+	Id           openapi_types.UUID   `json:"id"`
+	KillReason   *string              `json:"kill_reason"`
+	Kind         *string              `json:"kind,omitempty"`
+	Label        string               `json:"label"`
+	LegalStatus  AdminFeedLegalStatus `json:"legal_status"`
+	Market       Market               `json:"market"`
+	Status       *AdminFeedStatus     `json:"status,omitempty"`
+}
+
+// AdminFeedLegalStatus defines model for AdminFeed.LegalStatus.
+type AdminFeedLegalStatus string
+
+// AdminFeedStatus defines model for AdminFeed.Status.
+type AdminFeedStatus string
+
 // Aircraft defines model for Aircraft.
 type Aircraft struct {
 	Callsign          *string             `json:"callsign,omitempty"`
@@ -740,6 +996,13 @@ type FeedKind string
 // FeedStatus defines model for Feed.Status.
 type FeedStatus string
 
+// Flag defines model for Flag.
+type Flag struct {
+	Key       string     `json:"key"`
+	UpdatedAt *time.Time `json:"updated_at"`
+	Value     any        `json:"value"`
+}
+
 // FollowState defines model for FollowState.
 type FollowState struct {
 	Confidence *float32            `json:"confidence,omitempty"`
@@ -849,6 +1112,39 @@ type Problem struct {
 // ProblemCode defines model for Problem.Code.
 type ProblemCode string
 
+// ReviewEvent defines model for ReviewEvent.
+type ReviewEvent struct {
+	AirportIcao *string             `json:"airport_icao,omitempty"`
+	DetectedAt  *time.Time          `json:"detected_at,omitempty"`
+	FeedId      *openapi_types.UUID `json:"feed_id,omitempty"`
+	Icao24      *string             `json:"icao24"`
+	Id          *openapi_types.UUID `json:"id,omitempty"`
+	PublishedAt *time.Time          `json:"published_at"`
+
+	// Quote Short quoted line for the card balloon
+	Quote      *string              `json:"quote,omitempty"`
+	ReplayFrom *time.Time           `json:"replay_from,omitempty"`
+	ReplayTo   *time.Time           `json:"replay_to,omitempty"`
+	Severity   *ReviewEventSeverity `json:"severity,omitempty"`
+	Status     *ReviewEventStatus   `json:"status,omitempty"`
+	Summary    *string              `json:"summary,omitempty"`
+	Title      *string              `json:"title,omitempty"`
+
+	// Transmissions Evidence for the reviewer, with signed audio URLs
+	Transmissions *[]Transmission  `json:"transmissions,omitempty"`
+	Type          *ReviewEventType `json:"type,omitempty"`
+	ViewCount     *int             `json:"view_count,omitempty"`
+}
+
+// ReviewEventSeverity defines model for ReviewEvent.Severity.
+type ReviewEventSeverity string
+
+// ReviewEventStatus defines model for ReviewEvent.Status.
+type ReviewEventStatus string
+
+// ReviewEventType defines model for ReviewEvent.Type.
+type ReviewEventType string
+
 // Session defines model for Session.
 type Session struct {
 	AccessToken string `json:"access_token"`
@@ -869,6 +1165,84 @@ type Session struct {
 
 // SessionUserProduct defines model for Session.User.Product.
 type SessionUserProduct string
+
+// ShareAirport defines model for ShareAirport.
+type ShareAirport struct {
+	City   *string `json:"city,omitempty"`
+	Iata   *string `json:"iata"`
+	Icao   string  `json:"icao"`
+	Market *Market `json:"market,omitempty"`
+	Name   string  `json:"name"`
+}
+
+// ShareClip defines model for ShareClip.
+type ShareClip struct {
+	Airport *ShareAirport `json:"airport,omitempty"`
+
+	// AudioUrl Short-lived signed URL
+	AudioUrl      *string              `json:"audio_url"`
+	ExpiresAt     time.Time            `json:"expires_at"`
+	Feed          *ShareFeed           `json:"feed,omitempty"`
+	From          time.Time            `json:"from"`
+	Slug          string               `json:"slug"`
+	Status        ShareClipStatus      `json:"status"`
+	To            time.Time            `json:"to"`
+	Transmissions *[]ShareTransmission `json:"transmissions,omitempty"`
+	VideoUrl      *string              `json:"video_url"`
+}
+
+// ShareClipStatus defines model for ShareClip.Status.
+type ShareClipStatus string
+
+// ShareEvent defines model for ShareEvent.
+type ShareEvent struct {
+	Airport     *ShareAirport      `json:"airport,omitempty"`
+	DetectedAt  time.Time          `json:"detected_at"`
+	Feed        *ShareFeed         `json:"feed,omitempty"`
+	Id          openapi_types.UUID `json:"id"`
+	PublishedAt *time.Time         `json:"published_at"`
+	Quote       *string            `json:"quote"`
+	Severity    ShareEventSeverity `json:"severity"`
+	Summary     *string            `json:"summary"`
+	Title       string             `json:"title"`
+
+	// Transcript Short excerpt
+	Transcript *[]ShareTransmission `json:"transcript,omitempty"`
+	Type       ShareEventType       `json:"type"`
+	ViewCount  *int                 `json:"view_count,omitempty"`
+}
+
+// ShareEventSeverity defines model for ShareEvent.Severity.
+type ShareEventSeverity string
+
+// ShareEventType defines model for ShareEvent.Type.
+type ShareEventType string
+
+// ShareFeed defines model for ShareFeed.
+type ShareFeed struct {
+	// FrequencyMhz Example: 120.500
+	FrequencyMhz *string `json:"frequency_mhz,omitempty"`
+	Kind         *string `json:"kind,omitempty"`
+
+	// Label Example: SFO Tower
+	Label string `json:"label"`
+}
+
+// ShareTransmission defines model for ShareTransmission.
+type ShareTransmission struct {
+	DurationMs *int `json:"duration_ms"`
+
+	// OffsetMs Start of the transmission relative to the clip or event start
+	OffsetMs int `json:"offset_ms"`
+
+	// SpeakerLabel Facility name for ATC or the spoken callsign; null when the aircraft is blocked or unsure
+	SpeakerLabel *string                      `json:"speaker_label"`
+	SpeakerRole  ShareTransmissionSpeakerRole `json:"speaker_role"`
+	Text         string                       `json:"text"`
+}
+
+// ShareTransmissionSpeakerRole defines model for ShareTransmission.SpeakerRole.
+type ShareTransmissionSpeakerRole string
 
 // Stamp defines model for Stamp.
 type Stamp struct {
@@ -1199,6 +1573,11 @@ func WithRequestEditorFn(fn RequestEditorFn) ClientOption {
 // The interface specification for the client above.
 type ClientInterface interface {
 
+	// GetAdminFeeds Every feed with its legal status, for the admin kill switch and legal flip
+	//
+	// Corresponds with GET /admin/feeds (the `GetAdminFeeds` operationId).
+	GetAdminFeeds(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PutAdminFeedsFeedIdLegalStatusWithBody Kill switch and legal status (audit-logged)
 	//
 	// Takes any type of body and a specified content type.
@@ -1212,6 +1591,9 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
 	PutAdminFeedsFeedIdLegalStatus(ctx context.Context, feedId FeedId, body PutAdminFeedsFeedIdLegalStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAdminFlags performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+	GetAdminFlags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PutAdminFlagsKeyWithBody performs a PUT /admin/flags/{key} (the `PutAdminFlagsKey` operationId) request,
 	// with any type of body and a specified content type.
@@ -1394,6 +1776,22 @@ type ClientInterface interface {
 	// Corresponds with POST /sessions/listening (the `PostSessionsListening` operationId).
 	PostSessionsListening(ctx context.Context, body PostSessionsListeningJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetShareClipsSlug Public, privacy-safe view of a shared clip for the web share page (no auth)
+	//
+	// Projection for apps/web-share. Never includes icao24, registration, operator, owner or position data.
+	// Transmissions attributed to blocked aircraft (FAA LADD, owner requests) are omitted, or carry a null
+	// speaker_label. Returns 410 once the clip has expired or been deleted by retention or account deletion.
+	//
+	// Corresponds with GET /share/clips/{slug} (the `GetShareClipsSlug` operationId).
+	GetShareClipsSlug(ctx context.Context, slug string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetShareEventsEventId Public, privacy-safe view of a published event for the web share page (no auth)
+	//
+	// Only events with status `published` are returned; every other status is 404.
+	//
+	// Corresponds with GET /share/events/{event_id} (the `GetShareEventsEventId` operationId).
+	GetShareEventsEventId(ctx context.Context, eventId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// PostWebhooksRevenuecatWithBody RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
 	//
 	// Takes any type of body and a specified content type.
@@ -1407,6 +1805,21 @@ type ClientInterface interface {
 	//
 	// Corresponds with POST /webhooks/revenuecat (the `PostWebhooksRevenuecat` operationId).
 	PostWebhooksRevenuecat(ctx context.Context, body PostWebhooksRevenuecatJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+}
+
+// GetAdminFeeds Every feed with its legal status, for the admin kill switch and legal flip
+//
+// Corresponds with GET /admin/feeds (the `GetAdminFeeds` operationId).
+func (c *Client) GetAdminFeeds(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAdminFeedsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
 }
 
 // PutAdminFeedsFeedIdLegalStatusWithBody Kill switch and legal status (audit-logged)
@@ -1433,6 +1846,19 @@ func (c *Client) PutAdminFeedsFeedIdLegalStatusWithBody(ctx context.Context, fee
 // Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
 func (c *Client) PutAdminFeedsFeedIdLegalStatus(ctx context.Context, feedId FeedId, body PutAdminFeedsFeedIdLegalStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPutAdminFeedsFeedIdLegalStatusRequest(c.Server, feedId, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAdminFlags performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+func (c *Client) GetAdminFlags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAdminFlagsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -2034,6 +2460,42 @@ func (c *Client) PostSessionsListening(ctx context.Context, body PostSessionsLis
 	return c.Client.Do(req)
 }
 
+// GetShareClipsSlug Public, privacy-safe view of a shared clip for the web share page (no auth)
+//
+// Projection for apps/web-share. Never includes icao24, registration, operator, owner or position data.
+// Transmissions attributed to blocked aircraft (FAA LADD, owner requests) are omitted, or carry a null
+// speaker_label. Returns 410 once the clip has expired or been deleted by retention or account deletion.
+//
+// Corresponds with GET /share/clips/{slug} (the `GetShareClipsSlug` operationId).
+func (c *Client) GetShareClipsSlug(ctx context.Context, slug string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetShareClipsSlugRequest(c.Server, slug)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetShareEventsEventId Public, privacy-safe view of a published event for the web share page (no auth)
+//
+// Only events with status `published` are returned; every other status is 404.
+//
+// Corresponds with GET /share/events/{event_id} (the `GetShareEventsEventId` operationId).
+func (c *Client) GetShareEventsEventId(ctx context.Context, eventId openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetShareEventsEventIdRequest(c.Server, eventId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // PostWebhooksRevenuecatWithBody RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
 //
 // Takes any type of body and a specified content type.
@@ -2066,6 +2528,33 @@ func (c *Client) PostWebhooksRevenuecat(ctx context.Context, body PostWebhooksRe
 		return nil, err
 	}
 	return c.Client.Do(req)
+}
+
+// NewGetAdminFeedsRequest constructs an http.Request for the GetAdminFeeds method
+func NewGetAdminFeedsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/admin/feeds"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
 }
 
 // NewPutAdminFeedsFeedIdLegalStatusRequest calls the generic PutAdminFeedsFeedIdLegalStatus builder with application/json body
@@ -2111,6 +2600,33 @@ func NewPutAdminFeedsFeedIdLegalStatusRequestWithBody(server string, feedId Feed
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAdminFlagsRequest constructs an http.Request for the GetAdminFlags method
+func NewGetAdminFlagsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/admin/flags"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -3479,6 +3995,74 @@ func NewPostSessionsListeningRequestWithBody(server string, contentType string, 
 	return req, nil
 }
 
+// NewGetShareClipsSlugRequest constructs an http.Request for the GetShareClipsSlug method
+func NewGetShareClipsSlugRequest(server string, slug string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "slug", slug, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/share/clips/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetShareEventsEventIdRequest constructs an http.Request for the GetShareEventsEventId method
+func NewGetShareEventsEventIdRequest(server string, eventId openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "event_id", eventId, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/share/events/" + pathParam0
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewPostWebhooksRevenuecatRequest calls the generic PostWebhooksRevenuecat builder with application/json body
 func NewPostWebhooksRevenuecatRequest(server string, body PostWebhooksRevenuecatJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -3563,6 +4147,13 @@ func WithBaseURL(baseURL string) ClientOption {
 // ClientWithResponsesInterface is the interface specification for the client with responses above.
 type ClientWithResponsesInterface interface {
 
+	// GetAdminFeedsWithResponse Every feed with its legal status, for the admin kill switch and legal flip
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/feeds (the `GetAdminFeeds` operationId).
+	GetAdminFeedsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminFeedsResponse, error)
+
 	// PutAdminFeedsFeedIdLegalStatusWithBodyWithResponse Kill switch and legal status (audit-logged)
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -3576,6 +4167,11 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
 	PutAdminFeedsFeedIdLegalStatusWithResponse(ctx context.Context, feedId FeedId, body PutAdminFeedsFeedIdLegalStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*PutAdminFeedsFeedIdLegalStatusResponse, error)
+
+	// GetAdminFlagsWithResponse performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	GetAdminFlagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminFlagsResponse, error)
 
 	// PutAdminFlagsKeyWithBodyWithResponse performs a PUT /admin/flags/{key} (the `PutAdminFlagsKey` operationId) request,
 	// with any type of body and a specified content type.
@@ -3814,6 +4410,26 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /sessions/listening (the `PostSessionsListening` operationId).
 	PostSessionsListeningWithResponse(ctx context.Context, body PostSessionsListeningJSONRequestBody, reqEditors ...RequestEditorFn) (*PostSessionsListeningResponse, error)
 
+	// GetShareClipsSlugWithResponse Public, privacy-safe view of a shared clip for the web share page (no auth)
+	//
+	// Projection for apps/web-share. Never includes icao24, registration, operator, owner or position data.
+	// Transmissions attributed to blocked aircraft (FAA LADD, owner requests) are omitted, or carry a null
+	// speaker_label. Returns 410 once the clip has expired or been deleted by retention or account deletion.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /share/clips/{slug} (the `GetShareClipsSlug` operationId).
+	GetShareClipsSlugWithResponse(ctx context.Context, slug string, reqEditors ...RequestEditorFn) (*GetShareClipsSlugResponse, error)
+
+	// GetShareEventsEventIdWithResponse Public, privacy-safe view of a published event for the web share page (no auth)
+	//
+	// Only events with status `published` are returned; every other status is 404.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /share/events/{event_id} (the `GetShareEventsEventId` operationId).
+	GetShareEventsEventIdWithResponse(ctx context.Context, eventId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetShareEventsEventIdResponse, error)
+
 	// PostWebhooksRevenuecatWithBodyWithResponse RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -3827,6 +4443,51 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with POST /webhooks/revenuecat (the `PostWebhooksRevenuecat` operationId).
 	PostWebhooksRevenuecatWithResponse(ctx context.Context, body PostWebhooksRevenuecatJSONRequestBody, reqEditors ...RequestEditorFn) (*PostWebhooksRevenuecatResponse, error)
+}
+
+type GetAdminFeedsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Feeds []AdminFeed `json:"feeds"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAdminFeedsResponse) GetJSON200() *struct {
+	Feeds []AdminFeed `json:"feeds"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAdminFeedsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAdminFeedsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAdminFeedsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAdminFeedsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
 }
 
 type PutAdminFeedsFeedIdLegalStatusResponse struct {
@@ -3857,6 +4518,51 @@ func (r PutAdminFeedsFeedIdLegalStatusResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r PutAdminFeedsFeedIdLegalStatusResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetAdminFlagsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Flags []Flag `json:"flags"`
+	}
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetAdminFlagsResponse) GetJSON200() *struct {
+	Flags []Flag `json:"flags"`
+} {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetAdminFlagsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAdminFlagsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAdminFlagsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetAdminFlagsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -3902,13 +4608,15 @@ type GetAdminReviewResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		Events *[]Event `json:"events,omitempty"`
+		// Events Oldest first
+		Events *[]ReviewEvent `json:"events,omitempty"`
 	}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetAdminReviewResponse) GetJSON200() *struct {
-	Events *[]Event `json:"events,omitempty"`
+	// Events Oldest first
+	Events *[]ReviewEvent `json:"events,omitempty"`
 } {
 	return r.JSON200
 }
@@ -5261,6 +5969,109 @@ func (r PostSessionsListeningResponse) ContentType() string {
 	return ""
 }
 
+type GetShareClipsSlugResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ShareClip
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON410 the response for an HTTP 410 `application/problem+json` response
+	ApplicationproblemJSON410 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetShareClipsSlugResponse) GetJSON200() *ShareClip {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetShareClipsSlugResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON410 returns the response for an HTTP 410 `application/problem+json` response
+func (r GetShareClipsSlugResponse) GetApplicationproblemJSON410() *Problem {
+	return r.ApplicationproblemJSON410
+}
+
+// GetBody returns the raw response body bytes
+func (r GetShareClipsSlugResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetShareClipsSlugResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetShareClipsSlugResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetShareClipsSlugResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type GetShareEventsEventIdResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ShareEvent
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetShareEventsEventIdResponse) GetJSON200() *ShareEvent {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetShareEventsEventIdResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r GetShareEventsEventIdResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetShareEventsEventIdResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetShareEventsEventIdResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetShareEventsEventIdResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PostWebhooksRevenuecatResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -5295,6 +6106,19 @@ func (r PostWebhooksRevenuecatResponse) ContentType() string {
 	return ""
 }
 
+// GetAdminFeedsWithResponse Every feed with its legal status, for the admin kill switch and legal flip
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/feeds (the `GetAdminFeeds` operationId).
+func (c *ClientWithResponses) GetAdminFeedsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminFeedsResponse, error) {
+	rsp, err := c.GetAdminFeeds(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAdminFeedsResponse(rsp)
+}
+
 // PutAdminFeedsFeedIdLegalStatusWithBodyWithResponse Kill switch and legal status (audit-logged)
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -5319,6 +6143,17 @@ func (c *ClientWithResponses) PutAdminFeedsFeedIdLegalStatusWithResponse(ctx con
 		return nil, err
 	}
 	return ParsePutAdminFeedsFeedIdLegalStatusResponse(rsp)
+}
+
+// GetAdminFlagsWithResponse performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+//
+// Returns a wrapper object for the known response body format(s).
+func (c *ClientWithResponses) GetAdminFlagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminFlagsResponse, error) {
+	rsp, err := c.GetAdminFlags(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAdminFlagsResponse(rsp)
 }
 
 // PutAdminFlagsKeyWithBodyWithResponse performs a PUT /admin/flags/{key} (the `PutAdminFlagsKey` operationId) request,
@@ -5804,6 +6639,38 @@ func (c *ClientWithResponses) PostSessionsListeningWithResponse(ctx context.Cont
 	return ParsePostSessionsListeningResponse(rsp)
 }
 
+// GetShareClipsSlugWithResponse Public, privacy-safe view of a shared clip for the web share page (no auth)
+//
+// Projection for apps/web-share. Never includes icao24, registration, operator, owner or position data.
+// Transmissions attributed to blocked aircraft (FAA LADD, owner requests) are omitted, or carry a null
+// speaker_label. Returns 410 once the clip has expired or been deleted by retention or account deletion.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /share/clips/{slug} (the `GetShareClipsSlug` operationId).
+func (c *ClientWithResponses) GetShareClipsSlugWithResponse(ctx context.Context, slug string, reqEditors ...RequestEditorFn) (*GetShareClipsSlugResponse, error) {
+	rsp, err := c.GetShareClipsSlug(ctx, slug, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetShareClipsSlugResponse(rsp)
+}
+
+// GetShareEventsEventIdWithResponse Public, privacy-safe view of a published event for the web share page (no auth)
+//
+// Only events with status `published` are returned; every other status is 404.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /share/events/{event_id} (the `GetShareEventsEventId` operationId).
+func (c *ClientWithResponses) GetShareEventsEventIdWithResponse(ctx context.Context, eventId openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetShareEventsEventIdResponse, error) {
+	rsp, err := c.GetShareEventsEventId(ctx, eventId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetShareEventsEventIdResponse(rsp)
+}
+
 // PostWebhooksRevenuecatWithBodyWithResponse RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
@@ -5830,6 +6697,34 @@ func (c *ClientWithResponses) PostWebhooksRevenuecatWithResponse(ctx context.Con
 	return ParsePostWebhooksRevenuecatResponse(rsp)
 }
 
+// ParseGetAdminFeedsResponse parses an HTTP response from a GetAdminFeedsWithResponse call
+func ParseGetAdminFeedsResponse(rsp *http.Response) (*GetAdminFeedsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAdminFeedsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Feeds []AdminFeed `json:"feeds"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePutAdminFeedsFeedIdLegalStatusResponse parses an HTTP response from a PutAdminFeedsFeedIdLegalStatusWithResponse call
 func ParsePutAdminFeedsFeedIdLegalStatusResponse(rsp *http.Response) (*PutAdminFeedsFeedIdLegalStatusResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -5841,6 +6736,34 @@ func ParsePutAdminFeedsFeedIdLegalStatusResponse(rsp *http.Response) (*PutAdminF
 	response := &PutAdminFeedsFeedIdLegalStatusResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetAdminFlagsResponse parses an HTTP response from a GetAdminFlagsWithResponse call
+func ParseGetAdminFlagsResponse(rsp *http.Response) (*GetAdminFlagsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAdminFlagsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Flags []Flag `json:"flags"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	}
 
 	return response, nil
@@ -5878,7 +6801,8 @@ func ParseGetAdminReviewResponse(rsp *http.Response) (*GetAdminReviewResponse, e
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Events *[]Event `json:"events,omitempty"`
+			// Events Oldest first
+			Events *[]ReviewEvent `json:"events,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -6738,6 +7662,79 @@ func ParsePostSessionsListeningResponse(rsp *http.Response) (*PostSessionsListen
 	return response, nil
 }
 
+// ParseGetShareClipsSlugResponse parses an HTTP response from a GetShareClipsSlugWithResponse call
+func ParseGetShareClipsSlugResponse(rsp *http.Response) (*GetShareClipsSlugResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetShareClipsSlugResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ShareClip
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 410:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON410 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetShareEventsEventIdResponse parses an HTTP response from a GetShareEventsEventIdWithResponse call
+func ParseGetShareEventsEventIdResponse(rsp *http.Response) (*GetShareEventsEventIdResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetShareEventsEventIdResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ShareEvent
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePostWebhooksRevenuecatResponse parses an HTTP response from a PostWebhooksRevenuecatWithResponse call
 func ParsePostWebhooksRevenuecatResponse(rsp *http.Response) (*PostWebhooksRevenuecatResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6756,9 +7753,15 @@ func ParsePostWebhooksRevenuecatResponse(rsp *http.Response) (*PostWebhooksReven
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
+	// GetAdminFeeds Every feed with its legal status, for the admin kill switch and legal flip
+	// (GET /admin/feeds)
+	GetAdminFeeds(w http.ResponseWriter, r *http.Request)
 	// PutAdminFeedsFeedIdLegalStatus Kill switch and legal status (audit-logged)
 	// (PUT /admin/feeds/{feed_id}/legal-status)
 	PutAdminFeedsFeedIdLegalStatus(w http.ResponseWriter, r *http.Request, feedId FeedId)
+
+	// (GET /admin/flags)
+	GetAdminFlags(w http.ResponseWriter, r *http.Request)
 
 	// (PUT /admin/flags/{key})
 	PutAdminFlagsKey(w http.ResponseWriter, r *http.Request, key string)
@@ -6852,6 +7855,12 @@ type ServerInterface interface {
 	// PostSessionsListening Report a listening session (idempotent on id)
 	// (POST /sessions/listening)
 	PostSessionsListening(w http.ResponseWriter, r *http.Request)
+	// GetShareClipsSlug Public, privacy-safe view of a shared clip for the web share page (no auth)
+	// (GET /share/clips/{slug})
+	GetShareClipsSlug(w http.ResponseWriter, r *http.Request, slug string)
+	// GetShareEventsEventId Public, privacy-safe view of a published event for the web share page (no auth)
+	// (GET /share/events/{event_id})
+	GetShareEventsEventId(w http.ResponseWriter, r *http.Request, eventId openapi_types.UUID)
 	// PostWebhooksRevenuecat RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
 	// (POST /webhooks/revenuecat)
 	PostWebhooksRevenuecat(w http.ResponseWriter, r *http.Request)
@@ -6860,9 +7869,20 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
 
+// GetAdminFeeds Every feed with its legal status, for the admin kill switch and legal flip
+// (GET /admin/feeds)
+func (_ Unimplemented) GetAdminFeeds(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PutAdminFeedsFeedIdLegalStatus Kill switch and legal status (audit-logged)
 // (PUT /admin/feeds/{feed_id}/legal-status)
 func (_ Unimplemented) PutAdminFeedsFeedIdLegalStatus(w http.ResponseWriter, r *http.Request, feedId FeedId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// (GET /admin/flags)
+func (_ Unimplemented) GetAdminFlags(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7034,6 +8054,18 @@ func (_ Unimplemented) PostSessionsListening(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetShareClipsSlug Public, privacy-safe view of a shared clip for the web share page (no auth)
+// (GET /share/clips/{slug})
+func (_ Unimplemented) GetShareClipsSlug(w http.ResponseWriter, r *http.Request, slug string) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetShareEventsEventId Public, privacy-safe view of a published event for the web share page (no auth)
+// (GET /share/events/{event_id})
+func (_ Unimplemented) GetShareEventsEventId(w http.ResponseWriter, r *http.Request, eventId openapi_types.UUID) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // PostWebhooksRevenuecat RevenueCat webhook. Idempotent on event.id; ordered by event_timestamp_ms.
 // (POST /webhooks/revenuecat)
 func (_ Unimplemented) PostWebhooksRevenuecat(w http.ResponseWriter, r *http.Request) {
@@ -7048,6 +8080,20 @@ type ServerInterfaceWrapper struct {
 }
 
 type MiddlewareFunc func(http.Handler) http.Handler
+
+// GetAdminFeeds operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminFeeds(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminFeeds(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
 
 // PutAdminFeedsFeedIdLegalStatus operation middleware
 func (siw *ServerInterfaceWrapper) PutAdminFeedsFeedIdLegalStatus(w http.ResponseWriter, r *http.Request) {
@@ -7066,6 +8112,20 @@ func (siw *ServerInterfaceWrapper) PutAdminFeedsFeedIdLegalStatus(w http.Respons
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PutAdminFeedsFeedIdLegalStatus(w, r, feedId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetAdminFlags operation middleware
+func (siw *ServerInterfaceWrapper) GetAdminFlags(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetAdminFlags(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -7947,6 +9007,58 @@ func (siw *ServerInterfaceWrapper) PostSessionsListening(w http.ResponseWriter, 
 	handler.ServeHTTP(w, r)
 }
 
+// GetShareClipsSlug operation middleware
+func (siw *ServerInterfaceWrapper) GetShareClipsSlug(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "slug" -------------
+	var slug string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "slug", chi.URLParam(r, "slug"), &slug, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "slug", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetShareClipsSlug(w, r, slug)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetShareEventsEventId operation middleware
+func (siw *ServerInterfaceWrapper) GetShareEventsEventId(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "event_id" -------------
+	var eventId openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "event_id", chi.URLParam(r, "event_id"), &eventId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "event_id", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetShareEventsEventId(w, r, eventId)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PostWebhooksRevenuecat operation middleware
 func (siw *ServerInterfaceWrapper) PostWebhooksRevenuecat(w http.ResponseWriter, r *http.Request) {
 
@@ -8121,6 +9233,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/clips/{slug}", wrapper.GetClipsSlug)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/share/clips/{slug}", wrapper.GetShareClipsSlug)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/share/events/{event_id}", wrapper.GetShareEventsEventId)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/alerts", wrapper.GetAlerts)
 	})
 	r.Group(func(r chi.Router) {
@@ -8169,7 +9287,13 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/admin/review/{event_id}", wrapper.PostAdminReviewEventId)
 	})
 	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/feeds", wrapper.GetAdminFeeds)
+	})
+	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/admin/feeds/{feed_id}/legal-status", wrapper.PutAdminFeedsFeedIdLegalStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/admin/flags", wrapper.GetAdminFlags)
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/admin/flags/{key}", wrapper.PutAdminFlagsKey)
