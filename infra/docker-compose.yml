@@ -175,6 +175,12 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
       REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET:-dev-rc-webhook-secret}
       REVENUECAT_API_KEY: ${REVENUECAT_API_KEY:-}
+      # WP9/WP12: replay, clips, retention, Learn content (rendering runs in clipworker).
+      CLIP_SHARE_BASE_URL: ${CLIP_SHARE_BASE_URL:-http://localhost:3000}
+      CONTENT_DIR: /srv/content
+      TELEPHONY_CSV: /srv/data/telephony.csv
+      RETENTION_ENABLED: ${RETENTION_ENABLED:-true}
+      APP_NAME: ${APP_NAME:-Squelch}
     ports:
       - "8080:8080"
       - "127.0.0.1:9113:9113"
@@ -185,6 +191,34 @@ services:
       minio: { condition: service_healthy }
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9113/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Clip renderer (WP9): ffmpeg audio + captioned video for POST /v1/clips.
+  clipworker:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+      target: clipworker
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      CLIP_WORKER_CONCURRENCY: ${CLIP_WORKER_CONCURRENCY:-2}
+      CLIP_WORKER_METRICS_ADDR: ":9114"
+      APP_NAME: ${APP_NAME:-Squelch}
+    ports:
+      - "127.0.0.1:9114:9114"
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_healthy }
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9114/readyz"]
       interval: 5s
       timeout: 3s
       retries: 12
