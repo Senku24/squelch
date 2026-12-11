@@ -1,0 +1,14 @@
+package com.example.squelch
+
+/**
+ * The working brand name. Its value comes from `squelch.appName` in gradle.properties (the single
+ * place to rename the app, CLAUDE.md non-negotiable); never hard-code the name anywhere else.
+ */
+const val APP_NAME: String = BuildConfig.APP_NAME
+
+/** Attribution required by the adsb.lol ODbL licence: shown in the map corner and on the About screen. */
+const val ADSB_ATTRIBUTION = "Aircraft data © adsb.lol contributors, ODbL"
+const val OSM_ATTRIBUTION = "© OpenStreetMap contributors"
+
+/** RevenueCat entitlement that unlocks every premium capability (docs/BUSINESS_LOGIC.md §5). */
+const val PREMIUM_ENTITLEMENT = "premium"

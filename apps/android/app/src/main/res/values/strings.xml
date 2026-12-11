@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- app_name is generated from gradle.properties (squelch.appName) so the brand lives in one place. -->
+<resources>
+  <string name="widget_pinned_label">Pinned airports</string>
+  <string name="widget_pinned_description">Live status of your pinned airports</string>
+  <string name="widget_follow_label">Followed flight</string>
+  <string name="widget_follow_description">Altitude, controller and last line of the flight you follow</string>
+  <string name="channel_playback">Live audio</string>
+  <string name="channel_alerts">Alerts</string>
+  <string name="channel_follow">Followed flight</string>
+  <string name="channel_reminders">Trial reminders</string>
+</resources>

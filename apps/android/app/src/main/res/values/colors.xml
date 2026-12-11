@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Mirrors design/tokens.json. Compose code uses ui/theme/Tokens.kt; these exist for XML (window, icon, widgets). -->
+<resources>
+  <color name="base">#1C2440</color>
+  <color name="paper">#FBF8F1</color>
+  <color name="ink">#11131B</color>
+  <color name="muted">#5D6475</color>
+  <color name="cyan">#33DCCB</color>
+  <color name="violet">#8E7CFF</color>
+  <color name="red">#FF4A3D</color>
+</resources>
