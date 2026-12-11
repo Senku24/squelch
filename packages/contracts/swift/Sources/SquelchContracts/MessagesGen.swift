@@ -39,13 +39,15 @@ public struct TopicTranscriptPartial: Codable, Sendable, Equatable {
     public var feedId: String
     public var words: [WordTiming]
     public var modelVersion: String
+    public var delayed: Bool?
 
-    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, words: [WordTiming], modelVersion: String) {
+    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, words: [WordTiming], modelVersion: String, delayed: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.transmissionId = transmissionId
         self.feedId = feedId
         self.words = words
         self.modelVersion = modelVersion
+        self.delayed = delayed
     }
 
     enum CodingKeys: String, CodingKey {
@@ -54,6 +56,7 @@ public struct TopicTranscriptPartial: Codable, Sendable, Equatable {
         case feedId = "feed_id"
         case words
         case modelVersion = "model_version"
+        case delayed
     }
 }
 
@@ -91,8 +94,9 @@ public struct TopicTranscript: Codable, Sendable, Equatable {
     public var confidence: Double
     public var modelVersion: String
     public var rank: Int
+    public var delayed: Bool?
 
-    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, text: String, words: [WordTiming], speakerRole: String, speakerLabel: String? = nil, callsigns: [String], confidence: Double, modelVersion: String, rank: Int) {
+    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, text: String, words: [WordTiming], speakerRole: String, speakerLabel: String? = nil, callsigns: [String], confidence: Double, modelVersion: String, rank: Int, delayed: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.transmissionId = transmissionId
         self.feedId = feedId
@@ -104,6 +108,7 @@ public struct TopicTranscript: Codable, Sendable, Equatable {
         self.confidence = confidence
         self.modelVersion = modelVersion
         self.rank = rank
+        self.delayed = delayed
     }
 
     enum CodingKeys: String, CodingKey {
@@ -118,6 +123,7 @@ public struct TopicTranscript: Codable, Sendable, Equatable {
         case confidence
         case modelVersion = "model_version"
         case rank
+        case delayed
     }
 }
 

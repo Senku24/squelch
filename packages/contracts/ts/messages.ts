@@ -21,6 +21,7 @@ export interface TopicTranscriptPartial {
   feed_id: string;
   words: WordTiming[];
   model_version: string;
+  delayed?: boolean;
 }
 
 export interface WordTiming {
@@ -43,6 +44,7 @@ export interface TopicTranscript {
   confidence: number;
   model_version: string;
   rank: number;
+  delayed?: boolean;
 }
 
 /** Payload of topic `attributions`. */

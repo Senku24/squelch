@@ -1,0 +1,14 @@
+id: us-sfo-02-taxi
+edition: US
+track: pushback-to-takeoff
+ordinal: 1
+title: Taxi out at San Francisco
+free: true
+airport: KSFO
+lines:
+  - { speaker: Alaska 331, role: pilot, voice: pilot_us_male_1, text: "San Francisco Ground, Alaska 331, gate 53, ready to taxi with information Kilo." }
+  - { speaker: SFO Ground, role: atc, voice: atc_us_male_1, text: "Alaska 331, San Francisco Ground, runway 1 right, taxi via Alpha, hold short of Bravo." }
+  - quiz: { prompt: "Which part of the clearance must Alaska 331 read back?", choices: ["Runway 1 right via Alpha, hold short Bravo, Alaska 331.", "Ready to taxi, Alaska 331.", "Information Kilo, Alaska 331."], answer_index: 0 }
+  - { speaker: Alaska 331, role: pilot, voice: pilot_us_male_1, text: "Runway 1 right via Alpha, hold short Bravo, Alaska 331." }
+  - { speaker: SFO Ground, role: atc, voice: atc_us_male_1, text: "Alaska 331, cross Bravo, continue to runway 1 right, monitor tower 120.5." }
+  - { speaker: Alaska 331, role: pilot, voice: pilot_us_male_1, text: "Cross Bravo, monitor tower 120.5, Alaska 331." }

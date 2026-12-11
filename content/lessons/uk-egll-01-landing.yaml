@@ -1,0 +1,14 @@
+id: uk-egll-01-landing
+edition: UK
+track: approach-and-landing
+ordinal: 1
+title: Cleared to land at Heathrow
+free: true
+airport: EGLL
+lines:
+  - { speaker: Speedbird 117, role: pilot, voice: pilot_uk_male_1, text: "Heathrow Tower, Speedbird 117, established ILS runway 27 left." }
+  - { speaker: Heathrow Tower, role: atc, voice: atc_uk_female_1, text: "Speedbird 117, Heathrow Tower, runway 27 left, cleared to land, surface wind 250 degrees 10 knots." }
+  - quiz: { prompt: "What must Speedbird 117 read back?", choices: ["Cleared to land runway 27 left, Speedbird 117.", "Surface wind 250 degrees 10 knots, Speedbird 117.", "Roger, Speedbird 117."], answer_index: 0 }
+  - { speaker: Speedbird 117, role: pilot, voice: pilot_uk_male_1, text: "Cleared to land runway 27 left, Speedbird 117." }
+  - { speaker: Heathrow Tower, role: atc, voice: atc_uk_female_1, text: "Speedbird 117, vacate left at Alpha Echo, contact Ground 121.9." }
+  - { speaker: Speedbird 117, role: pilot, voice: pilot_uk_male_1, text: "Vacate left Alpha Echo, Ground 121.9, Speedbird 117." }

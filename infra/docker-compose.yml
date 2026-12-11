@@ -225,6 +225,44 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # ASR + attribution workers (WP8): transmissions.closed -> transcripts.partial / transcripts / attributions.
+  # CPU by default (ASR_DEVICE=cpu, int8). For GPU set ASR_DEVICE=cuda and add a device reservation.
+  # Set ASR_ENGINE=fake to run without downloading Whisper weights.
+  asr:
+    build:
+      context: ..
+      dockerfile: services/asr/Dockerfile
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      ASR_OPS_ADDR: ":9115"
+      ASR_ENGINE: ${ASR_ENGINE:-faster-whisper}
+      ASR_MODEL_STREAMING: ${ASR_MODEL_STREAMING_DEV:-tiny.en}
+      ASR_MODEL_FINAL: ${ASR_MODEL_FINAL_DEV:-small.en}
+      ASR_DEVICE: ${ASR_DEVICE:-cpu}
+      ASR_COMPUTE_TYPE: ${ASR_COMPUTE_TYPE:-int8}
+      ASR_MODEL_DIR: /models
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:9115:9115"
+    volumes:
+      - asrmodels:/models
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9115/readyz',timeout=2).status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 180s
+      retries: 6
+    restart: unless-stopped
+
   simulator:
     build:
       context: ..
@@ -245,6 +283,7 @@ services:
 
 volumes:
   simcache:
+  asrmodels:
   pgdata18:
   redisdata:
   redpandadata26:

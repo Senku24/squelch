@@ -15,3 +15,7 @@
 Do not use LiveATC, Broadcastify, FlightAware, Flightradar24 or ADS-B Exchange community data in production.
 
 Load scripts live in `tools/loaders/` (create them): `nasr_load`, `ourairports_load`, `osm_aeroway_tiles`, `faa_registry_load`, `ladd_load`, `telephony_load`.
+
+## `telephony.csv`
+
+Columns `telephony,icao,iata,country` (IATA may be empty). One row per spoken designator; an airline may have several rows (e.g. Republic: `REPUBLIC` and its radio telephony `BRICKYARD`). The ASR normaliser (`services/asr/squelch_asr/normalize/telephony.py`) matches telephony ignoring spaces, so `SKYWEST`, `Sky West` and `SkyWest` are the same. Covers the simulator scenario airlines (UAL, ASA, SWA, SKW, DAL, AAL) plus major US/Canadian carriers, cargo operators and the international airlines most heard at covered airports.
