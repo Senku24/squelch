@@ -176,6 +176,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/FollowState" }
         "402": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 
   /aircraft/{icao24}/log:
     get:
@@ -194,6 +195,7 @@ paths:
                 properties:
                   transmissions: { type: array, items: { $ref: "#/components/schemas/Transmission" } }
         "402": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
 
   /feed/home:
     get:
@@ -209,6 +211,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/HomeFeed" }
+        "400": { $ref: "#/components/responses/Problem" }
 
   /events/{event_id}:
     get:
@@ -292,6 +295,8 @@ paths:
                 type: object
                 properties:
                   subscriptions: { type: array, items: { $ref: "#/components/schemas/AlertSubscription" } }
+                  daily_cap: { type: integer, minimum: 0, maximum: 20 }
+                  quiet_hours: { $ref: "#/components/schemas/QuietHours" }
     put:
       tags: [me]
       requestBody:
@@ -303,9 +308,10 @@ paths:
               properties:
                 subscriptions: { type: array, items: { $ref: "#/components/schemas/AlertSubscription" } }
                 daily_cap: { type: integer, minimum: 0, maximum: 20 }
-                quiet_hours: { type: object, properties: { start: { type: string, example: "22:00" }, end: { type: string, example: "07:00" }, tz: { type: string } } }
+                quiet_hours: { $ref: "#/components/schemas/QuietHours" }
       responses:
         "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Problem" }
         "402": { $ref: "#/components/responses/Problem" }
 
   /devices/push-token:
@@ -320,9 +326,10 @@ paths:
               required: [token, platform]
               properties:
                 token: { type: string }
-                platform: { type: string, enum: [ios, android] }
+                platform: { type: string, enum: [ios, android], description: "ios = APNs token, android = FCM token" }
       responses:
         "204": { description: Registered }
+        "400": { $ref: "#/components/responses/Problem" }
 
   /me/home-feed:
     put:
@@ -456,17 +463,23 @@ paths:
   /admin/review:
     get:
       tags: [admin]
+      summary: Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
       security: [ { admin_sso: [reviewer] } ]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50, minimum: 1, maximum: 200 } }
       responses:
         "200":
           description: Review queue
           content:
             application/json:
               schema: { type: object, properties: { events: { type: array, items: { $ref: "#/components/schemas/Event" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
 
   /admin/review/{event_id}:
     post:
       tags: [admin]
+      summary: Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
       security: [ { admin_sso: [reviewer] } ]
       parameters: [ { name: event_id, in: path, required: true, schema: { type: string, format: uuid } } ]
       requestBody:
@@ -476,13 +489,36 @@ paths:
             schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [confirm, reject] }, title: { type: string, maxLength: 70 }, note: { type: string } } }
       responses:
         "204": { description: Recorded }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
         "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+
+  /admin/feeds:
+    get:
+      tags: [admin]
+      summary: Every feed whatever its legal status (for the kill switch and legal-status editor)
+      security: [ { admin_sso: [admin] } ]
+      responses:
+        "200":
+          description: Feeds
+          content:
+            application/json:
+              schema: { type: object, properties: { feeds: { type: array, items: { $ref: "#/components/schemas/AdminFeed" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
 
   /admin/feeds/{feed_id}/legal-status:
     put:
       tags: [admin]
       security: [ { admin_sso: [admin] } ]
       summary: Kill switch and legal status (audit-logged)
+      description: |
+        `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+        within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+        feed can never exist or go live (422 market_restricted).
       parameters: [ { $ref: "#/components/parameters/FeedId" } ]
       requestBody:
         required: true
@@ -493,15 +529,63 @@ paths:
               required: [legal_status]
               properties:
                 legal_status: { type: string, enum: [live, pending_legal, disabled] }
-                reason: { type: string }
+                reason: { type: string, description: "Required for disabled (stored as kill_reason)" }
+                legal_signoff_ref: { type: string, description: "Counsel sign-off reference; required to make a Canadian feed live" }
       responses:
         "204": { description: Applied; streams stop within 60 s when disabled }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+        "409": { $ref: "#/components/responses/Problem" }
+        "422": { $ref: "#/components/responses/Problem" }
+
+  /admin/kill-switch:
+    post:
+      tags: [admin]
+      security: [ { admin_sso: [admin] } ]
+      summary: Disable every feed of one feed, facility or market at once (audit-logged)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, target, reason]
+              properties:
+                scope: { type: string, enum: [feed, facility, market] }
+                target: { type: string, description: "Feed id, facility id or ident (e.g. NCT), or market (US, CA)" }
+                reason: { type: string, minLength: 3 }
+      responses:
+        "200":
+          description: Feeds disabled by this call
+          content:
+            application/json:
+              schema: { type: object, properties: { disabled_feed_ids: { type: array, items: { type: string, format: uuid } } } }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
+        "404": { $ref: "#/components/responses/Problem" }
+
+  /admin/flags:
+    get:
+      tags: [admin]
+      security: [ { admin_sso: [admin] } ]
+      summary: Every feature flag with who changed it last (flag editor)
+      responses:
+        "200":
+          description: Flags
+          content:
+            application/json:
+              schema: { type: object, properties: { flags: { type: array, items: { $ref: "#/components/schemas/AdminFlag" } } } }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
 
   /admin/flags/{key}:
     put:
       tags: [admin]
       security: [ { admin_sso: [admin] } ]
-      parameters: [ { name: key, in: path, required: true, schema: { type: string } } ]
+      parameters: [ { name: key, in: path, required: true, schema: { type: string, pattern: "^[a-z][a-z0-9_.]{0,63}$" } } ]
       requestBody:
         required: true
         content:
@@ -509,6 +593,9 @@ paths:
             schema: { type: object, required: [value], properties: { value: {} } }
       responses:
         "204": { description: Saved }
+        "400": { $ref: "#/components/responses/Problem" }
+        "401": { $ref: "#/components/responses/Problem" }
+        "403": { $ref: "#/components/responses/Problem" }
 
 components:
   securitySchemes:
@@ -537,7 +624,7 @@ components:
         status: { type: integer }
         code:
           type: string
-          enum: [invalid_request, unauthorized, upgrade_required, tier_window, replay_quota, market_restricted, feed_disabled, feed_offline, not_found, conflict, home_feed_locked, rate_limited, unavailable]
+          enum: [invalid_request, unauthorized, forbidden, upgrade_required, tier_window, replay_quota, market_restricted, feed_disabled, feed_offline, not_found, conflict, home_feed_locked, rate_limited, unavailable]
         detail: { type: string }
         upgrade_context: { type: string, description: "Paywall context line when code is upgrade_required, tier_window or replay_quota" }
 
@@ -730,6 +817,7 @@ components:
               id: { type: string, enum: [happening_now, busy_now, banter, top_replays, live_traffic, learn] }
               title: { type: string }
               cards: { type: array, items: { $ref: "#/components/schemas/Event" } }
+              airports: { type: array, items: { $ref: "#/components/schemas/Airport" }, description: "busy_now and live_traffic sections" }
         next_cursor: { type: string, nullable: true }
 
     Clip:
@@ -750,6 +838,38 @@ components:
         scope_value: { type: string }
         min_severity: { type: string, enum: [low, medium, high] }
         include_banter: { type: boolean }
+
+    QuietHours:
+      type: object
+      nullable: true
+      properties:
+        start: { type: string, example: "22:00" }
+        end: { type: string, example: "07:00" }
+        tz: { type: string, example: "America/Los_Angeles" }
+
+    AdminFeed:
+      type: object
+      required: [id, label, kind, frequency_mhz, market, legal_status]
+      properties:
+        id: { type: string, format: uuid }
+        label: { type: string }
+        kind: { type: string, enum: [clearance, ground, tower, approach, departure, atis, center, ramp, other] }
+        frequency_mhz: { type: string }
+        market: { $ref: "#/components/schemas/Market" }
+        legal_status: { type: string, enum: [live, pending_legal, disabled] }
+        kill_reason: { type: string, nullable: true }
+        airport_icao: { type: string, nullable: true }
+        facility: { $ref: "#/components/schemas/Facility" }
+        status: { type: string, enum: [live, degraded, offline] }
+
+    AdminFlag:
+      type: object
+      required: [key, value]
+      properties:
+        key: { type: string }
+        value: {}
+        updated_by: { type: string, format: uuid, nullable: true }
+        updated_at: { type: string, format: date-time }
 
     Stamp:
       type: object

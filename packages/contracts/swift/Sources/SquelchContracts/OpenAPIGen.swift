@@ -568,17 +568,20 @@ public struct HomeFeedSection: Codable, Sendable, Equatable {
     public var id: String?
     public var title: String?
     public var cards: [Event]?
+    public var airports: [Airport]?
 
-    public init(id: String? = nil, title: String? = nil, cards: [Event]? = nil) {
+    public init(id: String? = nil, title: String? = nil, cards: [Event]? = nil, airports: [Airport]? = nil) {
         self.id = id
         self.title = title
         self.cards = cards
+        self.airports = airports
     }
 
     enum CodingKeys: String, CodingKey {
         case id
         case title
         case cards
+        case airports
     }
 }
 
@@ -627,6 +630,84 @@ public struct AlertSubscription: Codable, Sendable, Equatable {
         case scopeValue = "scope_value"
         case minSeverity = "min_severity"
         case includeBanter = "include_banter"
+    }
+}
+
+public struct QuietHours: Codable, Sendable, Equatable {
+    public var start: String?
+    public var end: String?
+    public var tz: String?
+
+    public init(start: String? = nil, end: String? = nil, tz: String? = nil) {
+        self.start = start
+        self.end = end
+        self.tz = tz
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case start
+        case end
+        case tz
+    }
+}
+
+public struct AdminFeed: Codable, Sendable, Equatable {
+    public var id: String
+    public var label: String
+    public var kind: String
+    public var frequencyMhz: String
+    public var market: Market
+    public var legalStatus: String
+    public var killReason: String?
+    public var airportIcao: String?
+    public var facility: Facility?
+    public var status: String?
+
+    public init(id: String, label: String, kind: String, frequencyMhz: String, market: Market, legalStatus: String, killReason: String? = nil, airportIcao: String? = nil, facility: Facility? = nil, status: String? = nil) {
+        self.id = id
+        self.label = label
+        self.kind = kind
+        self.frequencyMhz = frequencyMhz
+        self.market = market
+        self.legalStatus = legalStatus
+        self.killReason = killReason
+        self.airportIcao = airportIcao
+        self.facility = facility
+        self.status = status
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case label
+        case kind
+        case frequencyMhz = "frequency_mhz"
+        case market
+        case legalStatus = "legal_status"
+        case killReason = "kill_reason"
+        case airportIcao = "airport_icao"
+        case facility
+        case status
+    }
+}
+
+public struct AdminFlag: Codable, Sendable, Equatable {
+    public var key: String
+    public var value: [String: AnyCodableValue]
+    public var updatedBy: String?
+    public var updatedAt: String?
+
+    public init(key: String, value: [String: AnyCodableValue], updatedBy: String? = nil, updatedAt: String? = nil) {
+        self.key = key
+        self.value = value
+        self.updatedBy = updatedBy
+        self.updatedAt = updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case key
+        case value
+        case updatedBy = "updated_by"
+        case updatedAt = "updated_at"
     }
 }
 

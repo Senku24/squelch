@@ -49,6 +49,9 @@ type Config struct {
 	WSFreeDelay    time.Duration // WS_FREE_DELAY, default 60s: free positions delay (whole seconds; match the d60 rendition)
 	WSHomeRadiusNM float64       // WS_HOME_RADIUS_NM, default 30: free real-time radius around the home airport
 	BlocklistEvery time.Duration // BLOCKLIST_REFRESH_EVERY, default 60s
+
+	// Events, follow, admin (WP10/WP11): see extra.go
+	Extra
 }
 
 // FromEnv reads and validates the configuration.
@@ -127,7 +130,13 @@ func Load(getenv func(string) string) (*Config, error) {
 		BlocklistEvery:          dur("BLOCKLIST_REFRESH_EVERY", "60s"),
 	}
 	c.S3PublicEndpoint = get("S3_PUBLIC_ENDPOINT", c.S3Endpoint)
+	var extraErrs []error
+	c.Extra, extraErrs = loadExtra(get, list, dur)
+	errs = append(errs, extraErrs...)
 	if err := c.validate(); err != nil {
+		errs = append(errs, err)
+	}
+	if err := c.Extra.validate(); err != nil {
 		errs = append(errs, err)
 	}
 	if err := errors.Join(errs...); err != nil {

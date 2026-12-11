@@ -220,6 +220,7 @@ data class HomeFeedSection(
     @SerialName("id") val id: String? = null,
     @SerialName("title") val title: String? = null,
     @SerialName("cards") val cards: List<Event>? = null,
+    @SerialName("airports") val airports: List<Airport>? = null,
 )
 
 @Serializable
@@ -238,6 +239,35 @@ data class AlertSubscription(
     @SerialName("scope_value") val scopeValue: String,
     @SerialName("min_severity") val minSeverity: String? = null,
     @SerialName("include_banter") val includeBanter: Boolean? = null,
+)
+
+@Serializable
+data class QuietHours(
+    @SerialName("start") val start: String? = null,
+    @SerialName("end") val end: String? = null,
+    @SerialName("tz") val tz: String? = null,
+)
+
+@Serializable
+data class AdminFeed(
+    @SerialName("id") val id: String,
+    @SerialName("label") val label: String,
+    @SerialName("kind") val kind: String,
+    @SerialName("frequency_mhz") val frequencyMhz: String,
+    @SerialName("market") val market: Market,
+    @SerialName("legal_status") val legalStatus: String,
+    @SerialName("kill_reason") val killReason: String? = null,
+    @SerialName("airport_icao") val airportIcao: String? = null,
+    @SerialName("facility") val facility: Facility? = null,
+    @SerialName("status") val status: String? = null,
+)
+
+@Serializable
+data class AdminFlag(
+    @SerialName("key") val key: String,
+    @SerialName("value") val value: JsonObject,
+    @SerialName("updated_by") val updatedBy: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
 )
 
 @Serializable
