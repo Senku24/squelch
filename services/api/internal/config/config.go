@@ -49,13 +49,44 @@ type Config struct {
 	WSFreeDelay    time.Duration // WS_FREE_DELAY, default 60s: free positions delay (whole seconds; match the d60 rendition)
 	WSHomeRadiusNM float64       // WS_HOME_RADIUS_NM, default 30: free real-time radius around the home airport
 	BlocklistEvery time.Duration // BLOCKLIST_REFRESH_EVERY, default 60s
+
+	Replay ReplayConfig // WP9/WP12: clips, clip worker, retention, Learn ATC content
+}
+
+// ReplayConfig is WP9 (replay, clips, retention) and WP12 (Learn ATC content) configuration.
+type ReplayConfig struct {
+	ClipShareBaseURL  string        // CLIP_SHARE_BASE_URL: apps/web-share origin (share_url = base + /c/{slug})
+	ClipURLTTL        time.Duration // CLIP_URL_TTL, default 1h
+	ClipTTLFree       time.Duration // CLIP_TTL_FREE, default 720h (30 days)
+	ClipTTLPremium    time.Duration // CLIP_TTL_PREMIUM, default 2160h (90 days)
+	ClipDailyFree     int           // CLIP_DAILY_LIMIT_FREE, default 5
+	ClipDailyPremium  int           // CLIP_DAILY_LIMIT_PREMIUM, default 50
+	ClipWorker        bool          // CLIP_WORKER_ENABLED: render clips in this process (needs ffmpeg), default false
+	ClipConcurrency   int           // CLIP_WORKER_CONCURRENCY, default 1
+	FFmpeg            string        // FFMPEG_PATH, default ffmpeg
+	FontsDir          string        // CLIP_FONTS_DIR: Bangers/Inter for captioned video
+	AppName           string        // APP_NAME: wordmark on clip videos (rename-safe), default Squelch
+	Retention         bool          // RETENTION_ENABLED: run the daily retention cron here, default true
+	RetentionEvery    time.Duration // RETENTION_EVERY, default 24h
+	AudioRetention    time.Duration // AUDIO_RETENTION, default 720h (30 days)
+	OrphanMinAge      time.Duration // ORPHAN_MIN_AGE, default 24h
+	LessonAudioPrefix string        // LESSON_AUDIO_PREFIX, default lessons/
+	LessonURLTTL      time.Duration // LESSON_URL_TTL, default 1h
+	ContentDir        string        // CONTENT_DIR: load content/ (lessons, stamps) at startup when set
+	TelephonyCSV      string        // TELEPHONY_CSV: data/telephony.csv loaded with the content
 }
 
 // FromEnv reads and validates the configuration.
 func FromEnv() (*Config, error) { return Load(os.Getenv) }
 
 // Load reads the configuration through getenv.
-func Load(getenv func(string) string) (*Config, error) {
+func Load(getenv func(string) string) (*Config, error) { return load(getenv, true) }
+
+// LoadJob reads the configuration for the background jobs (cmd/clipworker, cmd/retention,
+// cmd/contentload, cmd/blockaudit): only DATABASE_URL is required; S3 when the job uses it.
+func LoadJob(getenv func(string) string) (*Config, error) { return load(getenv, false) }
+
+func load(getenv func(string) string, api bool) (*Config, error) {
 	get := func(k, def string) string {
 		if v := strings.TrimSpace(getenv(k)); v != "" {
 			return v
@@ -127,8 +158,49 @@ func Load(getenv func(string) string) (*Config, error) {
 		BlocklistEvery:          dur("BLOCKLIST_REFRESH_EVERY", "60s"),
 	}
 	c.S3PublicEndpoint = get("S3_PUBLIC_ENDPOINT", c.S3Endpoint)
-	if err := c.validate(); err != nil {
-		errs = append(errs, err)
+	boolean := func(k string, def bool) bool {
+		v, err := strconv.ParseBool(get(k, strconv.FormatBool(def)))
+		if err != nil {
+			errs = append(errs, fmt.Errorf("%s: invalid boolean", k))
+		}
+		return v
+	}
+	c.Replay = ReplayConfig{
+		ClipShareBaseURL:  strings.TrimRight(get("CLIP_SHARE_BASE_URL", "http://localhost:3000"), "/"),
+		ClipURLTTL:        dur("CLIP_URL_TTL", "1h"),
+		ClipTTLFree:       dur("CLIP_TTL_FREE", "720h"),
+		ClipTTLPremium:    dur("CLIP_TTL_PREMIUM", "2160h"),
+		ClipDailyFree:     num("CLIP_DAILY_LIMIT_FREE", 5),
+		ClipDailyPremium:  num("CLIP_DAILY_LIMIT_PREMIUM", 50),
+		ClipWorker:        boolean("CLIP_WORKER_ENABLED", false),
+		ClipConcurrency:   num("CLIP_WORKER_CONCURRENCY", 1),
+		FFmpeg:            get("FFMPEG_PATH", "ffmpeg"),
+		FontsDir:          get("CLIP_FONTS_DIR", ""),
+		AppName:           get("APP_NAME", "Squelch"),
+		Retention:         boolean("RETENTION_ENABLED", true),
+		RetentionEvery:    dur("RETENTION_EVERY", "24h"),
+		AudioRetention:    dur("AUDIO_RETENTION", "720h"),
+		OrphanMinAge:      dur("ORPHAN_MIN_AGE", "24h"),
+		LessonAudioPrefix: get("LESSON_AUDIO_PREFIX", "lessons/"),
+		LessonURLTTL:      dur("LESSON_URL_TTL", "1h"),
+		ContentDir:        get("CONTENT_DIR", ""),
+		TelephonyCSV:      get("TELEPHONY_CSV", ""),
+	}
+	if !strings.HasSuffix(c.Replay.LessonAudioPrefix, "/") {
+		c.Replay.LessonAudioPrefix += "/"
+	}
+	if c.Replay.AudioRetention > 0 && c.Replay.AudioRetention < 24*time.Hour {
+		errs = append(errs, errors.New("AUDIO_RETENTION must be at least 24h"))
+	}
+	if u, err := url.Parse(c.Replay.ClipShareBaseURL); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		errs = append(errs, errors.New("CLIP_SHARE_BASE_URL must be an http(s) URL"))
+	}
+	if api {
+		if err := c.validate(); err != nil {
+			errs = append(errs, err)
+		}
+	} else if c.DatabaseURL == "" {
+		errs = append(errs, errors.New("DATABASE_URL is required"))
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err

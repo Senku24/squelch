@@ -20,11 +20,15 @@ import (
 	contracts "github.com/squelch/squelch/packages/contracts/go"
 	"github.com/squelch/squelch/packages/edgekit/urlsign"
 	"github.com/squelch/squelch/services/api/internal/auth"
+	"github.com/squelch/squelch/services/api/internal/clipworker"
 	"github.com/squelch/squelch/services/api/internal/config"
+	"github.com/squelch/squelch/services/api/internal/content"
 	"github.com/squelch/squelch/services/api/internal/entitlements"
 	"github.com/squelch/squelch/services/api/internal/httpapi"
+	"github.com/squelch/squelch/services/api/internal/objstore"
 	"github.com/squelch/squelch/services/api/internal/positions"
 	"github.com/squelch/squelch/services/api/internal/ratelimit"
+	"github.com/squelch/squelch/services/api/internal/retention"
 	"github.com/squelch/squelch/services/api/internal/store"
 	"github.com/squelch/squelch/services/api/internal/telemetry"
 	"github.com/squelch/squelch/services/api/internal/ws"
@@ -107,6 +111,25 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 		log.Warn("KAFKA_BROKERS not set: WebSocket positions stay empty")
 	}
 
+	// WP9/WP12: internal object store (clips, retention, lesson manifests) and repo content.
+	objects, err := objstore.New(cfg.S3Endpoint, cfg.S3AccessKey, cfg.S3SecretKey, cfg.S3Bucket, cfg.S3Region)
+	if err != nil {
+		return fmt.Errorf("s3: %w", err)
+	}
+	telemetry.Registry.MustRegister(clipworker.Metrics()...)
+	telemetry.Registry.MustRegister(retention.Metrics()...)
+	if rc := cfg.Replay; rc.ContentDir != "" {
+		set, err := content.Read(rc.ContentDir, rc.TelephonyCSV)
+		if err != nil {
+			return fmt.Errorf("content: %w", err)
+		}
+		res, err := content.Apply(startCtx, pg.Pool, set)
+		if err != nil {
+			return fmt.Errorf("content: %w", err)
+		}
+		log.Info("content loaded", "component", "content", "lessons", res.Lessons, "stamps", res.Stamps, "airlines", res.Airlines)
+	}
+
 	reconcile := ent.ReconcileUser
 	if cfg.RevenueCatAPIKey == "" {
 		reconcile = nil
@@ -119,6 +142,11 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 		Webhook: ent.WebhookHandler(), Reconcile: reconcile, RefreshTTL: cfg.RefreshTTL,
 		CountryHeader: cfg.CountryHeader, ClientIPHeader: cfg.ClientIPHeader,
 		RateLimit: cfg.RateLimit, SessionLimit: cfg.SessionLimit, Log: log,
+		Redis: rdb, Objects: objects,
+		Clips: httpapi.ClipConfig{ShareBaseURL: cfg.Replay.ClipShareBaseURL, URLTTL: cfg.Replay.ClipURLTTL,
+			TTLFree: cfg.Replay.ClipTTLFree, TTLPremium: cfg.Replay.ClipTTLPremium,
+			DailyLimitFree: cfg.Replay.ClipDailyFree, DailyLimitPremium: cfg.Replay.ClipDailyPremium},
+		Lessons: httpapi.LessonConfig{AudioPrefix: cfg.Replay.LessonAudioPrefix, URLTTL: cfg.Replay.LessonURLTTL},
 	})
 
 	ops := http.NewServeMux()
@@ -163,6 +191,14 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 	}
 	bg.Go(func() { ent.RunReconcile(runCtx) })
 	bg.Go(func() { hub.Run(runCtx) })
+	if cfg.Replay.ClipWorker {
+		w := clipworker.New(pg, objects, ClipWorkerConfig(cfg), log)
+		bg.Go(func() { w.Run(runCtx) })
+	}
+	if cfg.Replay.Retention {
+		r := retention.New(pg.Pool, objects, RetentionConfig(cfg), log)
+		bg.Go(func() { r.Run(runCtx) })
+	}
 	bg.Go(func() { positions.RunPruner(runCtx, buf) })
 	bg.Go(func() {
 		positions.RunBlocklist(runCtx, buf, pg.BlockedICAO, cfg.BlocklistEvery, log.With("component", "positions"))
@@ -214,4 +250,15 @@ func cutScheme(s, p string) (string, bool) {
 		return s[len(p):], true
 	}
 	return s, false
+}
+
+// ClipWorkerConfig maps the environment to the clip worker (shared with cmd/clipworker).
+func ClipWorkerConfig(cfg *config.Config) clipworker.Config {
+	return clipworker.Config{FFmpeg: cfg.Replay.FFmpeg, FontsDir: cfg.Replay.FontsDir, AppName: cfg.Replay.AppName,
+		Concurrency: cfg.Replay.ClipConcurrency, AudioRetention: cfg.Replay.AudioRetention}
+}
+
+// RetentionConfig maps the environment to the retention cron (shared with cmd/retention).
+func RetentionConfig(cfg *config.Config) retention.Config {
+	return retention.Config{Every: cfg.Replay.RetentionEvery, AudioRetention: cfg.Replay.AudioRetention, OrphanMinAge: cfg.Replay.OrphanMinAge}
 }

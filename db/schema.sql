@@ -33,6 +33,7 @@ CREATE TABLE airport (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX airport_name_trgm ON airport USING gin ((name || ' ' || city || ' ' || coalesce(iata, '') || ' ' || icao) gin_trgm_ops);
+CREATE INDEX airport_iata ON airport (iata) WHERE iata IS NOT NULL; -- (0005)
 
 CREATE TABLE facility (
   id            uuid PRIMARY KEY,
@@ -44,6 +45,7 @@ CREATE TABLE facility (
   geometry_geojson jsonb,                   -- polygons with altitude bands for AutoSwitch
   UNIQUE (kind, ident)
 );
+CREATE INDEX facility_name_trgm ON facility USING gin ((ident || ' ' || name) gin_trgm_ops); -- (0005)
 
 CREATE TABLE receiver (
   id               uuid PRIMARY KEY,
@@ -99,6 +101,7 @@ CREATE TABLE transmission (
   CHECK (end_ts IS NULL OR end_ts - start_ts <= interval '120 seconds')
 );
 CREATE INDEX transmission_feed_time ON transmission (feed_id, start_ts DESC);
+CREATE INDEX transmission_start_id ON transmission (start_ts, id); -- (0005) audio retention walk
 
 CREATE FUNCTION transmission_immutable() RETURNS trigger AS $$
 BEGIN
@@ -152,6 +155,7 @@ CREATE TABLE aircraft (
   operator_icao text,
   category      text           -- light, narrowbody, widebody, heavy, helicopter
 );
+CREATE INDEX aircraft_registration_upper ON aircraft (upper(registration)) WHERE registration IS NOT NULL; -- (0005)
 
 CREATE TABLE blocked_aircraft (
   id         uuid PRIMARY KEY,
@@ -331,9 +335,20 @@ CREATE TABLE clip (
   idempotency_key  text,
   expires_at       timestamptz NOT NULL,
   created_at       timestamptz NOT NULL DEFAULT now(),
+  status           text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'rendering', 'ready', 'failed')), -- (0005)
+  with_video       boolean NOT NULL DEFAULT false,      -- (0005)
+  request_hash     text,                                -- (0005) Idempotency-Key body hash
+  attempts         integer NOT NULL DEFAULT 0 CHECK (attempts >= 0), -- (0005)
+  locked_until     timestamptz,                         -- (0005) worker lease while rendering
+  error            text,                                -- (0005)
+  rendered_at      timestamptz,                         -- (0005)
   CHECK (to_ts > from_ts AND to_ts - from_ts <= interval '5 minutes'),
+  CONSTRAINT clip_ready_has_audio CHECK (status <> 'ready' OR audio_uri IS NOT NULL), -- (0005)
   UNIQUE (user_id, idempotency_key)
 );
+CREATE INDEX clip_queue ON clip (created_at) WHERE status IN ('pending', 'rendering'); -- (0005)
+CREATE INDEX clip_expires ON clip (expires_at);                                        -- (0005)
+CREATE INDEX clip_user ON clip (user_id, created_at DESC);                             -- (0005)
 
 CREATE TABLE alert_subscription (
   id           uuid PRIMARY KEY,
@@ -359,6 +374,7 @@ CREATE TABLE push_ledger (
   sent_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (event_id, user_id)
 );
+CREATE INDEX push_ledger_user ON push_ledger (user_id); -- (0005)
 
 -- (0007) notifier: push settings from PUT /v1/alerts; falls back to flag daily_push_cap and push_token quiet hours.
 CREATE TABLE notification_pref (
@@ -420,6 +436,17 @@ CREATE TABLE airport_request (
   created_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, airport_icao)
 );
+CREATE INDEX airport_request_airport ON airport_request (airport_icao); -- (0005)
+
+-- (0005) Airline telephony (data/telephony.csv): flight numbers map to callsigns (UA 574 -> UAL574).
+CREATE TABLE airline (
+  icao      text PRIMARY KEY CHECK (icao ~ '^[A-Z]{3}$'),
+  iata      text CHECK (iata IS NULL OR iata ~ '^[A-Z0-9]{2}$'),
+  telephony text NOT NULL CHECK (telephony <> ''),
+  country   text NOT NULL
+);
+CREATE INDEX airline_iata ON airline (iata) WHERE iata IS NOT NULL;
+CREATE INDEX airline_telephony ON airline (telephony);
 
 -- ---------- learn ATC and logbook ----------
 CREATE TABLE lesson (
@@ -431,6 +458,7 @@ CREATE TABLE lesson (
   free      boolean NOT NULL DEFAULT false,
   content   jsonb NOT NULL
 );
+CREATE INDEX lesson_edition_track ON lesson (edition, track, ordinal); -- (0005)
 
 CREATE TABLE lesson_progress (
   user_id    uuid NOT NULL REFERENCES app_user(id),
@@ -446,8 +474,11 @@ CREATE TABLE listening_session (
   feed_id     uuid REFERENCES feed(id),
   started_at  timestamptz NOT NULL,
   ended_at    timestamptz NOT NULL,
+  tz          text CHECK (tz IS NULL OR char_length(tz) <= 64), -- (0005) IANA zone reported by the app
   CHECK (ended_at > started_at)
 );
+CREATE INDEX listening_session_user ON listening_session (user_id, started_at DESC); -- (0005)
+CREATE INDEX listening_session_feed ON listening_session (feed_id, started_at);      -- (0005)
 
 CREATE TABLE stamp_award (
   user_id    uuid NOT NULL REFERENCES app_user(id),
@@ -455,6 +486,15 @@ CREATE TABLE stamp_award (
   awarded_at timestamptz NOT NULL DEFAULT now(),
   context    jsonb,
   PRIMARY KEY (user_id, stamp_id)
+);
+CREATE INDEX stamp_award_user ON stamp_award (user_id); -- (0005)
+
+-- (0005) Stamp definitions loaded from content/stamps.yaml.
+CREATE TABLE stamp_def (
+  id          text PRIMARY KEY CHECK (id ~ '^[a-z0-9_]+$'),
+  title       text NOT NULL,
+  description text NOT NULL,
+  ordinal     integer NOT NULL
 );
 
 -- ---------- platform ----------
@@ -512,6 +552,14 @@ CREATE OR REPLACE FUNCTION event_payload(e_id uuid) RETURNS jsonb LANGUAGE sql S
   FROM event e WHERE e.id = e_id
 $$;
 
+-- (0005) Keyset watermark per retention job (closed transmissions are immutable, so audio
+-- retention records its progress here instead of updating rows).
+CREATE TABLE retention_state (
+  kind         text PRIMARY KEY,
+  watermark_ts timestamptz NOT NULL,
+  watermark_id text NOT NULL DEFAULT '',
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
 
 -- Row-level security for user-owned tables (app sets app.user_id per request).
 ALTER TABLE clip ENABLE ROW LEVEL SECURITY;
@@ -521,5 +569,25 @@ CREATE POLICY alert_owner ON alert_subscription USING (user_id = current_setting
 ALTER TABLE lesson_progress ENABLE ROW LEVEL SECURITY;
 CREATE POLICY lesson_owner ON lesson_progress USING (user_id = current_setting('app.user_id', true)::uuid);
 
--- Retention (TimescaleDB): raw positions 30 days; add continuous aggregate for 1-minute downsample in a later migration.
+-- Retention (TimescaleDB): raw positions 30 days, then the 1-minute downsample below (0005).
 SELECT add_retention_policy('aircraft_position', interval '30 days');
+
+CREATE MATERIALIZED VIEW aircraft_position_1m
+WITH (timescaledb.continuous, timescaledb.materialized_only = true) AS
+SELECT icao24,
+       time_bucket(interval '1 minute', ts) AS bucket,
+       last(lat, ts)       AS lat,
+       last(lon, ts)       AS lon,
+       last(alt_ft, ts)    AS alt_ft,
+       avg(gs_kt)          AS gs_kt,
+       last(track_deg, ts) AS track_deg,
+       last(on_ground, ts) AS on_ground,
+       last(callsign, ts)  AS callsign,
+       last(phase, ts)     AS phase,
+       count(*)            AS samples
+FROM aircraft_position
+GROUP BY icao24, bucket
+WITH NO DATA;
+SELECT add_continuous_aggregate_policy('aircraft_position_1m',
+  start_offset => interval '3 days', end_offset => interval '2 minutes', schedule_interval => interval '15 minutes');
+SELECT add_retention_policy('aircraft_position_1m', interval '400 days');

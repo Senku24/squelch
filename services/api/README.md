@@ -48,3 +48,18 @@ API_TEST_KAFKA_BROKERS=localhost:19092 go test -race ./internal/positions   # + 
 ## Metrics
 
 `http_requests_total{route,method,code}`, `http_request_duration_seconds`, `api_stream_grants_total{rendition}`, `api_replays_total{result}`, `api_rate_limited_total{class}`, `api_sessions_total{kind}`, `revenuecat_webhooks_total{type,result}`, `entitlement_mismatch_total`, `outbox_sent_total{topic}`, `outbox_publish_errors_total`, `ws_connections`, `ws_subscriptions{channel}`, `ws_messages_sent_total{type}`, `ws_messages_dropped_total{type}`, `ws_slow_client_closes_total`, `air_to_ear_seconds`, `positions_buffer_aircraft`, `positions_ingested_total{result}`, `positions_blocklist_last_refresh_timestamp_seconds`, `consumer_lag_messages{group="api-ws",topic="positions.fused"}`. Logs carry `component` (`ws`, `positions`) and `user_hash` (SHA-256 prefix, never the raw id). Traces via OTLP when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+
+## Replay, clips, Learn, privacy (WP9, WP12, WP15)
+
+Endpoints: `GET /v1/positions`, `POST /v1/clips` (Idempotency-Key), `GET /v1/clips/{slug}`, `GET /v1/search` (flights, airports, centers, `best`), `GET|POST /v1/airport-requests`, `GET /v1/lessons`, `GET /v1/lessons/{id}`, `PUT /v1/lessons/{id}/progress`, `POST /v1/sessions/listening`, `GET /v1/me/logbook`, `GET|POST /v1/me/export`, `DELETE /v1/me`.
+
+| Command | What it does |
+| --- | --- |
+| `go run ./cmd/clipworker` | Renders pending clips with ffmpeg (audio m4a; captioned 1080×1080 mp4 for premium). Image target `clipworker`; `/metrics` on `:9114` |
+| `go run ./cmd/retention [-force] [-full]` | One retention run: audio past `AUDIO_RETENTION`, expired clips, position policy check, orphaned objects. The API also runs it daily (`RETENTION_ENABLED`) |
+| `go run ./cmd/contentload [-check]` | Validates and upserts `content/lessons`, `content/stamps.yaml` and `data/telephony.csv`. The API loads them at startup when `CONTENT_DIR` is set |
+| `go run ./cmd/blockaudit [-api URL -token T] [-fix]` | Fails (exit 1) if any blocked aircraft is in positions, the 1-minute downsample, attributions, events, search, Redis or a running API |
+
+Lesson audio: `s3://$S3_BUCKET/lessons/{lesson_id}/manifest.json` = `{"lesson_id": "...", "lines": [{"index": 0, "key": "lessons/{id}/000.m4a"}]}`.
+
+Metrics: `api_clips_requested_total{result}`, `api_clip_urls_issued_total{kind}`, `api_replay_positions_total{result}`, `api_search_total{first}`, `api_stamps_awarded_total{stamp}`, `api_privacy_requests_total{kind,result}`, `clips_rendered_total{result}`, `clip_render_seconds{output}`, `clip_bytes_uploaded_total`, `retention_deleted_total{kind}`, `retention_run_seconds`, `retention_errors_total{kind}`, `retention_last_success_timestamp_seconds{kind}`, `retention_position_policies`.

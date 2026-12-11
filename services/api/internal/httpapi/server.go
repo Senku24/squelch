@@ -15,10 +15,12 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/minio/minio-go/v7"
+	"github.com/redis/go-redis/v9"
 
 	contracts "github.com/squelch/squelch/packages/contracts/go"
 	"github.com/squelch/squelch/packages/edgekit/urlsign"
 	"github.com/squelch/squelch/services/api/internal/auth"
+	"github.com/squelch/squelch/services/api/internal/objstore"
 	"github.com/squelch/squelch/services/api/internal/problem"
 	"github.com/squelch/squelch/services/api/internal/ratelimit"
 	"github.com/squelch/squelch/services/api/internal/store"
@@ -47,12 +49,19 @@ type Deps struct {
 	SessionLimit   int
 	Log            *slog.Logger
 	Now            func() time.Time
+
+	// WP9/WP12/WP15: replay positions, clips, search, Learn ATC, logbook, privacy.
+	Redis   redis.UniversalClient // Idempotency-Key store (24 h); nil: the database alone keeps clips idempotent
+	Objects *objstore.Store       // internal S3: lesson manifests, clip object deletion; nil: skipped
+	Clips   ClipConfig
+	Lessons LessonConfig
 }
 
 // Server implements contracts.ServerInterface.
 type Server struct {
 	contracts.Unimplemented
 	d Deps
+	x *extras // caches for WP9/WP12 handlers
 }
 
 // New returns the server.
@@ -63,7 +72,8 @@ func New(d Deps) *Server {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	return &Server{d: d}
+	x := newExtras(&d) // fills WP9/WP12 config defaults first
+	return &Server{d: d, x: x}
 }
 
 // Handler returns the API: /v1/... routes with metrics, tracing, auth and rate limiting.
