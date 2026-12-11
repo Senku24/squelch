@@ -263,6 +263,32 @@ services:
       retries: 6
     restart: unless-stopped
 
+  # Event worker (WP10): rules -> candidates -> LLM classifier -> review / auto-publish via outbox.
+  # Shares the ASR image (services/asr/Dockerfile). Without LLM_API_KEY it classifies rules-only.
+  events:
+    build:
+      context: ..
+      dockerfile: services/asr/Dockerfile
+    command: ["python", "-m", "squelch_asr.events"]
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      EVENTS_METRICS_ADDR: ":9116"
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      EVENTS_LLM_MODEL: ${EVENTS_LLM_MODEL:-claude-haiku-5-5}
+    ports:
+      - "127.0.0.1:9116:9116"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9116/readyz', timeout=2).status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   simulator:
     build:
       context: ..
