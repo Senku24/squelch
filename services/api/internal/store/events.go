@@ -137,11 +137,43 @@ func (p *PG) IncrementEventViews(ctx context.Context, id string) (int64, error) 
 // classifier titled (status candidate with a title), plus any confirmed high event not yet
 // published. (High severity cannot be confirmed without reviewed_by; see db/schema.sql.)
 func (p *PG) ReviewQueue(ctx context.Context, limit int) ([]contracts.Event, error) {
+	caps, err := reviewCaps(ctx, p.Pool)
+	if err != nil {
+		return nil, err
+	}
+	if caps.requestedAt {
+		// Migration 0008 (event worker): high-severity events wait at candidate with
+		// review_requested_at set; medium events held by events_autopublish_max_severity wait
+		// at confirmed, unpublished.
+		return collectEvents(p.Pool.Query(ctx, eventSelect+`
+			WHERE (e.status = 'candidate' AND e.review_requested_at IS NOT NULL)
+			   OR (e.status = 'confirmed' AND e.published_at IS NULL)
+			ORDER BY coalesce(e.review_requested_at, e.detected_at)
+			LIMIT $1`, limit))
+	}
+	// Before 0008: a titled high-severity candidate is the worker's review request.
 	return collectEvents(p.Pool.Query(ctx, eventSelect+`
-		WHERE e.severity = 'high'
-		  AND ((e.status = 'candidate' AND e.title IS NOT NULL) OR (e.status = 'confirmed' AND e.published_at IS NULL))
+		WHERE (e.severity = 'high' AND e.status = 'candidate' AND e.title IS NOT NULL)
+		   OR (e.status = 'confirmed' AND e.published_at IS NULL)
 		ORDER BY e.detected_at
 		LIMIT $1`, limit))
+}
+
+// reviewSchema reports optional schema from later migrations (0008: event.review_requested_at
+// and event_payload(uuid)). Migration 0006 must not depend on them, so the Go side adapts.
+type reviewSchema struct{ requestedAt, payloadFn bool }
+
+type queryRower interface {
+	QueryRow(ctx context.Context, sql string, args ...any) pgx.Row
+}
+
+func reviewCaps(ctx context.Context, q queryRower) (reviewSchema, error) {
+	var c reviewSchema
+	err := q.QueryRow(ctx, `SELECT
+		EXISTS (SELECT 1 FROM information_schema.columns
+		        WHERE table_schema = current_schema() AND table_name = 'event' AND column_name = 'review_requested_at'),
+		to_regprocedure('event_payload(uuid)') IS NOT NULL`).Scan(&c.requestedAt, &c.payloadFn)
+	return c, err
 }
 
 // ReviewDecision is a reviewer's verdict.
@@ -154,7 +186,8 @@ type ReviewDecision struct {
 	Topic      string // outbox topic for the published event (events.confirmed)
 }
 
-// DecideReview records the decision and moves the event forward in one transaction:
+// DecideReview records the decision and moves the event forward in one transaction
+// (candidate -> confirmed -> published are separate updates for the forward-only trigger):
 // confirm: candidate -> confirmed (reviewed_by) -> published (published_at once) and queue the
 // event on the outbox; reject: -> rejected. Transitions are conditional (WHERE status = ...),
 // so a concurrent decision gets ErrConflict. Returns the event as published (for confirm).
@@ -227,8 +260,18 @@ func (p *PG) DecideReview(ctx context.Context, d ReviewDecision) (contracts.Even
 	if err != nil {
 		return contracts.Event{}, err
 	}
-	payload, err := json.Marshal(ev)
+	// The outbox payload is the contract Event: event_payload(id) when 0008 provides it (one
+	// definition shared with the event worker), otherwise the API's own rendering.
+	var payload []byte
+	caps, err := reviewCaps(ctx, tx)
 	if err != nil {
+		return contracts.Event{}, err
+	}
+	if caps.payloadFn {
+		if err := tx.QueryRow(ctx, `SELECT event_payload($1::uuid)`, d.EventID).Scan(&payload); err != nil {
+			return contracts.Event{}, err
+		}
+	} else if payload, err = json.Marshal(ev); err != nil {
 		return contracts.Event{}, err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO outbox (topic, key, payload) VALUES ($1, $2, $3)`, d.Topic, d.EventID, payload); err != nil {
