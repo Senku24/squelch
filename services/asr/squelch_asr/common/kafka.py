@@ -71,6 +71,8 @@ class OffsetTracker:
         with self._lock:
             self._pending.setdefault(tp, set()).add(offset)
             self._highest[tp] = max(self._highest.get(tp, -1), offset)
+            # The first offset seen is where the group already stands: nothing to commit below it.
+            self._committed.setdefault(tp, offset)
 
     def done(self, tp: tuple[str, int], offset: int) -> None:
         with self._lock:
