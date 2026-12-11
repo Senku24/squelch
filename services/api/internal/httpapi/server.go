@@ -112,6 +112,7 @@ func public(r *http.Request) bool {
 	p := strings.TrimPrefix(r.URL.Path, "/v1")
 	return (p == "/session" && r.Method == http.MethodPost) || strings.HasPrefix(p, "/webhooks/") ||
 		(strings.HasPrefix(p, "/clips/") && r.Method == http.MethodGet) ||
+		(strings.HasPrefix(p, "/share/") && r.Method == http.MethodGet) ||
 		(r.URL.Path == wsPath && r.Method == http.MethodGet) // the gateway checks ?token= itself
 }
 

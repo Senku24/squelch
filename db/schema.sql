@@ -392,15 +392,9 @@ CREATE TABLE push_ledger (
 CREATE INDEX push_ledger_user ON push_ledger (user_id); -- (0005)
 
 -- (0007) notifier: push settings from PUT /v1/alerts; falls back to flag daily_push_cap and push_token quiet hours.
-CREATE TABLE notification_pref (
-  user_id     uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
-  daily_cap   integer CHECK (daily_cap BETWEEN 0 AND 20),
-  quiet_start time,
-  quiet_end   time,
-  tz          text,
-  updated_at  timestamptz NOT NULL DEFAULT now(),
-  CHECK ((quiet_start IS NULL) = (quiet_end IS NULL))
-);
+CREATE OR REPLACE VIEW notification_pref AS   -- (0007) read-only view of alert_preference (0006)
+  SELECT user_id, daily_cap::integer AS daily_cap, quiet_start, quiet_end, tz, updated_at
+  FROM alert_preference;
 
 -- (0007) one fan-out decision per (event, user); replays never re-count the cap.
 CREATE TABLE push_fanout (

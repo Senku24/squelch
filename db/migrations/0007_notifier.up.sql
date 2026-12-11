@@ -2,17 +2,11 @@
 -- Additive only. The notifier reads alert_subscription (RLS enabled): run it as the table owner or a
 -- role with BYPASSRLS; it never sets app.user_id.
 
--- Per-user push settings from PUT /v1/alerts (daily_cap, quiet_hours). Written by the API; the
--- notifier falls back to flag daily_push_cap (default 5) and to per-device quiet hours on push_token.
-CREATE TABLE IF NOT EXISTS notification_pref (
-  user_id     uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
-  daily_cap   integer CHECK (daily_cap BETWEEN 0 AND 20),
-  quiet_start time,
-  quiet_end   time,
-  tz          text,                           -- IANA zone, e.g. America/Los_Angeles
-  updated_at  timestamptz NOT NULL DEFAULT now(),
-  CHECK ((quiet_start IS NULL) = (quiet_end IS NULL))
-);
+-- Per-user push settings from PUT /v1/alerts (daily_cap, quiet_hours). The API writes
+-- alert_preference (0006); the notifier reads this view and falls back to flag daily_push_cap (default 5) and to per-device quiet hours on push_token.
+CREATE OR REPLACE VIEW notification_pref AS   -- (0007) read-only view of alert_preference (0006)
+  SELECT user_id, daily_cap::integer AS daily_cap, quiet_start, quiet_end, tz, updated_at
+  FROM alert_preference;
 
 -- One fan-out decision per (event, user): replays of events.confirmed never re-count the cap or
 -- re-queue a push. 'pending' rows are re-produced on replay (the sender's ledger dedupes).
