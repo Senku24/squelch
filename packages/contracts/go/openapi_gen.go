@@ -6,6 +6,7 @@ package contracts
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -58,6 +59,30 @@ func (e AlertSubscriptionScopeKind) Valid() bool {
 	case AlertSubscriptionScopeKindEventType:
 		return true
 	case AlertSubscriptionScopeKindFeed:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ClipStatus.
+const (
+	Failed    ClipStatus = "failed"
+	Pending   ClipStatus = "pending"
+	Ready     ClipStatus = "ready"
+	Rendering ClipStatus = "rendering"
+)
+
+// Valid indicates whether the value is a known member of the ClipStatus enum.
+func (e ClipStatus) Valid() bool {
+	switch e {
+	case Failed:
+		return true
+	case Pending:
+		return true
+	case Ready:
+		return true
+	case Rendering:
 		return true
 	default:
 		return false
@@ -644,11 +669,22 @@ type AlertSubscriptionScopeKind string
 type Clip struct {
 	AudioUrl  *string             `json:"audio_url"`
 	ExpiresAt *time.Time          `json:"expires_at,omitempty"`
+	FeedId    *openapi_types.UUID `json:"feed_id,omitempty"`
+	FeedLabel *string             `json:"feed_label,omitempty"`
+	From      *time.Time          `json:"from,omitempty"`
 	Id        *openapi_types.UUID `json:"id,omitempty"`
 	ShareSlug *string             `json:"share_slug,omitempty"`
 	ShareUrl  *string             `json:"share_url,omitempty"`
-	VideoUrl  *string             `json:"video_url"`
+
+	// Status Poll GET /clips/{slug} until ready
+	Status    *ClipStatus `json:"status,omitempty"`
+	To        *time.Time  `json:"to,omitempty"`
+	VideoUrl  *string     `json:"video_url"`
+	WithVideo *bool       `json:"with_video,omitempty"`
 }
+
+// ClipStatus Poll GET /clips/{slug} until ready
+type ClipStatus string
 
 // Config defines model for Config.
 type Config struct {
@@ -674,6 +710,13 @@ type Config struct {
 		OfferingId         *string `json:"offering_id,omitempty"`
 		PreselectedProduct *string `json:"preselected_product,omitempty"`
 	} `json:"paywall,omitempty"`
+}
+
+// DataExport Everything held about the caller (PIPEDA, UK GDPR, DPDP access requests)
+type DataExport struct {
+	GeneratedAt          *time.Time      `json:"generated_at,omitempty"`
+	User                 *map[string]any `json:"user,omitempty"`
+	AdditionalProperties map[string]any  `json:"-"`
 }
 
 // Event defines model for Event.
@@ -1084,6 +1127,11 @@ type PostSessionsListeningJSONBody struct {
 	FeedId    *openapi_types.UUID `json:"feed_id,omitempty"`
 	Id        openapi_types.UUID  `json:"id"`
 	StartedAt time.Time           `json:"started_at"`
+
+	// Tz IANA time zone of the device (local days for streaks and stamps)
+	//
+	// Example: America/Los_Angeles
+	Tz *string `json:"tz,omitempty"`
 }
 
 // PostWebhooksRevenuecatJSONBody defines body for PostWebhooksRevenuecat for application/json ContentType.
@@ -1124,6 +1172,89 @@ type PostSessionsListeningJSONRequestBody PostSessionsListeningJSONBody
 
 // PostWebhooksRevenuecatJSONRequestBody defines body for PostWebhooksRevenuecat for application/json ContentType.
 type PostWebhooksRevenuecatJSONRequestBody PostWebhooksRevenuecatJSONBody
+
+// Getter for additional properties for DataExport. Returns the specified
+// element and whether it was found
+func (a DataExport) Get(fieldName string) (value any, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for DataExport
+func (a *DataExport) Set(fieldName string, value any) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]any)
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for DataExport to handle AdditionalProperties
+func (a *DataExport) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := runtime.JSONUnmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["generated_at"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.GeneratedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'generated_at': %w", err)
+		}
+		delete(object, "generated_at")
+	}
+
+	if raw, found := object["user"]; found {
+		err = runtime.JSONUnmarshal(raw, &a.User)
+		if err != nil {
+			return fmt.Errorf("error reading 'user': %w", err)
+		}
+		delete(object, "user")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]any)
+		for fieldName, fieldBuf := range object {
+			var fieldVal any
+			err := runtime.JSONUnmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for DataExport to handle AdditionalProperties
+func (a DataExport) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.GeneratedAt != nil {
+		object["generated_at"], err = runtime.JSONMarshal(a.GeneratedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'generated_at': %w", err)
+		}
+	}
+
+	if a.User != nil {
+		object["user"], err = runtime.JSONMarshal(a.User)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'user': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = runtime.JSONMarshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return runtime.JSONMarshal(object)
+}
 
 // RequestEditorFn is the function signature for the RequestEditor callback function
 type RequestEditorFn func(ctx context.Context, req *http.Request) error
@@ -1343,6 +1474,11 @@ type ClientInterface interface {
 	//
 	// Corresponds with DELETE /me (the `DeleteMe` operationId).
 	DeleteMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMeExport Download a JSON export of all personal data held for the caller
+	//
+	// Corresponds with GET /me/export (the `GetMeExport` operationId).
+	GetMeExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PostMeExport performs a POST /me/export (the `PostMeExport` operationId) request.
 	PostMeExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -1874,6 +2010,21 @@ func (c *Client) PutLessonsLessonIdProgress(ctx context.Context, lessonId string
 // Corresponds with DELETE /me (the `DeleteMe` operationId).
 func (c *Client) DeleteMe(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteMeRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetMeExport Download a JSON export of all personal data held for the caller
+//
+// Corresponds with GET /me/export (the `GetMeExport` operationId).
+func (c *Client) GetMeExport(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMeExportRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -3177,6 +3328,33 @@ func NewDeleteMeRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewGetMeExportRequest constructs an http.Request for the GetMeExport method
+func NewGetMeExportRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/me/export"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewPostMeExportRequest constructs an http.Request for the PostMeExport method
 func NewPostMeExportRequest(server string) (*http.Request, error) {
 	var err error
@@ -3753,6 +3931,13 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with DELETE /me (the `DeleteMe` operationId).
 	DeleteMeWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteMeResponse, error)
+
+	// GetMeExportWithResponse Download a JSON export of all personal data held for the caller
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /me/export (the `GetMeExport` operationId).
+	GetMeExportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMeExportResponse, error)
 
 	// PostMeExportWithResponse performs a POST /me/export (the `PostMeExport` operationId) request.
 	//
@@ -4943,9 +5128,57 @@ func (r DeleteMeResponse) ContentType() string {
 	return ""
 }
 
+type GetMeExportResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *DataExport
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetMeExportResponse) GetJSON200() *DataExport {
+	return r.JSON200
+}
+
+// GetBody returns the raw response body bytes
+func (r GetMeExportResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMeExportResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMeExportResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetMeExportResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type PostMeExportResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *DataExport
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r PostMeExportResponse) GetJSON202() *DataExport {
+	return r.JSON202
 }
 
 // GetBody returns the raw response body bytes
@@ -5682,6 +5915,19 @@ func (c *ClientWithResponses) DeleteMeWithResponse(ctx context.Context, reqEdito
 		return nil, err
 	}
 	return ParseDeleteMeResponse(rsp)
+}
+
+// GetMeExportWithResponse Download a JSON export of all personal data held for the caller
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /me/export (the `GetMeExport` operationId).
+func (c *ClientWithResponses) GetMeExportWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetMeExportResponse, error) {
+	rsp, err := c.GetMeExport(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMeExportResponse(rsp)
 }
 
 // PostMeExportWithResponse performs a POST /me/export (the `PostMeExport` operationId) request.
@@ -6537,6 +6783,32 @@ func ParseDeleteMeResponse(rsp *http.Response) (*DeleteMeResponse, error) {
 	return response, nil
 }
 
+// ParseGetMeExportResponse parses an HTTP response from a GetMeExportWithResponse call
+func ParseGetMeExportResponse(rsp *http.Response) (*GetMeExportResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMeExportResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest DataExport
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParsePostMeExportResponse parses an HTTP response from a PostMeExportWithResponse call
 func ParsePostMeExportResponse(rsp *http.Response) (*PostMeExportResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -6548,6 +6820,16 @@ func ParsePostMeExportResponse(rsp *http.Response) (*PostMeExportResponse, error
 	response := &PostMeExportResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest DataExport
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
 	}
 
 	return response, nil
@@ -6831,6 +7113,9 @@ type ServerInterface interface {
 	// DeleteMe Delete account and personal data (PIPEDA, UK GDPR, DPDP)
 	// (DELETE /me)
 	DeleteMe(w http.ResponseWriter, r *http.Request)
+	// GetMeExport Download a JSON export of all personal data held for the caller
+	// (GET /me/export)
+	GetMeExport(w http.ResponseWriter, r *http.Request)
 
 	// (POST /me/export)
 	PostMeExport(w http.ResponseWriter, r *http.Request)
@@ -6993,6 +7278,12 @@ func (_ Unimplemented) PutLessonsLessonIdProgress(w http.ResponseWriter, r *http
 // DeleteMe Delete account and personal data (PIPEDA, UK GDPR, DPDP)
 // (DELETE /me)
 func (_ Unimplemented) DeleteMe(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// GetMeExport Download a JSON export of all personal data held for the caller
+// (GET /me/export)
+func (_ Unimplemented) GetMeExport(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -7772,6 +8063,20 @@ func (siw *ServerInterfaceWrapper) DeleteMe(w http.ResponseWriter, r *http.Reque
 	handler.ServeHTTP(w, r)
 }
 
+// GetMeExport operation middleware
+func (siw *ServerInterfaceWrapper) GetMeExport(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetMeExport(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // PostMeExport operation middleware
 func (siw *ServerInterfaceWrapper) PostMeExport(w http.ResponseWriter, r *http.Request) {
 
@@ -8140,6 +8445,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/me", wrapper.DeleteMe)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/me/export", wrapper.GetMeExport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/me/export", wrapper.PostMeExport)

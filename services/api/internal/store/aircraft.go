@@ -192,39 +192,3 @@ func (p *PG) Aircraft(ctx context.Context, icao24 string, since, until time.Time
 	}
 	return a, err
 }
-
-// SearchFlights matches q (already normalised: trimmed, no spaces) against icao24 (exact),
-// registration (exact, case-insensitive) and callsigns heard in (since, until] (prefix). Blocked
-// aircraft are never returned. Best match first: icao24, exact callsign, registration, newest.
-func (p *PG) SearchFlights(ctx context.Context, q string, since, until time.Time, limit int) ([]AircraftInfo, error) {
-	esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(strings.ToUpper(q))
-	rows, err := p.Pool.Query(ctx, `
-		WITH cand AS (
-			SELECT icao24 FROM aircraft WHERE icao24 = lower($1) OR upper(registration) = upper($1)
-			UNION
-			SELECT DISTINCT icao24 FROM aircraft_position
-			WHERE ts > $2 AND ts <= $3 AND (icao24 = lower($1) OR upper(callsign) LIKE $4 || '%' ESCAPE '\')
-		)
-		SELECT c.icao24, ac.icao24 IS NOT NULL, ac.registration, ac.type_code, ac.operator_icao, `+posCols+`
-		FROM cand c
-		LEFT JOIN aircraft ac ON ac.icao24 = c.icao24
-		LEFT JOIN LATERAL (SELECT * FROM aircraft_position x WHERE x.icao24 = c.icao24 AND x.ts > $2 AND x.ts <= $3
-		                   ORDER BY x.ts DESC LIMIT 1) p ON true
-		WHERE NOT `+blockedSQL("c.icao24", "ac.registration")+`
-		ORDER BY c.icao24 = lower($1) DESC, upper(p.callsign) = upper($1) DESC,
-		         upper(ac.registration) = upper($1) DESC NULLS LAST, p.ts DESC NULLS LAST, c.icao24
-		LIMIT $5`, q, since, until, esc, limit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var out []AircraftInfo
-	for rows.Next() {
-		a, err := scanAircraft(rows)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, a)
-	}
-	return out, rows.Err()
-}

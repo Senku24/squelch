@@ -109,3 +109,40 @@ ON CONFLICT (icao24) DO NOTHING;
 INSERT INTO blocked_aircraft (id, icao24, registration, source) VALUES
   ('40000000-0000-7000-8000-000000000001', 'a81c3e', NULL, 'ladd')
 ON CONFLICT DO NOTHING;
+
+-- WP12 search: airline telephony (mirrors data/telephony.csv; services/api cmd/contentload keeps it
+-- in sync in other environments) so "UA 574" maps to UAL574.
+INSERT INTO airline (icao, iata, telephony, country) VALUES
+  ('UAL', 'UA', 'UNITED', 'US'),
+  ('DAL', 'DL', 'DELTA', 'US'),
+  ('AAL', 'AA', 'AMERICAN', 'US'),
+  ('SWA', 'WN', 'SOUTHWEST', 'US'),
+  ('ASA', 'AS', 'ALASKA', 'US'),
+  ('JBU', 'B6', 'JETBLUE', 'US'),
+  ('NKS', 'NK', 'SPIRIT WINGS', 'US'),
+  ('FFT', 'F9', 'FRONTIER FLIGHT', 'US'),
+  ('SKW', 'OO', 'SKYWEST', 'US'),
+  ('RPA', 'YX', 'REPUBLIC', 'US'),
+  ('ENY', 'MQ', 'ENVOY', 'US'),
+  ('FDX', 'FX', 'FEDEX', 'US'),
+  ('UPS', '5X', 'UPS', 'US'),
+  ('HAL', 'HA', 'HAWAIIAN', 'US'),
+  ('ACA', 'AC', 'AIR CANADA', 'CA'),
+  ('JZA', 'QK', 'JAZZ', 'CA'),
+  ('WJA', 'WS', 'WESTJET', 'CA'),
+  ('POE', 'PD', 'PORTER', 'CA'),
+  ('BAW', 'BA', 'SPEEDBIRD', 'UK'),
+  ('EIN', 'EI', 'SHAMROCK', 'IE'),
+  ('VIR', 'VS', 'VIRGIN', 'UK'),
+  ('EZY', 'U2', 'EASY', 'UK'),
+  ('AIC', 'AI', 'AIR INDIA', 'IN'),
+  ('IGO', '6E', 'IFLY', 'IN'),
+  ('AKJ', 'QP', 'AKASA AIR', 'IN'),
+  ('DLH', 'LH', 'LUFTHANSA', 'DE'),
+  ('UAE', 'EK', 'EMIRATES', 'AE')
+ON CONFLICT (icao) DO UPDATE SET iata = EXCLUDED.iata, telephony = EXCLUDED.telephony, country = EXCLUDED.country;
+
+-- WP12 search acceptance: N37513 is a United Boeing 737 (airline-operated, not blocked).
+INSERT INTO aircraft (icao24, registration, type_code, operator_icao, category) VALUES
+  ('a48c1e', 'N37513', 'B739', 'UAL', 'A3')
+ON CONFLICT (icao24) DO NOTHING;

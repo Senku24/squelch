@@ -589,14 +589,26 @@ public struct Clip: Codable, Sendable, Equatable {
     public var audioUrl: String?
     public var videoUrl: String?
     public var expiresAt: String?
+    public var status: String?
+    public var feedId: String?
+    public var feedLabel: String?
+    public var from: String?
+    public var to: String?
+    public var withVideo: Bool?
 
-    public init(id: String? = nil, shareSlug: String? = nil, shareUrl: String? = nil, audioUrl: String? = nil, videoUrl: String? = nil, expiresAt: String? = nil) {
+    public init(id: String? = nil, shareSlug: String? = nil, shareUrl: String? = nil, audioUrl: String? = nil, videoUrl: String? = nil, expiresAt: String? = nil, status: String? = nil, feedId: String? = nil, feedLabel: String? = nil, from: String? = nil, to: String? = nil, withVideo: Bool? = nil) {
         self.id = id
         self.shareSlug = shareSlug
         self.shareUrl = shareUrl
         self.audioUrl = audioUrl
         self.videoUrl = videoUrl
         self.expiresAt = expiresAt
+        self.status = status
+        self.feedId = feedId
+        self.feedLabel = feedLabel
+        self.from = from
+        self.to = to
+        self.withVideo = withVideo
     }
 
     enum CodingKeys: String, CodingKey {
@@ -606,6 +618,27 @@ public struct Clip: Codable, Sendable, Equatable {
         case audioUrl = "audio_url"
         case videoUrl = "video_url"
         case expiresAt = "expires_at"
+        case status
+        case feedId = "feed_id"
+        case feedLabel = "feed_label"
+        case from
+        case to
+        case withVideo = "with_video"
+    }
+}
+
+public struct DataExport: Codable, Sendable, Equatable {
+    public var generatedAt: String?
+    public var user: [String: AnyCodableValue]?
+
+    public init(generatedAt: String? = nil, user: [String: AnyCodableValue]? = nil) {
+        self.generatedAt = generatedAt
+        self.user = user
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case generatedAt = "generated_at"
+        case user
     }
 }
 

@@ -230,6 +230,18 @@ data class Clip(
     @SerialName("audio_url") val audioUrl: String? = null,
     @SerialName("video_url") val videoUrl: String? = null,
     @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("status") val status: String? = null,
+    @SerialName("feed_id") val feedId: String? = null,
+    @SerialName("feed_label") val feedLabel: String? = null,
+    @SerialName("from") val from: String? = null,
+    @SerialName("to") val to: String? = null,
+    @SerialName("with_video") val withVideo: Boolean? = null,
+)
+
+@Serializable
+data class DataExport(
+    @SerialName("generated_at") val generatedAt: String? = null,
+    @SerialName("user") val user: JsonObject? = null,
 )
 
 @Serializable

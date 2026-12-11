@@ -75,39 +75,3 @@ func (s *Server) GetAircraftIcao24(w http.ResponseWriter, r *http.Request, icao2
 		writeJSON(w, http.StatusOK, toAircraft(a))
 	}
 }
-
-// GetSearch searches flights (icao24, callsign prefix heard in the last 15 minutes,
-// registration). Blocked aircraft are never returned.
-func (s *Server) GetSearch(w http.ResponseWriter, r *http.Request, params contracts.GetSearchParams) {
-	q := strings.Join(strings.Fields(params.Q), "")
-	if n := len([]rune(q)); n < 2 || n > 64 {
-		problem.Write(w, http.StatusBadRequest, problem.InvalidRequest, "q must be 2-64 characters")
-		return
-	}
-	kind := contracts.All
-	if params.Type != nil {
-		if !params.Type.Valid() {
-			problem.Write(w, http.StatusBadRequest, problem.InvalidRequest, "type must be all, flights, airports or centers")
-			return
-		}
-		kind = *params.Type
-	}
-	flights := []contracts.Aircraft{}
-	if kind == contracts.All || kind == contracts.Flights {
-		until, err := s.positionsUntil(r)
-		if err != nil {
-			s.internalError(w, r, err)
-			return
-		}
-		found, err := s.d.Store.SearchFlights(r.Context(), q, s.d.Now().Add(-searchWindow), until, searchLimit)
-		if err != nil {
-			s.internalError(w, r, err)
-			return
-		}
-		for _, a := range found {
-			flights = append(flights, toAircraft(a))
-		}
-	}
-	// WP12: airports/centers with trigram ranking
-	writeJSON(w, http.StatusOK, map[string]any{"flights": flights, "airports": []contracts.Airport{}, "centers": []contracts.Facility{}})
-}

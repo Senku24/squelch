@@ -852,6 +852,11 @@ export interface paths {
                         started_at: string;
                         /** Format: date-time */
                         ended_at: string;
+                        /**
+                         * @description IANA time zone of the device (local days for streaks and stamps)
+                         * @example America/Los_Angeles
+                         */
+                        tz?: string;
                     };
                 };
             };
@@ -916,7 +921,27 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Download a JSON export of all personal data held for the caller */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Export */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["DataExport"];
+                    };
+                };
+            };
+        };
         put?: never;
         post: {
             parameters: {
@@ -927,12 +952,14 @@ export interface paths {
             };
             requestBody?: never;
             responses: {
-                /** @description Export will be emailed or made available in-app */
+                /** @description Export will be emailed or made available in-app (the body carries it when ready) */
                 202: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content?: never;
+                    content: {
+                        "application/json": components["schemas"]["DataExport"];
+                    };
                 };
             };
         };
@@ -1565,6 +1592,29 @@ export interface components {
             video_url?: string | null;
             /** Format: date-time */
             expires_at?: string;
+            /**
+             * @description Poll GET /clips/{slug} until ready
+             * @enum {string}
+             */
+            status?: "pending" | "rendering" | "ready" | "failed";
+            /** Format: uuid */
+            feed_id?: string;
+            feed_label?: string;
+            /** Format: date-time */
+            from?: string;
+            /** Format: date-time */
+            to?: string;
+            with_video?: boolean;
+        };
+        /** @description Everything held about the caller (PIPEDA, UK GDPR, DPDP access requests) */
+        DataExport: {
+            /** Format: date-time */
+            generated_at?: string;
+            user?: {
+                [key: string]: unknown;
+            };
+        } & {
+            [key: string]: unknown;
         };
         AlertSubscription: {
             /** @enum {string} */
