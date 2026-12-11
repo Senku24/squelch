@@ -144,6 +144,9 @@ class RealtimeClient(
         maybeIdle()
     }
 
+    /** Server sub_id currently bound to [key] (e.g. "bbox"), to route `positions` messages. */
+    fun subIdFor(key: String): String? = synchronized(lock) { subIds[key] }
+
     fun follow(icao24: String) {
         synchronized(lock) {
             if (follows.add(icao24)) send(WsClientFollow(icao24 = icao24))
