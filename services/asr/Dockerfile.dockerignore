@@ -1,0 +1,14 @@
+# BuildKit per-Dockerfile ignore (context is the repo root). Only data/ and services/asr/ are copied.
+**/.git
+**/node_modules
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+**/*.egg-info
+build
+apps
+packages
+design
+tools
