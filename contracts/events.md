@@ -15,7 +15,7 @@ All payloads are JSON with `schema_version`. Headers carry `trace_id`. Consumers
 | `events.confirmed` | event_id | outbox relay | notifier, api (home feed cache) | Event object (OpenAPI) |
 | `feed.health` | feed_id | ingest | api (ws feed_status), alerting | `{feed_id, state, last_packet_at, squelch_duty, snr_db}` |
 | `entitlement.changes` | user_id | outbox relay | api (token refresh hint), notifier (trial reminders) | `{user_id, product, status, expires_at, trial_ends_at, will_renew}` |
-| `push.requests` | user_id | notifier fan-out | notifier senders | `{event_id, user_id, title, body, deep_link}` |
+| `push.requests` | user_id | notifier fan-out, notifier trial-reminder scheduler | notifier senders | `{event_id, user_id, title, body, deep_link, kind?, severity?}`; `kind` is `event` (default; `event_id` = event.id) or `trial_reminder` (`event_id` = scheduled_push.id). Payloads never carry icao24, registration or owner identity |
 
 Retention: 7 days for all topics except `positions.raw` (24 h). Partitions: 24 for feed-keyed topics, 48 for `positions.*`.
 

@@ -360,6 +360,60 @@ CREATE TABLE push_ledger (
   PRIMARY KEY (event_id, user_id)
 );
 
+-- (0007) notifier: push settings from PUT /v1/alerts; falls back to flag daily_push_cap and push_token quiet hours.
+CREATE TABLE notification_pref (
+  user_id     uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  daily_cap   integer CHECK (daily_cap BETWEEN 0 AND 20),
+  quiet_start time,
+  quiet_end   time,
+  tz          text,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK ((quiet_start IS NULL) = (quiet_end IS NULL))
+);
+
+-- (0007) one fan-out decision per (event, user); replays never re-count the cap.
+CREATE TABLE push_fanout (
+  event_id   uuid NOT NULL REFERENCES event(id),
+  user_id    uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  local_day  date NOT NULL,
+  outcome    text NOT NULL CHECK (outcome IN ('pending', 'queued', 'cap', 'quiet_hours')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id)
+);
+CREATE INDEX push_fanout_created ON push_fanout (created_at);
+CREATE INDEX push_fanout_user ON push_fanout (user_id);
+
+-- (0007) atomic per-user daily cap on the user's local day.
+CREATE TABLE push_daily_count (
+  user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  day     date NOT NULL,
+  sent    integer NOT NULL DEFAULT 0 CHECK (sent >= 0),
+  PRIMARY KEY (user_id, day)
+);
+
+-- (0007) server-scheduled pushes (day-5 trial reminder); sent_at is the ledger.
+CREATE TABLE scheduled_push (
+  id            uuid PRIMARY KEY,
+  user_id       uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kind          text NOT NULL CHECK (kind IN ('trial_reminder')),
+  ref           text NOT NULL,                -- trial_reminder: entitlement.id
+  due_at        timestamptz NOT NULL,
+  trial_ends_at timestamptz,
+  product       text,
+  enqueued_at   timestamptz,
+  sent_at       timestamptz,
+  cancelled_at  timestamptz,
+  cancel_reason text,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, kind, ref),
+  CHECK (sent_at IS NULL OR cancelled_at IS NULL),
+  CHECK (cancelled_at IS NULL OR cancel_reason IS NOT NULL)
+);
+CREATE INDEX scheduled_push_due ON scheduled_push (due_at) WHERE sent_at IS NULL AND cancelled_at IS NULL;
+CREATE INDEX alert_subscription_scope ON alert_subscription (scope_kind, scope_value); -- (0007)
+
 CREATE TABLE airport_request (
   user_id      uuid NOT NULL REFERENCES app_user(id),
   airport_icao text NOT NULL,

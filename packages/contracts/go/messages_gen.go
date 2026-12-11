@@ -139,12 +139,14 @@ type TopicEntitlementChange struct {
 
 // TopicPushRequest is the payload of topic "push.requests".
 type TopicPushRequest struct {
-	SchemaVersion int    `json:"schema_version"`
-	EventID       string `json:"event_id"`
-	UserID        string `json:"user_id"`
-	Title         string `json:"title"`
-	Body          string `json:"body"`
-	DeepLink      string `json:"deep_link"`
+	SchemaVersion int     `json:"schema_version"`
+	EventID       string  `json:"event_id"`
+	UserID        string  `json:"user_id"`
+	Title         string  `json:"title"`
+	Body          string  `json:"body"`
+	DeepLink      string  `json:"deep_link"`
+	Kind          *string `json:"kind,omitempty"`
+	Severity      *string `json:"severity,omitempty"`
 }
 
 // TopicFollowChange is the payload of topic "follow.changes".

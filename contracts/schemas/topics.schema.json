@@ -570,6 +570,22 @@
         },
         "deep_link": {
           "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "event",
+            "trial_reminder"
+          ],
+          "default": "event",
+          "description": "event: event_id is event.id (ledger push_ledger). trial_reminder: event_id is scheduled_push.id (the day-5 trial reminder; ledger scheduled_push.sent_at). Absent means event."
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ],
+          "description": "Event severity; high is delivered as a time-sensitive notification. Absent for non-event pushes."
         }
       }
     },

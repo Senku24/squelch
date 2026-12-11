@@ -375,14 +375,18 @@ public struct TopicPushRequest: Codable, Sendable, Equatable {
     public var title: String
     public var body: String
     public var deepLink: String
+    public var kind: String?
+    public var severity: String?
 
-    public init(schemaVersion: Int = 1, eventId: String, userId: String, title: String, body: String, deepLink: String) {
+    public init(schemaVersion: Int = 1, eventId: String, userId: String, title: String, body: String, deepLink: String, kind: String? = nil, severity: String? = nil) {
         self.schemaVersion = schemaVersion
         self.eventId = eventId
         self.userId = userId
         self.title = title
         self.body = body
         self.deepLink = deepLink
+        self.kind = kind
+        self.severity = severity
     }
 
     enum CodingKeys: String, CodingKey {
@@ -392,6 +396,8 @@ public struct TopicPushRequest: Codable, Sendable, Equatable {
         case title
         case body
         case deepLink = "deep_link"
+        case kind
+        case severity
     }
 }
 

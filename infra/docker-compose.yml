@@ -190,6 +190,35 @@ services:
       retries: 12
     restart: unless-stopped
 
+  # Push notifier (WP10): events.confirmed fan-out, APNs/FCM sender, day-5 trial reminders.
+  # Without APNs/FCM credentials it logs pushes instead of sending (dry run).
+  notifier:
+    build:
+      context: ..
+      dockerfile: services/notifier/Dockerfile
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      NOTIFIER_METRICS_ADDR: ":9117"
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_KEY: ${APNS_KEY:-}
+      APNS_TOPIC: ${APNS_TOPIC:-com.example.squelch}
+      APNS_ENV: ${APNS_ENV:-sandbox}
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
+      PUSH_DRY_RUN: ${PUSH_DRY_RUN:-false}
+    ports:
+      - "127.0.0.1:9117:9117"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9117/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   # Reference edge endpoint for protocol debugging without the stack: --profile sink.
   simulator-sink:
     build:
