@@ -102,7 +102,10 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 		return fmt.Errorf("block list: %w", err)
 	}
 	tokens := auth.NewTokens(cfg.JWTKey, cfg.JWTKeyPrevious, cfg.AccessTTL)
-	hub := ws.New(ws.Config{Policy: ws.Policy{FreeDelay: cfg.WSFreeDelay, HomeRadiusNM: cfg.WSHomeRadiusNM}},
+	lv := newLive(cfg, log, pg, rdb, kafka, buf.Blocked) // WP10/WP11 (live.go)
+	hub := ws.New(ws.Config{Policy: ws.Policy{FreeDelay: cfg.WSFreeDelay, HomeRadiusNM: cfg.WSHomeRadiusNM},
+		LiveQueue: cfg.WSLiveQueue, ShedCaptionsConns: cfg.WSShedCaptionsConns, ShedPositionsConns: cfg.WSShedPositionsConns,
+		Follow: lv.engine, FreeFollow: lv.freeGate, Listeners: lv.listeners},
 		tokens, pg, buf, log)
 	var posSource positions.Source
 	if len(cfg.Brokers) > 0 {
@@ -147,6 +150,7 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 			TTLFree: cfg.Replay.ClipTTLFree, TTLPremium: cfg.Replay.ClipTTLPremium,
 			DailyLimitFree: cfg.Replay.ClipDailyFree, DailyLimitPremium: cfg.Replay.ClipDailyPremium},
 		Lessons: httpapi.LessonConfig{AudioPrefix: cfg.Replay.LessonAudioPrefix, URLTTL: cfg.Replay.LessonURLTTL},
+		Admin:   lv.admin, Follow: lv.engine, FreeFollow: lv.freeGate, HomeCacheTTL: cfg.HomeFeedCacheTTL,
 	})
 
 	ops := http.NewServeMux()
@@ -199,13 +203,14 @@ func Run(ctx context.Context, cfg *config.Config, log *slog.Logger, version stri
 		r := retention.New(pg.Pool, objects, RetentionConfig(cfg), log)
 		bg.Go(func() { r.Run(runCtx) })
 	}
+	lv.start(runCtx, &bg, hub, api)
 	bg.Go(func() { positions.RunPruner(runCtx, buf) })
 	bg.Go(func() {
 		positions.RunBlocklist(runCtx, buf, pg.BlockedICAO, cfg.BlocklistEvery, log.With("component", "positions"))
 	})
 	if posSource != nil {
 		bg.Go(func() {
-			sink := func(m contracts.TopicPositionFused) { buf.Ingest(m) }
+			sink := func(m contracts.TopicPositionFused) { buf.Ingest(m); lv.engine.Position(m) }
 			if err := posSource.Run(runCtx, sink); err != nil {
 				log.Error("positions consumer stopped", "component", "positions", "err", err)
 			}

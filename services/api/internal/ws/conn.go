@@ -38,6 +38,8 @@ type sub struct {
 	bbox        [4]float64
 	icao24      string
 	feedID      string
+	premium     bool   // feed subs: captions allowed
+	airport     string // feed subs: the feed's airport (event fan-out)
 }
 
 // positionsMsg is contracts.WsPositions with t rendered in TimeLayout (encoding/json would
@@ -57,6 +59,7 @@ type conn struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	ctrl   chan frame
+	live   chan frame // captions, highlights, feed status, events, follow (live.go)
 	data   chan frame
 
 	closeReq chan closeMsg // cap 1
@@ -64,11 +67,13 @@ type conn struct {
 	closeOnce sync.Once
 	closeFn   func(code websocket.StatusCode, reason string)
 
-	mu   sync.Mutex
-	subs map[string]*sub
-	seq  int
+	mu      sync.Mutex
+	subs    map[string]*sub
+	seq     int
+	follows map[string]followRef
 
-	fullSince time.Time // tick goroutine only
+	fullSince     time.Time // tick goroutine only
+	liveFullSince time.Time // live dispatcher goroutine only
 }
 
 func (h *Hub) newConn(userID string, wsc *websocket.Conn) *conn {
@@ -76,6 +81,7 @@ func (h *Hub) newConn(userID string, wsc *websocket.Conn) *conn {
 	c := &conn{
 		h: h, ws: wsc, userID: userID, log: h.log.With("user_hash", UserHash(userID)),
 		ctx: ctx, cancel: cancel, ctrl: make(chan frame, ctrlQueue), data: make(chan frame, h.cfg.QueueSize),
+		live: make(chan frame, h.cfg.LiveQueue), follows: map[string]followRef{},
 		subs: map[string]*sub{}, closeReq: make(chan closeMsg, 1),
 	}
 	c.closeFn = func(code websocket.StatusCode, reason string) {
@@ -119,11 +125,17 @@ func (c *conn) flushCtrl(budget time.Duration) {
 
 func (c *conn) dropSubs() {
 	c.mu.Lock()
-	defer c.mu.Unlock()
+	var removed []*sub
 	for id, s := range c.subs {
 		mSubs.WithLabelValues(s.channel).Dec()
 		delete(c.subs, id)
+		removed = append(removed, s)
 	}
+	c.mu.Unlock()
+	for _, s := range removed {
+		c.h.live.idx.removeSub(c, s)
+	}
+	c.dropFollows()
 }
 
 // ---- reading
@@ -176,10 +188,15 @@ func (c *conn) handle(data []byte) {
 		}
 		c.sendCtrl("pong", contracts.WsPong{Type: "pong", T: m.T})
 	case "follow", "unfollow":
-		// AutoSwitch arrives in WP11: accepted silently.
 		var m contracts.WsClientFollow
 		if json.Unmarshal(data, &m) != nil || !positions.ValidICAO(m.Icao24) {
 			bad()
+			return
+		}
+		if env.Type == "follow" {
+			c.follow(m.Icao24)
+		} else {
+			c.unfollow(m.Icao24)
 		}
 	case "player_report":
 		var m contracts.WsClientPlayerReport
@@ -274,6 +291,11 @@ func (c *conn) subscribe(m contracts.WsClientSubscribe) {
 			return
 		}
 		s.delay = p.FeedDelay(v, s.feedID)
+		s.premium = v.Premium
+	}
+	var status *feedStatusMsg
+	if s.channel == "feed" {
+		status = c.feedSnapshot(ctx, s)
 	}
 
 	// subscribe runs only on the read goroutine, so the count checked above still holds.
@@ -285,6 +307,13 @@ func (c *conn) subscribe(m contracts.WsClientSubscribe) {
 	mSubs.WithLabelValues(s.channel).Inc()
 	c.log.Debug("subscribed", "channel", s.channel, "delay_seconds", int(s.delay/time.Second))
 	c.sendCtrl("subscribed", contracts.WsSubscribed{Type: "subscribed", SubID: s.id, Channel: s.channel, DelaySeconds: int(s.delay / time.Second)})
+	if s.channel == "feed" {
+		c.h.live.idx.addSub(c, s)
+		if status != nil {
+			status.Listeners = c.h.listenersFor(s.feedID, c.h.live.idx.count(s.feedID))
+			c.sendCtrl("feed_status", status)
+		}
+	}
 }
 
 // unavailable handles a database failure: close with 1013 so the client reconnects with
@@ -319,6 +348,7 @@ func (c *conn) unsubscribe(id string) {
 		return
 	}
 	mSubs.WithLabelValues(s.channel).Dec()
+	c.h.live.idx.removeSub(c, s)
 }
 
 func deref(s *string) string {
@@ -380,7 +410,7 @@ func (c *conn) writeLoop() {
 	defer c.cancel()
 	for {
 		var f frame
-		select { // control replies first
+		select { // control replies first, then live frames, then positions
 		case <-c.ctx.Done():
 			return
 		case m := <-c.closeReq:
@@ -389,13 +419,19 @@ func (c *conn) writeLoop() {
 		case f = <-c.ctrl:
 		default:
 			select {
-			case <-c.ctx.Done():
-				return
-			case m := <-c.closeReq:
-				c.finish(m)
-				return
 			case f = <-c.ctrl:
-			case f = <-c.data:
+			case f = <-c.live:
+			default:
+				select {
+				case <-c.ctx.Done():
+					return
+				case m := <-c.closeReq:
+					c.finish(m)
+					return
+				case f = <-c.ctrl:
+				case f = <-c.live:
+				case f = <-c.data:
+				}
 			}
 		}
 		wctx, cancel := context.WithTimeout(c.ctx, c.h.cfg.WriteTimeout)

@@ -11,7 +11,7 @@ import (
 
 // ---- clips (WP9)
 
-// ErrConflict means a unique value (e.g. a share slug) is taken; the caller retries.
+// ErrConflict means a unique value (e.g. a share slug) is taken, or a conditional transition lost.
 var ErrConflict = errors.New("store: unique conflict")
 
 // Clip is a clip row with its feed label.

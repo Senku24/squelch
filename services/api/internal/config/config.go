@@ -51,6 +51,8 @@ type Config struct {
 	BlocklistEvery time.Duration // BLOCKLIST_REFRESH_EVERY, default 60s
 
 	Replay ReplayConfig // WP9/WP12: clips, clip worker, retention, Learn ATC content
+	// Events, follow, admin (WP10/WP11): see extra.go
+	Extra
 }
 
 // ReplayConfig is WP9 (replay, clips, retention) and WP12 (Learn ATC content) configuration.
@@ -158,6 +160,9 @@ func load(getenv func(string) string, api bool) (*Config, error) {
 		BlocklistEvery:          dur("BLOCKLIST_REFRESH_EVERY", "60s"),
 	}
 	c.S3PublicEndpoint = get("S3_PUBLIC_ENDPOINT", c.S3Endpoint)
+	var extraErrs []error
+	c.Extra, extraErrs = loadExtra(get, list, dur)
+	errs = append(errs, extraErrs...)
 	boolean := func(k string, def bool) bool {
 		v, err := strconv.ParseBool(get(k, strconv.FormatBool(def)))
 		if err != nil {
@@ -201,6 +206,9 @@ func load(getenv func(string) string, api bool) (*Config, error) {
 		}
 	} else if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is required"))
+	}
+	if err := c.Extra.validate(); err != nil {
+		errs = append(errs, err)
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err

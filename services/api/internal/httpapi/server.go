@@ -55,13 +55,19 @@ type Deps struct {
 	Objects *objstore.Store       // internal S3: lesson manifests, clip object deletion; nil: skipped
 	Clips   ClipConfig
 	Lessons LessonConfig
+	// WP10/WP11 (admin.go, events.go, homefeed.go, alerts.go, follow.go). All optional.
+	Admin        *auth.AdminVerifier // /v1/admin/* SSO; nil: admin refused
+	Follow       FollowReader        // AutoSwitch engine; nil: follow unavailable (503)
+	FreeFollow   FreeFollowMeter     // free follow allowance; nil: free users get 402
+	HomeCacheTTL time.Duration       // home feed cache (0: 15 s)
 }
 
 // Server implements contracts.ServerInterface.
 type Server struct {
 	contracts.Unimplemented
-	d Deps
-	x *extras // caches for WP9/WP12 handlers
+	d    Deps
+	x    *extras // caches for WP9/WP12 handlers
+	home *homeCache
 }
 
 // New returns the server.
@@ -72,8 +78,11 @@ func New(d Deps) *Server {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
+	if d.HomeCacheTTL <= 0 {
+		d.HomeCacheTTL = 15 * time.Second
+	}
 	x := newExtras(&d) // fills WP9/WP12 config defaults first
-	return &Server{d: d, x: x}
+	return &Server{d: d, x: x, home: newHomeCache()}
 }
 
 // Handler returns the API: /v1/... routes with metrics, tracing, auth and rate limiting.
@@ -108,6 +117,10 @@ func public(r *http.Request) bool {
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isAdminPath(r) { // SSO principal, not the app session (admin.go)
+			s.adminAuthenticate(w, r, next)
+			return
+		}
 		if tok := auth.Bearer(r); tok != "" && !strings.HasPrefix(r.URL.Path, "/v1/webhooks/") && r.URL.Path != wsPath {
 			c, err := s.d.Tokens.Verify(tok)
 			if err != nil {

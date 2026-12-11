@@ -19,3 +19,26 @@ Load scripts live in `tools/loaders/` (create them): `nasr_load`, `ourairports_l
 ## `telephony.csv`
 
 Columns `telephony,icao,iata,country` (IATA may be empty). One row per spoken designator; an airline may have several rows (e.g. Republic: `REPUBLIC` and its radio telephony `BRICKYARD`). The ASR normaliser (`services/asr/squelch_asr/normalize/telephony.py`) matches telephony ignoring spaces, so `SKYWEST`, `Sky West` and `SkyWest` are the same. Covers the simulator scenario airlines (UAL, ASA, SWA, SKW, DAL, AAL) plus major US/Canadian carriers, cargo operators and the international airlines most heard at covered airports.
+
+## Facility geometry (AutoSwitch)
+
+`data/facilities/<ident>.json` holds the geometry and frequencies the AutoSwitch engine
+(`services/api/internal/follow`) uses to decide which facility controls an aircraft. Each file is
+`{"kind", "ident", "geometry"}`; `geometry` is stored in `facility.geometry_geojson` and is one of:
+
+- `Point` + `radius_nm` (airport: tower radius, default 5 nm), optional `tower_ceiling_agl_ft`
+  (default 2500), `surface` (ring of `[lon, lat]`) or `surface_radius_nm` (default 2), and
+  `frequencies` (`[{kind, label, frequency_khz}]`).
+- `Circle` (`center`, `radius_nm`) or `Polygon`, with `min_alt_ft` / `max_alt_ft`.
+- `FeatureCollection` whose features carry `properties`: `role` (`surface` | `tower` | `sector`,
+  default sector), `name`, `min_alt_ft`, `max_alt_ft`, `frequency_khz`, `feed_kind`.
+
+A sector whose frequency has no live feed is a **gap**: followers see the next covered facility
+and an ETA instead of a wrong feed. Dev data is simplified (rectangles); production geometry comes
+from FAA NASR / Nav Canada (see the table above). Load with:
+
+```
+go run ./services/api/cmd/facilities -dir data/facilities   # DATABASE_URL must be set
+```
+
+`db/seed/dev.sql` carries the same geometry for the seed airports.

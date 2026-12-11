@@ -68,6 +68,7 @@ CREATE TABLE feed (
   market         market NOT NULL,
   legal_status   legal_status NOT NULL DEFAULT 'pending_legal',
   kill_reason    text,
+  legal_signoff_ref text,                   -- (0006) counsel sign-off reference (Canada go-live)
   created_at     timestamptz NOT NULL DEFAULT now(),
   -- LEGAL RULE: no audio feeds may exist for UK or India facilities.
   CONSTRAINT feed_market_audio_allowed CHECK (market IN ('US', 'CA')),
@@ -179,6 +180,7 @@ CREATE TABLE attribution (
   PRIMARY KEY (transmission_id, model_version),
   CONSTRAINT attribution_icao24_format CHECK (icao24 IS NULL OR icao24 ~ '^[0-9a-f]{6}$')  -- (0004)
 );
+CREATE INDEX attribution_icao24 ON attribution (icao24, created_at DESC) WHERE icao24 IS NOT NULL; -- (0006)
 
 -- (0004) An attribution never names a blocked aircraft: the DB turns it into "unsure".
 CREATE FUNCTION attribution_never_blocked() RETURNS trigger AS $$
@@ -239,6 +241,8 @@ CREATE INDEX event_review_queue ON event (review_requested_at)
   WHERE status = 'candidate' AND review_requested_at IS NOT NULL;
 CREATE INDEX event_unclassified ON event (detected_at)
   WHERE status = 'candidate' AND classified_at IS NULL;
+CREATE INDEX event_high_severity_queue ON event (detected_at) WHERE status IN ('candidate', 'confirmed') AND severity = 'high'; -- (0006)
+CREATE INDEX event_published_views ON event (view_count DESC) WHERE status = 'published'; -- (0006)
 
 CREATE FUNCTION event_forward_only() RETURNS trigger AS $$
 BEGIN
@@ -366,6 +370,17 @@ CREATE TABLE push_token (
   platform  text NOT NULL CHECK (platform IN ('ios', 'android')),
   quiet_start time, quiet_end time, tz text,
   PRIMARY KEY (user_id, token)
+);
+CREATE INDEX push_token_token ON push_token (token); -- (0006)
+
+CREATE TABLE alert_preference (               -- (0006) PUT /v1/alerts daily cap and quiet hours
+  user_id     uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  daily_cap   smallint NOT NULL DEFAULT 5 CHECK (daily_cap BETWEEN 0 AND 20),
+  quiet_start time,
+  quiet_end   time,
+  tz          text,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK ((quiet_start IS NULL) = (quiet_end IS NULL))
 );
 
 CREATE TABLE push_ledger (
@@ -509,6 +524,18 @@ CREATE TABLE flag (
 INSERT INTO flag (key, value) VALUES ('events_autopublish_max_severity', '"medium"'::jsonb)
   ON CONFLICT (key) DO NOTHING;
 
+CREATE TABLE admin_principal (               -- (0006) SSO admins/reviewers; id = UUIDv5(issuer, subject)
+  id            uuid PRIMARY KEY,
+  issuer        text NOT NULL,
+  subject       text NOT NULL,
+  email         citext,
+  roles         text[] NOT NULL DEFAULT '{}',
+  first_seen_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (issuer, subject),
+  CHECK (roles <@ ARRAY['admin', 'reviewer']::text[])
+);
+
 CREATE TABLE audit_log (
   id         bigserial PRIMARY KEY,
   actor_id   uuid NOT NULL,
@@ -566,6 +593,8 @@ ALTER TABLE clip ENABLE ROW LEVEL SECURITY;
 CREATE POLICY clip_owner ON clip USING (user_id = current_setting('app.user_id', true)::uuid);
 ALTER TABLE alert_subscription ENABLE ROW LEVEL SECURITY;
 CREATE POLICY alert_owner ON alert_subscription USING (user_id = current_setting('app.user_id', true)::uuid);
+ALTER TABLE alert_preference ENABLE ROW LEVEL SECURITY; -- (0006)
+CREATE POLICY alert_preference_owner ON alert_preference USING (user_id = current_setting('app.user_id', true)::uuid);
 ALTER TABLE lesson_progress ENABLE ROW LEVEL SECURITY;
 CREATE POLICY lesson_owner ON lesson_progress USING (user_id = current_setting('app.user_id', true)::uuid);
 

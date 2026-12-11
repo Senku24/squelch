@@ -82,12 +82,21 @@ func GeometryCenter(raw []byte) (lat, lon float64, ok bool) {
 		Type        string          `json:"type"`
 		Coordinates json.RawMessage `json:"coordinates"`
 		Center      []float64       `json:"center"`
+		Features    []struct {
+			Geometry json.RawMessage `json:"geometry"`
+		} `json:"features"` // FeatureCollection (0006 facility geometry): first feature's center
 	}
 	if json.Unmarshal(raw, &g) != nil {
 		return 0, 0, false
 	}
 	valid := func(lo, la float64) bool { return la >= -90 && la <= 90 && lo >= -180 && lo <= 180 }
 	switch g.Type {
+	case "FeatureCollection":
+		for _, f := range g.Features {
+			if la, lo, ok := GeometryCenter(f.Geometry); ok {
+				return la, lo, true
+			}
+		}
 	case "Point":
 		var c []float64
 		if json.Unmarshal(g.Coordinates, &c) == nil && len(c) >= 2 && valid(c[0], c[1]) {

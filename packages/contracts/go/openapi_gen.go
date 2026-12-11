@@ -20,6 +20,45 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AdminFeedKind.
+const (
+	AdminFeedKindApproach  AdminFeedKind = "approach"
+	AdminFeedKindAtis      AdminFeedKind = "atis"
+	AdminFeedKindCenter    AdminFeedKind = "center"
+	AdminFeedKindClearance AdminFeedKind = "clearance"
+	AdminFeedKindDeparture AdminFeedKind = "departure"
+	AdminFeedKindGround    AdminFeedKind = "ground"
+	AdminFeedKindOther     AdminFeedKind = "other"
+	AdminFeedKindRamp      AdminFeedKind = "ramp"
+	AdminFeedKindTower     AdminFeedKind = "tower"
+)
+
+// Valid indicates whether the value is a known member of the AdminFeedKind enum.
+func (e AdminFeedKind) Valid() bool {
+	switch e {
+	case AdminFeedKindApproach:
+		return true
+	case AdminFeedKindAtis:
+		return true
+	case AdminFeedKindCenter:
+		return true
+	case AdminFeedKindClearance:
+		return true
+	case AdminFeedKindDeparture:
+		return true
+	case AdminFeedKindGround:
+		return true
+	case AdminFeedKindOther:
+		return true
+	case AdminFeedKindRamp:
+		return true
+	case AdminFeedKindTower:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AdminFeedLegalStatus.
 const (
 	AdminFeedLegalStatusDisabled     AdminFeedLegalStatus = "disabled"
@@ -427,6 +466,7 @@ const (
 	Conflict         ProblemCode = "conflict"
 	FeedDisabled     ProblemCode = "feed_disabled"
 	FeedOffline      ProblemCode = "feed_offline"
+	Forbidden        ProblemCode = "forbidden"
 	HomeFeedLocked   ProblemCode = "home_feed_locked"
 	InvalidRequest   ProblemCode = "invalid_request"
 	MarketRestricted ProblemCode = "market_restricted"
@@ -447,6 +487,8 @@ func (e ProblemCode) Valid() bool {
 	case FeedDisabled:
 		return true
 	case FeedOffline:
+		return true
+	case Forbidden:
 		return true
 	case HomeFeedLocked:
 		return true
@@ -773,6 +815,27 @@ func (e PutAdminFeedsFeedIdLegalStatusJSONBodyLegalStatus) Valid() bool {
 	}
 }
 
+// Defines values for PostAdminKillSwitchJSONBodyScope.
+const (
+	PostAdminKillSwitchJSONBodyScopeFacility PostAdminKillSwitchJSONBodyScope = "facility"
+	PostAdminKillSwitchJSONBodyScopeFeed     PostAdminKillSwitchJSONBodyScope = "feed"
+	PostAdminKillSwitchJSONBodyScopeMarket   PostAdminKillSwitchJSONBodyScope = "market"
+)
+
+// Valid indicates whether the value is a known member of the PostAdminKillSwitchJSONBodyScope enum.
+func (e PostAdminKillSwitchJSONBodyScope) Valid() bool {
+	switch e {
+	case PostAdminKillSwitchJSONBodyScopeFacility:
+		return true
+	case PostAdminKillSwitchJSONBodyScopeFeed:
+		return true
+	case PostAdminKillSwitchJSONBodyScopeMarket:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostAdminReviewEventIdJSONBodyDecision.
 const (
 	Confirm PostAdminReviewEventIdJSONBodyDecision = "confirm"
@@ -881,21 +944,33 @@ func (e GetSearch200JSONResponseBodyBest) Valid() bool {
 // AdminFeed defines model for AdminFeed.
 type AdminFeed struct {
 	AirportIcao  *string              `json:"airport_icao"`
-	FrequencyMhz *string              `json:"frequency_mhz,omitempty"`
+	Facility     *Facility            `json:"facility,omitempty"`
+	FrequencyMhz string               `json:"frequency_mhz"`
 	Id           openapi_types.UUID   `json:"id"`
 	KillReason   *string              `json:"kill_reason"`
-	Kind         *string              `json:"kind,omitempty"`
+	Kind         AdminFeedKind        `json:"kind"`
 	Label        string               `json:"label"`
 	LegalStatus  AdminFeedLegalStatus `json:"legal_status"`
 	Market       Market               `json:"market"`
 	Status       *AdminFeedStatus     `json:"status,omitempty"`
 }
 
+// AdminFeedKind defines model for AdminFeed.Kind.
+type AdminFeedKind string
+
 // AdminFeedLegalStatus defines model for AdminFeed.LegalStatus.
 type AdminFeedLegalStatus string
 
 // AdminFeedStatus defines model for AdminFeed.Status.
 type AdminFeedStatus string
+
+// AdminFlag defines model for AdminFlag.
+type AdminFlag struct {
+	Key       string              `json:"key"`
+	UpdatedAt *time.Time          `json:"updated_at,omitempty"`
+	UpdatedBy *openapi_types.UUID `json:"updated_by"`
+	Value     any                 `json:"value"`
+}
 
 // Aircraft defines model for Aircraft.
 type Aircraft struct {
@@ -1063,13 +1138,6 @@ type FeedKind string
 // FeedStatus defines model for Feed.Status.
 type FeedStatus string
 
-// Flag defines model for Flag.
-type Flag struct {
-	Key       string     `json:"key"`
-	UpdatedAt *time.Time `json:"updated_at"`
-	Value     any        `json:"value"`
-}
-
 // FollowState defines model for FollowState.
 type FollowState struct {
 	Confidence *float32            `json:"confidence,omitempty"`
@@ -1094,9 +1162,11 @@ type HomeFeed struct {
 	NextCursor *string `json:"next_cursor"`
 	Pinned     *[]Feed `json:"pinned,omitempty"`
 	Sections   *[]struct {
-		Cards *[]Event            `json:"cards,omitempty"`
-		Id    *HomeFeedSectionsId `json:"id,omitempty"`
-		Title *string             `json:"title,omitempty"`
+		// Airports busy_now and live_traffic sections
+		Airports *[]Airport          `json:"airports,omitempty"`
+		Cards    *[]Event            `json:"cards,omitempty"`
+		Id       *HomeFeedSectionsId `json:"id,omitempty"`
+		Title    *string             `json:"title,omitempty"`
 	} `json:"sections,omitempty"`
 }
 
@@ -1178,6 +1248,18 @@ type Problem struct {
 
 // ProblemCode defines model for Problem.Code.
 type ProblemCode string
+
+// QuietHours defines model for QuietHours.
+type QuietHours struct {
+	// End Example: 07:00
+	End *string `json:"end,omitempty"`
+
+	// Start Example: 22:00
+	Start *string `json:"start,omitempty"`
+
+	// Tz Example: America/Los_Angeles
+	Tz *string `json:"tz,omitempty"`
+}
 
 // ReviewEvent defines model for ReviewEvent.
 type ReviewEvent struct {
@@ -1376,8 +1458,12 @@ type Icao24 = string
 
 // PutAdminFeedsFeedIdLegalStatusJSONBody defines body for PutAdminFeedsFeedIdLegalStatus for application/json ContentType.
 type PutAdminFeedsFeedIdLegalStatusJSONBody struct {
-	LegalStatus PutAdminFeedsFeedIdLegalStatusJSONBodyLegalStatus `json:"legal_status"`
-	Reason      *string                                           `json:"reason,omitempty"`
+	// LegalSignoffRef Counsel sign-off reference; required to make a Canadian feed live
+	LegalSignoffRef *string                                           `json:"legal_signoff_ref,omitempty"`
+	LegalStatus     PutAdminFeedsFeedIdLegalStatusJSONBodyLegalStatus `json:"legal_status"`
+
+	// Reason Required for disabled (stored as kill_reason)
+	Reason *string `json:"reason,omitempty"`
 }
 
 // PutAdminFeedsFeedIdLegalStatusJSONBodyLegalStatus defines model for PutAdminFeedsFeedIdLegalStatusJSONBody.LegalStatus.
@@ -1386,6 +1472,23 @@ type PutAdminFeedsFeedIdLegalStatusJSONBodyLegalStatus string
 // PutAdminFlagsKeyJSONBody defines body for PutAdminFlagsKey for application/json ContentType.
 type PutAdminFlagsKeyJSONBody struct {
 	Value any `json:"value"`
+}
+
+// PostAdminKillSwitchJSONBody defines body for PostAdminKillSwitch for application/json ContentType.
+type PostAdminKillSwitchJSONBody struct {
+	Reason string                           `json:"reason"`
+	Scope  PostAdminKillSwitchJSONBodyScope `json:"scope"`
+
+	// Target Feed id, facility id or ident (e.g. NCT), or market (US, CA)
+	Target string `json:"target"`
+}
+
+// PostAdminKillSwitchJSONBodyScope defines model for PostAdminKillSwitchJSONBody.Scope.
+type PostAdminKillSwitchJSONBodyScope string
+
+// GetAdminReviewParams defines parameters for GetAdminReview.
+type GetAdminReviewParams struct {
+	Limit *int `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
 // PostAdminReviewEventIdJSONBody defines body for PostAdminReviewEventId for application/json ContentType.
@@ -1418,15 +1521,8 @@ type PostAirportRequestsJSONBody struct {
 
 // PutAlertsJSONBody defines body for PutAlerts for application/json ContentType.
 type PutAlertsJSONBody struct {
-	DailyCap   *int `json:"daily_cap,omitempty"`
-	QuietHours *struct {
-		// End Example: 07:00
-		End *string `json:"end,omitempty"`
-
-		// Start Example: 22:00
-		Start *string `json:"start,omitempty"`
-		Tz    *string `json:"tz,omitempty"`
-	} `json:"quiet_hours,omitempty"`
+	DailyCap      *int                 `json:"daily_cap,omitempty"`
+	QuietHours    *QuietHours          `json:"quiet_hours"`
 	Subscriptions *[]AlertSubscription `json:"subscriptions,omitempty"`
 }
 
@@ -1445,6 +1541,7 @@ type PostClipsParams struct {
 
 // PostDevicesPushTokenJSONBody defines body for PostDevicesPushToken for application/json ContentType.
 type PostDevicesPushTokenJSONBody struct {
+	// Platform ios = APNs token, android = FCM token
 	Platform PostDevicesPushTokenJSONBodyPlatform `json:"platform"`
 	Token    string                               `json:"token"`
 }
@@ -1543,6 +1640,9 @@ type PutAdminFeedsFeedIdLegalStatusJSONRequestBody PutAdminFeedsFeedIdLegalStatu
 
 // PutAdminFlagsKeyJSONRequestBody defines body for PutAdminFlagsKey for application/json ContentType.
 type PutAdminFlagsKeyJSONRequestBody PutAdminFlagsKeyJSONBody
+
+// PostAdminKillSwitchJSONRequestBody defines body for PostAdminKillSwitch for application/json ContentType.
+type PostAdminKillSwitchJSONRequestBody PostAdminKillSwitchJSONBody
 
 // PostAdminReviewEventIdJSONRequestBody defines body for PostAdminReviewEventId for application/json ContentType.
 type PostAdminReviewEventIdJSONRequestBody PostAdminReviewEventIdJSONBody
@@ -1738,6 +1838,10 @@ type ClientInterface interface {
 
 	// PutAdminFeedsFeedIdLegalStatusWithBody Kill switch and legal status (audit-logged)
 	//
+	// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+	// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+	// feed can never exist or go live (422 market_restricted).
+	//
 	// Takes any type of body and a specified content type.
 	//
 	// Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
@@ -1745,12 +1849,18 @@ type ClientInterface interface {
 
 	// PutAdminFeedsFeedIdLegalStatus Kill switch and legal status (audit-logged)
 	//
+	// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+	// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+	// feed can never exist or go live (422 market_restricted).
+	//
 	// Takes a body of the `application/json` content type.
 	//
 	// Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
 	PutAdminFeedsFeedIdLegalStatus(ctx context.Context, feedId FeedId, body PutAdminFeedsFeedIdLegalStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetAdminFlags performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+	// GetAdminFlags Every feature flag with who changed it last (flag editor)
+	//
+	// Corresponds with GET /admin/flags (the `GetAdminFlags` operationId).
 	GetAdminFlags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// PutAdminFlagsKeyWithBody performs a PUT /admin/flags/{key} (the `PutAdminFlagsKey` operationId) request,
@@ -1761,15 +1871,37 @@ type ClientInterface interface {
 	// Takes a body of the `application/json` content type.
 	PutAdminFlagsKey(ctx context.Context, key string, body PutAdminFlagsKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// GetAdminReview performs a GET /admin/review (the `GetAdminReview` operationId) request.
-	GetAdminReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	// PostAdminKillSwitchWithBody Disable every feed of one feed, facility or market at once (audit-logged)
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+	PostAdminKillSwitchWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PostAdminReviewEventIdWithBody performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request,
-	// with any type of body and a specified content type.
+	// PostAdminKillSwitch Disable every feed of one feed, facility or market at once (audit-logged)
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+	PostAdminKillSwitch(ctx context.Context, body PostAdminKillSwitchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAdminReview Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
+	//
+	// Corresponds with GET /admin/review (the `GetAdminReview` operationId).
+	GetAdminReview(ctx context.Context, params *GetAdminReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PostAdminReviewEventIdWithBody Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 	PostAdminReviewEventIdWithBody(ctx context.Context, eventId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// PostAdminReviewEventId performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request.
+	// PostAdminReviewEventId Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+	//
 	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 	PostAdminReviewEventId(ctx context.Context, eventId openapi_types.UUID, body PostAdminReviewEventIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAircraftIcao24 performs a GET /aircraft/{icao24} (the `GetAircraftIcao24` operationId) request.
@@ -1987,6 +2119,10 @@ func (c *Client) GetAdminFeeds(ctx context.Context, reqEditors ...RequestEditorF
 
 // PutAdminFeedsFeedIdLegalStatusWithBody Kill switch and legal status (audit-logged)
 //
+// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+// feed can never exist or go live (422 market_restricted).
+//
 // Takes any type of body and a specified content type.
 //
 // Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
@@ -2004,6 +2140,10 @@ func (c *Client) PutAdminFeedsFeedIdLegalStatusWithBody(ctx context.Context, fee
 
 // PutAdminFeedsFeedIdLegalStatus Kill switch and legal status (audit-logged)
 //
+// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+// feed can never exist or go live (422 market_restricted).
+//
 // Takes a body of the `application/json` content type.
 //
 // Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
@@ -2019,7 +2159,9 @@ func (c *Client) PutAdminFeedsFeedIdLegalStatus(ctx context.Context, feedId Feed
 	return c.Client.Do(req)
 }
 
-// GetAdminFlags performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+// GetAdminFlags Every feature flag with who changed it last (flag editor)
+//
+// Corresponds with GET /admin/flags (the `GetAdminFlags` operationId).
 func (c *Client) GetAdminFlags(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAdminFlagsRequest(c.Server)
 	if err != nil {
@@ -2060,9 +2202,13 @@ func (c *Client) PutAdminFlagsKey(ctx context.Context, key string, body PutAdmin
 	return c.Client.Do(req)
 }
 
-// GetAdminReview performs a GET /admin/review (the `GetAdminReview` operationId) request.
-func (c *Client) GetAdminReview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewGetAdminReviewRequest(c.Server)
+// PostAdminKillSwitchWithBody Disable every feed of one feed, facility or market at once (audit-logged)
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+func (c *Client) PostAdminKillSwitchWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostAdminKillSwitchRequestWithBody(c.Server, contentType, body)
 	if err != nil {
 		return nil, err
 	}
@@ -2073,8 +2219,43 @@ func (c *Client) GetAdminReview(ctx context.Context, reqEditors ...RequestEditor
 	return c.Client.Do(req)
 }
 
-// PostAdminReviewEventIdWithBody performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request,
-// with any type of body and a specified content type.
+// PostAdminKillSwitch Disable every feed of one feed, facility or market at once (audit-logged)
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+func (c *Client) PostAdminKillSwitch(ctx context.Context, body PostAdminKillSwitchJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPostAdminKillSwitchRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetAdminReview Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
+//
+// Corresponds with GET /admin/review (the `GetAdminReview` operationId).
+func (c *Client) GetAdminReview(ctx context.Context, params *GetAdminReviewParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAdminReviewRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// PostAdminReviewEventIdWithBody Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 func (c *Client) PostAdminReviewEventIdWithBody(ctx context.Context, eventId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostAdminReviewEventIdRequestWithBody(c.Server, eventId, contentType, body)
 	if err != nil {
@@ -2087,8 +2268,11 @@ func (c *Client) PostAdminReviewEventIdWithBody(ctx context.Context, eventId ope
 	return c.Client.Do(req)
 }
 
-// PostAdminReviewEventId performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request.
+// PostAdminReviewEventId Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+//
 // Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 func (c *Client) PostAdminReviewEventId(ctx context.Context, eventId openapi_types.UUID, body PostAdminReviewEventIdJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewPostAdminReviewEventIdRequest(c.Server, eventId, body)
 	if err != nil {
@@ -2856,8 +3040,48 @@ func NewPutAdminFlagsKeyRequestWithBody(server string, key string, contentType s
 	return req, nil
 }
 
+// NewPostAdminKillSwitchRequest calls the generic PostAdminKillSwitch builder with application/json body
+func NewPostAdminKillSwitchRequest(server string, body PostAdminKillSwitchJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPostAdminKillSwitchRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewPostAdminKillSwitchRequestWithBody constructs an http.Request for the PostAdminKillSwitch method, with any body, and a specified content type
+func NewPostAdminKillSwitchRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/admin/kill-switch"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetAdminReviewRequest constructs an http.Request for the GetAdminReview method
-func NewGetAdminReviewRequest(server string) (*http.Request, error) {
+func NewGetAdminReviewRequest(server string, params *GetAdminReviewParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -2873,6 +3097,33 @@ func NewGetAdminReviewRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -4361,6 +4612,10 @@ type ClientWithResponsesInterface interface {
 
 	// PutAdminFeedsFeedIdLegalStatusWithBodyWithResponse Kill switch and legal status (audit-logged)
 	//
+	// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+	// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+	// feed can never exist or go live (422 market_restricted).
+	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
@@ -4368,14 +4623,20 @@ type ClientWithResponsesInterface interface {
 
 	// PutAdminFeedsFeedIdLegalStatusWithResponse Kill switch and legal status (audit-logged)
 	//
+	// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+	// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+	// feed can never exist or go live (422 market_restricted).
+	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
 	PutAdminFeedsFeedIdLegalStatusWithResponse(ctx context.Context, feedId FeedId, body PutAdminFeedsFeedIdLegalStatusJSONRequestBody, reqEditors ...RequestEditorFn) (*PutAdminFeedsFeedIdLegalStatusResponse, error)
 
-	// GetAdminFlagsWithResponse performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+	// GetAdminFlagsWithResponse Every feature flag with who changed it last (flag editor)
 	//
 	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/flags (the `GetAdminFlags` operationId).
 	GetAdminFlagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminFlagsResponse, error)
 
 	// PutAdminFlagsKeyWithBodyWithResponse performs a PUT /admin/flags/{key} (the `PutAdminFlagsKey` operationId) request,
@@ -4388,19 +4649,39 @@ type ClientWithResponsesInterface interface {
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	PutAdminFlagsKeyWithResponse(ctx context.Context, key string, body PutAdminFlagsKeyJSONRequestBody, reqEditors ...RequestEditorFn) (*PutAdminFlagsKeyResponse, error)
 
-	// GetAdminReviewWithResponse performs a GET /admin/review (the `GetAdminReview` operationId) request.
+	// PostAdminKillSwitchWithBodyWithResponse Disable every feed of one feed, facility or market at once (audit-logged)
 	//
-	// Returns a wrapper object for the known response body format(s).
-	GetAdminReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminReviewResponse, error)
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+	PostAdminKillSwitchWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAdminKillSwitchResponse, error)
 
-	// PostAdminReviewEventIdWithBodyWithResponse performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request,
-	// with any type of body and a specified content type.
+	// PostAdminKillSwitchWithResponse Disable every feed of one feed, facility or market at once (audit-logged)
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+	PostAdminKillSwitchWithResponse(ctx context.Context, body PostAdminKillSwitchJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAdminKillSwitchResponse, error)
+
+	// GetAdminReviewWithResponse Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
 	//
 	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/review (the `GetAdminReview` operationId).
+	GetAdminReviewWithResponse(ctx context.Context, params *GetAdminReviewParams, reqEditors ...RequestEditorFn) (*GetAdminReviewResponse, error)
+
+	// PostAdminReviewEventIdWithBodyWithResponse Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 	PostAdminReviewEventIdWithBodyWithResponse(ctx context.Context, eventId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAdminReviewEventIdResponse, error)
 
-	// PostAdminReviewEventIdWithResponse performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request.
+	// PostAdminReviewEventIdWithResponse Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 	PostAdminReviewEventIdWithResponse(ctx context.Context, eventId openapi_types.UUID, body PostAdminReviewEventIdJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAdminReviewEventIdResponse, error)
 
 	// GetAircraftIcao24WithResponse performs a GET /aircraft/{icao24} (the `GetAircraftIcao24` operationId) request.
@@ -4705,6 +4986,48 @@ func (r GetAdminFeedsResponse) ContentType() string {
 type PutAdminFeedsFeedIdLegalStatusResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
+	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PutAdminFeedsFeedIdLegalStatusResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PutAdminFeedsFeedIdLegalStatusResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PutAdminFeedsFeedIdLegalStatusResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PutAdminFeedsFeedIdLegalStatusResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
+func (r PutAdminFeedsFeedIdLegalStatusResponse) GetApplicationproblemJSON409() *Problem {
+	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r PutAdminFeedsFeedIdLegalStatusResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -4741,15 +5064,29 @@ type GetAdminFlagsResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		Flags []Flag `json:"flags"`
+		Flags *[]AdminFlag `json:"flags,omitempty"`
 	}
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetAdminFlagsResponse) GetJSON200() *struct {
-	Flags []Flag `json:"flags"`
+	Flags *[]AdminFlag `json:"flags,omitempty"`
 } {
 	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetAdminFlagsResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetAdminFlagsResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -4784,6 +5121,27 @@ func (r GetAdminFlagsResponse) ContentType() string {
 type PutAdminFlagsKeyResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PutAdminFlagsKeyResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PutAdminFlagsKeyResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PutAdminFlagsKeyResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -4815,6 +5173,79 @@ func (r PutAdminFlagsKeyResponse) ContentType() string {
 	return ""
 }
 
+type PostAdminKillSwitchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		DisabledFeedIds *[]openapi_types.UUID `json:"disabled_feed_ids,omitempty"`
+	}
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r PostAdminKillSwitchResponse) GetJSON200() *struct {
+	DisabledFeedIds *[]openapi_types.UUID `json:"disabled_feed_ids,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PostAdminKillSwitchResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PostAdminKillSwitchResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PostAdminKillSwitchResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PostAdminKillSwitchResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r PostAdminKillSwitchResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r PostAdminKillSwitchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PostAdminKillSwitchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r PostAdminKillSwitchResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 type GetAdminReviewResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -4823,6 +5254,10 @@ type GetAdminReviewResponse struct {
 		// Events Oldest first
 		Events *[]ReviewEvent `json:"events,omitempty"`
 	}
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -4831,6 +5266,16 @@ func (r GetAdminReviewResponse) GetJSON200() *struct {
 	Events *[]ReviewEvent `json:"events,omitempty"`
 } {
 	return r.JSON200
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r GetAdminReviewResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r GetAdminReviewResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
 }
 
 // GetBody returns the raw response body bytes
@@ -4865,13 +5310,48 @@ func (r GetAdminReviewResponse) ContentType() string {
 type PostAdminReviewEventIdResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+	// ApplicationproblemJSON401 the response for an HTTP 401 `application/problem+json` response
+	ApplicationproblemJSON401 *Problem
+	// ApplicationproblemJSON403 the response for an HTTP 403 `application/problem+json` response
+	ApplicationproblemJSON403 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
 	// ApplicationproblemJSON409 the response for an HTTP 409 `application/problem+json` response
 	ApplicationproblemJSON409 *Problem
+	// ApplicationproblemJSON422 the response for an HTTP 422 `application/problem+json` response
+	ApplicationproblemJSON422 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PostAdminReviewEventIdResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
+}
+
+// GetApplicationproblemJSON401 returns the response for an HTTP 401 `application/problem+json` response
+func (r PostAdminReviewEventIdResponse) GetApplicationproblemJSON401() *Problem {
+	return r.ApplicationproblemJSON401
+}
+
+// GetApplicationproblemJSON403 returns the response for an HTTP 403 `application/problem+json` response
+func (r PostAdminReviewEventIdResponse) GetApplicationproblemJSON403() *Problem {
+	return r.ApplicationproblemJSON403
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r PostAdminReviewEventIdResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
 }
 
 // GetApplicationproblemJSON409 returns the response for an HTTP 409 `application/problem+json` response
 func (r PostAdminReviewEventIdResponse) GetApplicationproblemJSON409() *Problem {
 	return r.ApplicationproblemJSON409
+}
+
+// GetApplicationproblemJSON422 returns the response for an HTTP 422 `application/problem+json` response
+func (r PostAdminReviewEventIdResponse) GetApplicationproblemJSON422() *Problem {
+	return r.ApplicationproblemJSON422
 }
 
 // GetBody returns the raw response body bytes
@@ -4958,6 +5438,8 @@ type GetAircraftIcao24FollowResponse struct {
 	JSON200 *FollowState
 	// ApplicationproblemJSON402 the response for an HTTP 402 `application/problem+json` response
 	ApplicationproblemJSON402 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -4968,6 +5450,11 @@ func (r GetAircraftIcao24FollowResponse) GetJSON200() *FollowState {
 // GetApplicationproblemJSON402 returns the response for an HTTP 402 `application/problem+json` response
 func (r GetAircraftIcao24FollowResponse) GetApplicationproblemJSON402() *Problem {
 	return r.ApplicationproblemJSON402
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetAircraftIcao24FollowResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -5008,6 +5495,8 @@ type GetAircraftIcao24LogResponse struct {
 	}
 	// ApplicationproblemJSON402 the response for an HTTP 402 `application/problem+json` response
 	ApplicationproblemJSON402 *Problem
+	// ApplicationproblemJSON404 the response for an HTTP 404 `application/problem+json` response
+	ApplicationproblemJSON404 *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
@@ -5020,6 +5509,11 @@ func (r GetAircraftIcao24LogResponse) GetJSON200() *struct {
 // GetApplicationproblemJSON402 returns the response for an HTTP 402 `application/problem+json` response
 func (r GetAircraftIcao24LogResponse) GetApplicationproblemJSON402() *Problem {
 	return r.ApplicationproblemJSON402
+}
+
+// GetApplicationproblemJSON404 returns the response for an HTTP 404 `application/problem+json` response
+func (r GetAircraftIcao24LogResponse) GetApplicationproblemJSON404() *Problem {
+	return r.ApplicationproblemJSON404
 }
 
 // GetBody returns the raw response body bytes
@@ -5145,12 +5639,16 @@ type GetAlertsResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
+		DailyCap      *int                 `json:"daily_cap,omitempty"`
+		QuietHours    *QuietHours          `json:"quiet_hours"`
 		Subscriptions *[]AlertSubscription `json:"subscriptions,omitempty"`
 	}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetAlertsResponse) GetJSON200() *struct {
+	DailyCap      *int                 `json:"daily_cap,omitempty"`
+	QuietHours    *QuietHours          `json:"quiet_hours"`
 	Subscriptions *[]AlertSubscription `json:"subscriptions,omitempty"`
 } {
 	return r.JSON200
@@ -5188,8 +5686,15 @@ func (r GetAlertsResponse) ContentType() string {
 type PutAlertsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
 	// ApplicationproblemJSON402 the response for an HTTP 402 `application/problem+json` response
 	ApplicationproblemJSON402 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PutAlertsResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
 }
 
 // GetApplicationproblemJSON402 returns the response for an HTTP 402 `application/problem+json` response
@@ -5373,6 +5878,13 @@ func (r GetConfigResponse) ContentType() string {
 type PostDevicesPushTokenResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r PostDevicesPushTokenResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
 }
 
 // GetBody returns the raw response body bytes
@@ -5457,11 +5969,18 @@ type GetFeedHomeResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *HomeFeed
+	// ApplicationproblemJSON400 the response for an HTTP 400 `application/problem+json` response
+	ApplicationproblemJSON400 *Problem
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetFeedHomeResponse) GetJSON200() *HomeFeed {
 	return r.JSON200
+}
+
+// GetApplicationproblemJSON400 returns the response for an HTTP 400 `application/problem+json` response
+func (r GetFeedHomeResponse) GetApplicationproblemJSON400() *Problem {
+	return r.ApplicationproblemJSON400
 }
 
 // GetBody returns the raw response body bytes
@@ -6387,6 +6906,10 @@ func (c *ClientWithResponses) GetAdminFeedsWithResponse(ctx context.Context, req
 
 // PutAdminFeedsFeedIdLegalStatusWithBodyWithResponse Kill switch and legal status (audit-logged)
 //
+// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+// feed can never exist or go live (422 market_restricted).
+//
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
@@ -6400,6 +6923,10 @@ func (c *ClientWithResponses) PutAdminFeedsFeedIdLegalStatusWithBodyWithResponse
 
 // PutAdminFeedsFeedIdLegalStatusWithResponse Kill switch and legal status (audit-logged)
 //
+// `disabled` is the kill switch: stream and history URLs are refused at once and the relay ends playback
+// within 60 s. `live` for a Canadian feed needs `legal_signoff_ref` (counsel sign-off). A UK or Indian
+// feed can never exist or go live (422 market_restricted).
+//
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
 // Corresponds with PUT /admin/feeds/{feed_id}/legal-status (the `PutAdminFeedsFeedIdLegalStatus` operationId).
@@ -6411,9 +6938,11 @@ func (c *ClientWithResponses) PutAdminFeedsFeedIdLegalStatusWithResponse(ctx con
 	return ParsePutAdminFeedsFeedIdLegalStatusResponse(rsp)
 }
 
-// GetAdminFlagsWithResponse performs a GET /admin/flags (the `GetAdminFlags` operationId) request.
+// GetAdminFlagsWithResponse Every feature flag with who changed it last (flag editor)
 //
 // Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/flags (the `GetAdminFlags` operationId).
 func (c *ClientWithResponses) GetAdminFlagsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminFlagsResponse, error) {
 	rsp, err := c.GetAdminFlags(ctx, reqEditors...)
 	if err != nil {
@@ -6444,21 +6973,50 @@ func (c *ClientWithResponses) PutAdminFlagsKeyWithResponse(ctx context.Context, 
 	return ParsePutAdminFlagsKeyResponse(rsp)
 }
 
-// GetAdminReviewWithResponse performs a GET /admin/review (the `GetAdminReview` operationId) request.
+// PostAdminKillSwitchWithBodyWithResponse Disable every feed of one feed, facility or market at once (audit-logged)
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+func (c *ClientWithResponses) PostAdminKillSwitchWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAdminKillSwitchResponse, error) {
+	rsp, err := c.PostAdminKillSwitchWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostAdminKillSwitchResponse(rsp)
+}
+
+// PostAdminKillSwitchWithResponse Disable every feed of one feed, facility or market at once (audit-logged)
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/kill-switch (the `PostAdminKillSwitch` operationId).
+func (c *ClientWithResponses) PostAdminKillSwitchWithResponse(ctx context.Context, body PostAdminKillSwitchJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAdminKillSwitchResponse, error) {
+	rsp, err := c.PostAdminKillSwitch(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePostAdminKillSwitchResponse(rsp)
+}
+
+// GetAdminReviewWithResponse Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
 //
 // Returns a wrapper object for the known response body format(s).
-func (c *ClientWithResponses) GetAdminReviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAdminReviewResponse, error) {
-	rsp, err := c.GetAdminReview(ctx, reqEditors...)
+//
+// Corresponds with GET /admin/review (the `GetAdminReview` operationId).
+func (c *ClientWithResponses) GetAdminReviewWithResponse(ctx context.Context, params *GetAdminReviewParams, reqEditors ...RequestEditorFn) (*GetAdminReviewResponse, error) {
+	rsp, err := c.GetAdminReview(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
 	return ParseGetAdminReviewResponse(rsp)
 }
 
-// PostAdminReviewEventIdWithBodyWithResponse performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request,
-// with any type of body and a specified content type.
+// PostAdminReviewEventIdWithBodyWithResponse Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
 //
-// Returns a wrapper object for the known response body format(s).
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 func (c *ClientWithResponses) PostAdminReviewEventIdWithBodyWithResponse(ctx context.Context, eventId openapi_types.UUID, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PostAdminReviewEventIdResponse, error) {
 	rsp, err := c.PostAdminReviewEventIdWithBody(ctx, eventId, contentType, body, reqEditors...)
 	if err != nil {
@@ -6467,8 +7025,11 @@ func (c *ClientWithResponses) PostAdminReviewEventIdWithBodyWithResponse(ctx con
 	return ParsePostAdminReviewEventIdResponse(rsp)
 }
 
-// PostAdminReviewEventIdWithResponse performs a POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId) request.
+// PostAdminReviewEventIdWithResponse Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
+//
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/review/{event_id} (the `PostAdminReviewEventId` operationId).
 func (c *ClientWithResponses) PostAdminReviewEventIdWithResponse(ctx context.Context, eventId openapi_types.UUID, body PostAdminReviewEventIdJSONRequestBody, reqEditors ...RequestEditorFn) (*PostAdminReviewEventIdResponse, error) {
 	rsp, err := c.PostAdminReviewEventId(ctx, eventId, body, reqEditors...)
 	if err != nil {
@@ -7017,6 +7578,54 @@ func ParsePutAdminFeedsFeedIdLegalStatusResponse(rsp *http.Response) (*PutAdminF
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -7036,12 +7645,26 @@ func ParseGetAdminFlagsResponse(rsp *http.Response) (*GetAdminFlagsResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Flags []Flag `json:"flags"`
+			Flags *[]AdminFlag `json:"flags,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
 
 	}
 
@@ -7059,6 +7682,89 @@ func ParsePutAdminFlagsKeyResponse(rsp *http.Response) (*PutAdminFlagsKeyRespons
 	response := &PutAdminFlagsKeyResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePostAdminKillSwitchResponse parses an HTTP response from a PostAdminKillSwitchWithResponse call
+func ParsePostAdminKillSwitchResponse(rsp *http.Response) (*PostAdminKillSwitchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PostAdminKillSwitchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			DisabledFeedIds *[]openapi_types.UUID `json:"disabled_feed_ids,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
 	}
 
 	return response, nil
@@ -7088,6 +7794,20 @@ func ParseGetAdminReviewResponse(rsp *http.Response) (*GetAdminReviewResponse, e
 		}
 		response.JSON200 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
 	}
 
 	return response, nil
@@ -7110,12 +7830,47 @@ func ParsePostAdminReviewEventIdResponse(rsp *http.Response) (*PostAdminReviewEv
 	case rsp.StatusCode == 204:
 		break // No content-type
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 409:
 		var dest Problem
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
 		response.ApplicationproblemJSON409 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 422:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON422 = &dest
 
 	}
 
@@ -7183,6 +7938,13 @@ func ParseGetAircraftIcao24FollowResponse(rsp *http.Response) (*GetAircraftIcao2
 		}
 		response.ApplicationproblemJSON402 = &dest
 
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
+
 	}
 
 	return response, nil
@@ -7217,6 +7979,13 @@ func ParseGetAircraftIcao24LogResponse(rsp *http.Response) (*GetAircraftIcao24Lo
 			return nil, err
 		}
 		response.ApplicationproblemJSON402 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON404 = &dest
 
 	}
 
@@ -7288,6 +8057,8 @@ func ParseGetAlertsResponse(rsp *http.Response) (*GetAlertsResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
+			DailyCap      *int                 `json:"daily_cap,omitempty"`
+			QuietHours    *QuietHours          `json:"quiet_hours"`
 			Subscriptions *[]AlertSubscription `json:"subscriptions,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
@@ -7316,6 +8087,13 @@ func ParsePutAlertsResponse(rsp *http.Response) (*PutAlertsResponse, error) {
 	switch {
 	case rsp.StatusCode == 204:
 		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 402:
 		var dest Problem
@@ -7441,6 +8219,19 @@ func ParsePostDevicesPushTokenResponse(rsp *http.Response) (*PostDevicesPushToke
 		HTTPResponse: rsp,
 	}
 
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
+
+	}
+
 	return response, nil
 }
 
@@ -7497,6 +8288,13 @@ func ParseGetFeedHomeResponse(rsp *http.Response) (*GetFeedHomeResponse, error) 
 			return nil, err
 		}
 		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSON400 = &dest
 
 	}
 
@@ -8077,16 +8875,19 @@ type ServerInterface interface {
 	// PutAdminFeedsFeedIdLegalStatus Kill switch and legal status (audit-logged)
 	// (PUT /admin/feeds/{feed_id}/legal-status)
 	PutAdminFeedsFeedIdLegalStatus(w http.ResponseWriter, r *http.Request, feedId FeedId)
-
+	// GetAdminFlags Every feature flag with who changed it last (flag editor)
 	// (GET /admin/flags)
 	GetAdminFlags(w http.ResponseWriter, r *http.Request)
 
 	// (PUT /admin/flags/{key})
 	PutAdminFlagsKey(w http.ResponseWriter, r *http.Request, key string)
-
+	// PostAdminKillSwitch Disable every feed of one feed, facility or market at once (audit-logged)
+	// (POST /admin/kill-switch)
+	PostAdminKillSwitch(w http.ResponseWriter, r *http.Request)
+	// GetAdminReview Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
 	// (GET /admin/review)
-	GetAdminReview(w http.ResponseWriter, r *http.Request)
-
+	GetAdminReview(w http.ResponseWriter, r *http.Request, params GetAdminReviewParams)
+	// PostAdminReviewEventId Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
 	// (POST /admin/review/{event_id})
 	PostAdminReviewEventId(w http.ResponseWriter, r *http.Request, eventId openapi_types.UUID)
 
@@ -8202,6 +9003,7 @@ func (_ Unimplemented) PutAdminFeedsFeedIdLegalStatus(w http.ResponseWriter, r *
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAdminFlags Every feature flag with who changed it last (flag editor)
 // (GET /admin/flags)
 func (_ Unimplemented) GetAdminFlags(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -8212,11 +9014,19 @@ func (_ Unimplemented) PutAdminFlagsKey(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// (GET /admin/review)
-func (_ Unimplemented) GetAdminReview(w http.ResponseWriter, r *http.Request) {
+// PostAdminKillSwitch Disable every feed of one feed, facility or market at once (audit-logged)
+// (POST /admin/kill-switch)
+func (_ Unimplemented) PostAdminKillSwitch(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// GetAdminReview Review queue. High-severity events the classifier confirmed that wait for a reviewer, oldest first.
+// (GET /admin/review)
+func (_ Unimplemented) GetAdminReview(w http.ResponseWriter, r *http.Request, params GetAdminReviewParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// PostAdminReviewEventId Confirm (publishes the event and queues events.confirmed in the same transaction) or reject. Audit-logged.
 // (POST /admin/review/{event_id})
 func (_ Unimplemented) PostAdminReviewEventId(w http.ResponseWriter, r *http.Request, eventId openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -8488,11 +9298,44 @@ func (siw *ServerInterfaceWrapper) PutAdminFlagsKey(w http.ResponseWriter, r *ht
 	handler.ServeHTTP(w, r)
 }
 
+// PostAdminKillSwitch operation middleware
+func (siw *ServerInterfaceWrapper) PostAdminKillSwitch(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PostAdminKillSwitch(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetAdminReview operation middleware
 func (siw *ServerInterfaceWrapper) GetAdminReview(w http.ResponseWriter, r *http.Request) {
 
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetAdminReviewParams
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.GetAdminReview(w, r)
+		siw.Handler.GetAdminReview(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -9635,6 +10478,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Put(options.BaseURL+"/admin/feeds/{feed_id}/legal-status", wrapper.PutAdminFeedsFeedIdLegalStatus)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/admin/kill-switch", wrapper.PostAdminKillSwitch)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/admin/flags", wrapper.GetAdminFlags)

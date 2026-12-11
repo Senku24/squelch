@@ -360,14 +360,14 @@ func TestPingErrorsAndLimits(t *testing.T) {
 	send(t, c, map[string]any{"type": "subscribe", "channel": "bbox", "bbox": jfkBbox})
 	subscribed(t, c)
 
-	// follow/unfollow/player_report are accepted silently.
+	// Without an AutoSwitch engine follow is refused; player_report is accepted silently.
 	samples := func() uint64 {
 		var m dto.Metric
 		_ = mA2E.Write(&m)
 		return m.GetHistogram().GetSampleCount()
 	}
 	before := samples()
-	send(t, c, map[string]any{"type": "follow", "icao24": "a4c2f1"})
+	expectErr(map[string]any{"type": "follow", "icao24": "a4c2f1"}, CodeUnsupportedChannel)
 	send(t, c, map[string]any{"type": "player_report", "feed_id": homeFeed, "latency_ms": 2500, "rendition": "rt"})
 	send(t, c, map[string]any{"type": "ping", "t": 7})
 	if m := read(t, c, 2*time.Second); m.Type != "pong" {

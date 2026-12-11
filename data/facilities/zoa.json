@@ -1,0 +1,15 @@
+{
+  "kind": "artcc",
+  "ident": "ZOA",
+  "geometry": {
+    "type": "FeatureCollection",
+    "features": [
+      {"type": "Feature",
+       "properties": {"name": "Oakland Center sector 33", "min_alt_ft": 0, "max_alt_ft": 60000, "frequency_khz": 132800, "feed_kind": "center"},
+       "geometry": {"type": "Polygon", "coordinates": [[[-125.0, 35.0], [-119.0, 35.0], [-119.0, 38.5], [-125.0, 38.5], [-125.0, 35.0]]]}},
+      {"type": "Feature",
+       "properties": {"name": "Oakland Center sector 14", "min_alt_ft": 0, "max_alt_ft": 60000, "frequency_khz": 133500, "feed_kind": "center"},
+       "geometry": {"type": "Polygon", "coordinates": [[[-125.0, 38.5], [-119.0, 38.5], [-119.0, 42.0], [-125.0, 42.0], [-125.0, 38.5]]]}}
+    ]
+  }
+}
