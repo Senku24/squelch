@@ -122,7 +122,9 @@ func (c *Cron) RunIfDue(ctx context.Context, force bool) (Report, bool, error) {
 	if err := conn.QueryRow(ctx, `SELECT pg_try_advisory_lock(hashtext($1))`, lockKey).Scan(&got); err != nil || !got {
 		return Report{}, false, err
 	}
-	defer func() { _, _ = conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtext($1))`, lockKey) }()
+	defer func() {
+		_, _ = conn.Exec(context.WithoutCancel(ctx), `SELECT pg_advisory_unlock(hashtext($1))`, lockKey)
+	}()
 	if !force {
 		var last time.Time
 		err := conn.QueryRow(ctx, `SELECT watermark_ts FROM retention_state WHERE kind = 'run'`).Scan(&last)
