@@ -20,9 +20,9 @@ const (
 	zoaFeed    = "30000000-0000-7000-8000-000000000005"
 )
 
-func sp(s string) *string { return &s }
+func sp(s string) *string   { return &s }
 func fp(f float64) *float64 { return &f }
-func ip(i int) *int { return &i }
+func ip(i int) *int         { return &i }
 
 func testIndex(t *testing.T) *Index {
 	t.Helper()

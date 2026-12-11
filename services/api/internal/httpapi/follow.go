@@ -136,4 +136,3 @@ func (s *Server) GetAircraftIcao24Log(w http.ResponseWriter, r *http.Request, ic
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"transmissions": out})
 }
-
