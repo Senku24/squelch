@@ -505,8 +505,11 @@ func (e *Engine) publish(ctx context.Context, s contracts.FollowState) {
 			e.log.Warn("follow state not stored", "icao24", s.Icao24, "err", err)
 		}
 	}
-	if e.sink != nil {
-		if err := e.sink(c, s); err != nil {
+	e.mu.Lock()
+	sink := e.sink
+	e.mu.Unlock()
+	if sink != nil {
+		if err := sink(c, s); err != nil {
 			e.log.Warn("follow change not published", "icao24", s.Icao24, "err", err)
 		}
 	}
@@ -575,4 +578,11 @@ func (e *Engine) Seen(icao string) bool {
 	defer e.mu.Unlock()
 	_, ok := e.pos[icao]
 	return ok
+}
+
+// SetSink replaces the publish sink (set once before Run; the app wires it after the hub).
+func (e *Engine) SetSink(s Sink) {
+	e.mu.Lock()
+	e.sink = s
+	e.mu.Unlock()
 }
