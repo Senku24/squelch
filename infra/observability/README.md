@@ -11,7 +11,7 @@ docker compose -f infra/docker-compose.yml --profile observability up -d prometh
 
 | Path | What |
 | --- | --- |
-| `prometheus/prometheus.yml` | Scrape config. Jobs: `ingest:9111`, `relay:9112`, `api:9113`, `fusion:9114`, `notifier:9117`, `events:9116`, `asr:9120`, edge `:9108` (host + file_sd), `redpanda:9644/public_metrics` |
+| `prometheus/prometheus.yml` | Scrape config. Jobs: `ingest:9111`, `relay:9112`, `api:9113`, `fusion:9114`, `notifier:9117`, `events:9116`, `asr:9115`, `clipworker:9118`, edge `:9108` (host + file_sd), `redpanda:9644/public_metrics` |
 | `prometheus/rules/recording.yml` | `squelch:*` series: air-to-ear and transcript quantiles, API error ratios over 5m/30m/1h/6h, attribution proxies, push failure ratio |
 | `prometheus/rules/alerts.yml` | 35 alerts, each with `severity` (page, ticket or warn) and a `runbook_url` under `docs/runbooks/` |
 | `alertmanager/alertmanager.yml` | Local: no receivers, plus inhibitions (RedpandaDown mutes the lag and backlog alerts it causes) |
@@ -46,7 +46,7 @@ docker compose -f infra/docker-compose.yml --profile observability up -d prometh
 
 The alerts already reference these names, and an alert stays silent while its metric is absent.
 
-- `transcript_latency_seconds`, `attribution_score`, `attribution_null_total`, `consumer_lag_messages{group="asr-*"}` from the ASR workers (`asr:9120`)
+- `transcript_latency_seconds`, `attribution_score`, `attribution_null_total`, `consumer_lag_messages{group="asr-*"}` from the ASR workers (`asr:9115`)
 - `event_review_decisions_total{decision}`, `event_review_queue_oldest_seconds{severity}` from the event worker (`events:9116`)
 - `push_sent_total{result}` from the notifier (`notifier:9117`). `result="ok"` means success
 - `listeners_concurrent{feed}` and `cdn_egress_bytes_total` (CDN log pipeline)
