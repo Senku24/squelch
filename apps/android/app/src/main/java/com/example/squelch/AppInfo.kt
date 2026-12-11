@@ -12,3 +12,10 @@ const val OSM_ATTRIBUTION = "© OpenStreetMap contributors"
 
 /** RevenueCat entitlement that unlocks every premium capability (docs/BUSINESS_LOGIC.md §5). */
 const val PREMIUM_ENTITLEMENT = "premium"
+
+/** Legal pages served by apps/web-share on the share host. */
+const val TERMS_URL = "https://${BuildConfig.SHARE_HOST}/terms"
+const val PRIVACY_URL = "https://${BuildConfig.SHARE_HOST}/privacy"
+
+/** Where Google Play manages subscriptions when RevenueCat has no management URL. */
+const val PLAY_SUBSCRIPTIONS_URL = "https://play.google.com/store/account/subscriptions"
