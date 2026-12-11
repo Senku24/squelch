@@ -58,6 +58,9 @@ class AppNavigator(private val nav: NavHostController) {
 
     fun home() = nav.navigate(HomeRoute) { popUpTo(0) { inclusive = true } }
 
+    /** After account deletion: clear the back stack and start over. */
+    fun restartOnboarding() = nav.navigate(OnboardingRoute) { popUpTo(0) { inclusive = true } }
+
     fun finishOnboarding(feedId: String?) {
         nav.navigate(HomeRoute) { popUpTo(OnboardingRoute) { inclusive = true } }
         if (feedId != null) player(feedId)
