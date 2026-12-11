@@ -1,0 +1,21 @@
+# Local Alertmanager (compose profile "observability"). Notifications go nowhere: watch alerts
+# at http://localhost:9093 or http://localhost:9090/alerts. Production uses
+# alertmanager.prod.yml with secrets mounted as files.
+route:
+  receiver: dev-null
+  group_by: [alertname, feed, job]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: dev-null
+
+inhibit_rules:
+  # Redpanda down explains the ingest backlog and consumer lag: page once.
+  - source_matchers: [alertname="RedpandaDown"]
+    target_matchers: [alertname=~"IngestBusBacklog|ConsumerLagHigh|ASRBacklog|OutboxPublishErrors"]
+  # A feed that is off air is also silent and not stalling the relay.
+  - source_matchers: [alertname="FeedOffline"]
+    target_matchers: [alertname=~"FeedSilent|RelayUpstreamDown|AudioStalled"]
+    equal: [feed]
