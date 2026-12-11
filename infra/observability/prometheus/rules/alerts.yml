@@ -1,0 +1,280 @@
+# Alerts for docs/BACKEND.md §7 and §4. Severity:
+#   page   - wakes the on-call (PagerDuty)
+#   ticket - business hours (Slack + ticket)
+#   warn   - dashboard / Slack only
+# Every alert names a runbook under docs/runbooks/. The chaos suite (tools/chaos) proves that
+# FeedOffline, ASRBacklog and RedpandaDown fire while AudioStalled stays quiet.
+groups:
+  - name: squelch-audio
+    rules:
+      - alert: AirToEarLatencyHigh
+        expr: squelch:air_to_ear_seconds:p95_10m > 6 and squelch:air_to_ear_reports:rate10m > 0.05
+        for: 10m
+        labels: { severity: page, slo: air_to_ear }
+        annotations:
+          summary: "Air-to-ear p95 is {{ $value | humanizeDuration }} (SLO < 6 s)"
+          runbook_url: docs/runbooks/audio-latency.md
+      - alert: AirToEarLatencyP50High
+        expr: squelch:air_to_ear_seconds:p50_10m > 3 and squelch:air_to_ear_reports:rate10m > 0.05
+        for: 30m
+        labels: { severity: ticket, slo: air_to_ear }
+        annotations:
+          summary: "Air-to-ear p50 is {{ $value | humanizeDuration }} (SLO < 3 s)"
+          runbook_url: docs/runbooks/audio-latency.md
+      - alert: AudioStalled
+        # A feed the relay is connected to but no longer publishes parts for. This must NOT fire
+        # when Redpanda, Postgres or the ASR workers are down: audio never waits on them.
+        expr: (squelch:relay_parts:rate1m == 0) and on (feed) (relay_upstream_connected == 1)
+        for: 1m
+        labels: { severity: page, slo: availability }
+        annotations:
+          summary: "Relay stopped publishing audio for feed {{ $labels.feed }}"
+          runbook_url: docs/runbooks/audio-latency.md
+      - alert: RelayUpstreamDown
+        expr: relay_upstream_connected == 0
+        for: 2m
+        labels: { severity: warn, slo: availability }
+        annotations:
+          summary: "Relay has no live stream from ingest for feed {{ $labels.feed }}"
+          runbook_url: docs/runbooks/feed-offline.md
+      - alert: FeedOffline
+        # BACKEND: page when a top-100 feed is offline > 2 min. Until feeds carry a rank label,
+        # every live feed counts as top-100 (the launch set is ~45 feeds).
+        expr: feed_state{state="offline"} == 1
+        for: 2m
+        labels: { severity: page, slo: availability }
+        annotations:
+          summary: "Feed {{ $labels.feed }} is off air"
+          runbook_url: docs/runbooks/feed-offline.md
+      - alert: FeedSilent
+        expr: feed_last_packet_age_seconds > 20
+        for: 1m
+        labels: { severity: warn, slo: availability }
+        annotations:
+          summary: "No audio or health from feed {{ $labels.feed }} for {{ $value | humanizeDuration }}"
+          runbook_url: docs/runbooks/feed-offline.md
+      - alert: StuckSquelch
+        expr: feed_squelch_duty_ratio > 0.8
+        for: 1m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Feed {{ $labels.feed }} squelch duty {{ $value | humanizePercentage }} (stuck open?)"
+          runbook_url: docs/runbooks/feed-offline.md
+      - alert: EdgeClockSkew
+        expr: abs(ingest_receiver_clock_offset_ms) > 500
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "Receiver {{ $labels.receiver }} clock offset {{ $value }} ms (limit 500 ms)"
+          runbook_url: docs/runbooks/feed-offline.md
+      - alert: IngestWriteFailures
+        expr: increase(ingest_write_failures_total[10m]) > 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Ingest failed to store {{ $value }} transmissions in 10 min (archive gaps)"
+          runbook_url: docs/runbooks/redpanda-down.md
+
+  - name: squelch-pipeline
+    rules:
+      - alert: RedpandaDown
+        expr: up{job="redpanda"} == 0
+        for: 1m
+        labels: { severity: page }
+        annotations:
+          summary: "Redpanda is unreachable: captions, highlights and push pause (audio continues)"
+          runbook_url: docs/runbooks/redpanda-down.md
+      - alert: IngestBusBacklog
+        # Ingest queues transmissions.closed while the broker is away; a growing queue is the
+        # in-app symptom "captions paused".
+        expr: ingest_bus_backlog_messages > 100 or increase(ingest_bus_dropped_total[5m]) > 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "Ingest cannot publish to Redpanda ({{ $value }} queued or dropped)"
+          runbook_url: docs/runbooks/redpanda-down.md
+      - alert: ASRBacklog
+        # BACKEND: ASR backlog = consumer lag > 10 s. At ~2 transmissions/s across the launch
+        # feeds, 20 messages is about 10 s.
+        expr: max by (group) (consumer_lag_messages{group=~"asr.*"}) > 20
+        for: 2m
+        labels: { severity: page, slo: transcript_latency }
+        annotations:
+          summary: "ASR consumer {{ $labels.group }} is {{ $value }} messages behind (captions delayed)"
+          runbook_url: docs/runbooks/asr-backlog.md
+      - alert: ASRWorkersDown
+        expr: up{job="asr"} == 0
+        for: 2m
+        labels: { severity: page, slo: transcript_latency }
+        annotations:
+          summary: "ASR worker {{ $labels.instance }} is down (captions degrade, audio continues)"
+          runbook_url: docs/runbooks/asr-backlog.md
+      - alert: TranscriptLatencyHigh
+        expr: squelch:transcript_latency_seconds:p95_5m > 3
+        for: 5m
+        labels: { severity: page, slo: transcript_latency }
+        annotations:
+          summary: "Transcript p95 {{ $value | humanizeDuration }} after transmission end (SLO 1.5 s)"
+          runbook_url: docs/runbooks/asr-backlog.md
+      - alert: ConsumerLagHigh
+        expr: squelch:consumer_lag_messages:max{group!~"asr.*"} > 1000
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Consumer {{ $labels.group }} on {{ $labels.topic }} is {{ $value }} messages behind"
+          runbook_url: docs/runbooks/redpanda-down.md
+      - alert: HighlightAbstainingOften
+        expr: squelch:attribution_null:ratio_rate1h > 0.6
+        for: 30m
+        labels: { severity: ticket, slo: highlight_precision }
+        annotations:
+          summary: "Attribution abstains on {{ $value | humanizePercentage }} of transmissions (ADS-B or model problem?)"
+          runbook_url: docs/runbooks/asr-backlog.md
+      - alert: HighlightLowConfidence
+        expr: squelch:attribution_low_score:ratio_rate1h > 0.3
+        for: 1h
+        labels: { severity: ticket, slo: highlight_precision }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of highlights score below 0.8: precision at risk, sample for human review"
+          runbook_url: docs/runbooks/asr-backlog.md
+      - alert: HighSeverityReviewSlow
+        # Exported by the event worker (WP10). Absent metric = no alert.
+        expr: event_review_queue_oldest_seconds{severity="high"} > 600
+        labels: { severity: page }
+        annotations:
+          summary: "High-severity event waiting {{ $value | humanizeDuration }} for review (first look < 5 min)"
+          runbook_url: docs/runbooks/incident-comms.md
+      - alert: OutboxPublishErrors
+        expr: increase(outbox_publish_errors_total[10m]) > 0
+        for: 10m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Outbox relay failing to publish to Redpanda"
+          runbook_url: docs/runbooks/redpanda-down.md
+
+  - name: squelch-fusion-privacy
+    rules:
+      - alert: AdsbLolBreakerOpen
+        expr: adsblol_breaker_state == 2
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "adsb.lol circuit breaker open: map shows own-receiver coverage only"
+          runbook_url: docs/runbooks/adsblol-outage.md
+      - alert: AdsbLolBreakerOpenLong
+        expr: adsblol_breaker_state == 2
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: "adsb.lol breaker open for over an hour"
+          runbook_url: docs/runbooks/adsblol-outage.md
+      - alert: BlocklistStale
+        # Privacy: the API gateway must hold a fresh block list before sending positions.
+        expr: time() - positions_blocklist_last_refresh_timestamp_seconds > 600
+        for: 5m
+        labels: { severity: page, slo: privacy }
+        annotations:
+          summary: "API block list is {{ $value | humanizeDuration }} old (blocked aircraft could leak)"
+          runbook_url: docs/runbooks/ladd-import-failure.md
+      - alert: BlocklistRefreshFailing
+        expr: increase(blocklist_refresh_total{result!="ok"}[15m]) > 0 and increase(blocklist_refresh_total{result="ok"}[15m]) == 0
+        for: 10m
+        labels: { severity: page, slo: privacy }
+        annotations:
+          summary: "Fusion cannot reload the block list"
+          runbook_url: docs/runbooks/ladd-import-failure.md
+      - alert: LADDImportFailed
+        expr: increase(ladd_import_total{result=~"error|refused_shrink"}[26h]) > 0
+        labels: { severity: ticket, slo: privacy }
+        annotations:
+          summary: "Nightly FAA LADD import failed or was refused ({{ $labels.result }})"
+          runbook_url: docs/runbooks/ladd-import-failure.md
+      - alert: LADDImportMissing
+        # No successful import in 26 h while fusion has been up. Local dev without
+        # LADD_SOURCE never imports; silence this alert there.
+        expr: (sum(increase(ladd_import_total{result=~"ok|skipped"}[26h])) or vector(0)) == 0 and on () (sum(up{job="fusion"}) > 0)
+        for: 1h
+        labels: { severity: ticket, slo: privacy }
+        annotations:
+          summary: "No successful LADD import in 26 h"
+          runbook_url: docs/runbooks/ladd-import-failure.md
+      - alert: FusionWriteErrors
+        expr: increase(fusion_write_errors_total[10m]) > 5 or increase(fusion_pending_dropped_total[10m]) > 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Fusion failing to write positions (replay gaps)"
+          runbook_url: docs/runbooks/adsblol-outage.md
+
+  - name: squelch-api
+    rules:
+      # Multi-window burn rates for 99.9% (error budget 0.1%), per the SRE workbook.
+      - alert: APIErrorBudgetBurnFast
+        expr: squelch:api_errors:ratio_rate1h > (14.4 * 0.001) and squelch:api_errors:ratio_rate5m > (14.4 * 0.001)
+        for: 2m
+        labels: { severity: page, slo: api_availability }
+        annotations:
+          summary: "API burning error budget 14x (1 h {{ $value | humanizePercentage }} errors)"
+          runbook_url: docs/runbooks/api-errors.md
+      - alert: APIErrorBudgetBurnSlow
+        expr: squelch:api_errors:ratio_rate6h > (6 * 0.001) and squelch:api_errors:ratio_rate30m > (6 * 0.001)
+        for: 15m
+        labels: { severity: ticket, slo: api_availability }
+        annotations:
+          summary: "API burning error budget 6x over 6 h"
+          runbook_url: docs/runbooks/api-errors.md
+      - alert: APILatencyHigh
+        expr: squelch:api_latency_seconds:p95_5m > 0.3
+        for: 10m
+        labels: { severity: ticket, slo: api_latency }
+        annotations:
+          summary: "API p95 {{ $value | humanizeDuration }} (SLO < 300 ms)"
+          runbook_url: docs/runbooks/api-errors.md
+      - alert: ServiceDown
+        expr: up{job=~"api|ingest|relay|fusion"} == 0
+        for: 2m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $labels.job }} ({{ $labels.instance }}) is not answering /metrics"
+          runbook_url: docs/runbooks/api-errors.md
+      - alert: WebSocketShedding
+        expr: squelch:ws_dropped:rate5m{type="positions"} > 0
+        for: 5m
+        labels: { severity: warn }
+        annotations:
+          summary: "WebSocket gateway shedding positions ({{ $value }}/s): scale the WS tier"
+          runbook_url: docs/runbooks/api-errors.md
+      - alert: EntitlementMismatch
+        expr: increase(entitlement_mismatch_total[1d]) > 0
+        labels: { severity: ticket }
+        annotations:
+          summary: "RevenueCat reconcile found {{ $value }} entitlement mismatches"
+          runbook_url: docs/runbooks/api-errors.md
+
+  - name: squelch-push
+    rules:
+      - alert: PushFailureRateHigh
+        expr: squelch:push_failure:ratio_rate10m > 0.05 and sum(rate(push_sent_total[10m])) > 0.1
+        for: 10m
+        labels: { severity: page }
+        annotations:
+          summary: "{{ $value | humanizePercentage }} of pushes failing (APNs/FCM outage?)"
+          runbook_url: docs/runbooks/push-provider-outage.md
+      - alert: NotifierDown
+        expr: up{job="notifier"} == 0
+        for: 5m
+        labels: { severity: ticket }
+        annotations:
+          summary: "Push notifier is down: incident pushes and day-5 trial reminders are delayed"
+          runbook_url: docs/runbooks/push-provider-outage.md
+
+  - name: squelch-cost
+    rules:
+      - alert: CDNEgressBudget
+        # 50 MB/s sustained is roughly 16k concurrent 24 kbps listeners. Tune per budget.
+        expr: sum(rate(cdn_egress_bytes_total[1h])) > 50e6
+        for: 1h
+        labels: { severity: ticket }
+        annotations:
+          summary: "CDN egress {{ $value | humanize }}B/s above budget"
+          runbook_url: docs/runbooks/incident-comms.md
