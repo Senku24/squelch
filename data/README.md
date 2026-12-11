@@ -15,3 +15,26 @@
 Do not use LiveATC, Broadcastify, FlightAware, Flightradar24 or ADS-B Exchange community data in production.
 
 Load scripts live in `tools/loaders/` (create them): `nasr_load`, `ourairports_load`, `osm_aeroway_tiles`, `faa_registry_load`, `ladd_load`, `telephony_load`.
+
+## Facility geometry (AutoSwitch)
+
+`data/facilities/<ident>.json` holds the geometry and frequencies the AutoSwitch engine
+(`services/api/internal/follow`) uses to decide which facility controls an aircraft. Each file is
+`{"kind", "ident", "geometry"}`; `geometry` is stored in `facility.geometry_geojson` and is one of:
+
+- `Point` + `radius_nm` (airport: tower radius, default 5 nm), optional `tower_ceiling_agl_ft`
+  (default 2500), `surface` (ring of `[lon, lat]`) or `surface_radius_nm` (default 2), and
+  `frequencies` (`[{kind, label, frequency_khz}]`).
+- `Circle` (`center`, `radius_nm`) or `Polygon`, with `min_alt_ft` / `max_alt_ft`.
+- `FeatureCollection` whose features carry `properties`: `role` (`surface` | `tower` | `sector`,
+  default sector), `name`, `min_alt_ft`, `max_alt_ft`, `frequency_khz`, `feed_kind`.
+
+A sector whose frequency has no live feed is a **gap**: followers see the next covered facility
+and an ETA instead of a wrong feed. Dev data is simplified (rectangles); production geometry comes
+from FAA NASR / Nav Canada (see the table above). Load with:
+
+```
+go run ./services/api/cmd/facilities -dir data/facilities   # DATABASE_URL must be set
+```
+
+`db/seed/dev.sql` carries the same geometry for the seed airports.

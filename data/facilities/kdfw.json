@@ -1,0 +1,11 @@
+{
+  "kind": "airport",
+  "ident": "KDFW",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-97.0403, 32.8998],
+    "radius_nm": 5,
+    "surface_radius_nm": 2,
+    "frequencies": [{"kind": "tower", "label": "DFW Tower", "frequency_khz": 126550}]
+  }
+}

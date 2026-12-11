@@ -1,0 +1,12 @@
+{
+  "kind": "acc",
+  "ident": "CZYZ",
+  "geometry": {
+    "type": "FeatureCollection",
+    "features": [
+      {"type": "Feature",
+       "properties": {"name": "Toronto Centre", "min_alt_ft": 0, "max_alt_ft": 60000, "frequency_khz": 134150, "feed_kind": "center"},
+       "geometry": {"type": "Polygon", "coordinates": [[[-83.0, 42.0], [-75.0, 42.0], [-75.0, 46.0], [-83.0, 46.0], [-83.0, 42.0]]]}}
+    ]
+  }
+}

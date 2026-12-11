@@ -1,0 +1,11 @@
+{
+  "kind": "airport",
+  "ident": "KATL",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-84.4277, 33.6407],
+    "radius_nm": 5,
+    "surface_radius_nm": 2,
+    "frequencies": [{"kind": "tower", "label": "ATL Tower", "frequency_khz": 119100}]
+  }
+}
