@@ -28,12 +28,12 @@ public struct RootView: View {
             if !app.isBootstrapped {
                 SplashView()
             } else if !app.prefs.onboardingComplete {
-                NavigationStack(path: $app.router.path) {
+                NavigationStack(path: Bindable(app.router).path) {
                     OnboardingView(model: OnboardingViewModel(app: app))
                         .navigationDestination(for: Route.self) { destination($0) }
                 }
             } else {
-                NavigationStack(path: $app.router.path) {
+                NavigationStack(path: Bindable(app.router).path) {
                     Group {
                         if app.edition.isAudioEdition { HomeView(model: HomeViewModel(app: app)) }
                         else { EditionHomeView(model: EditionHomeViewModel(app: app)) }
@@ -59,10 +59,10 @@ public struct RootView: View {
             }
             .animation(Theme.Motion.spring, value: app.toast)
         }
-        .sheet(item: $app.router.sheet) { sheet in
+        .sheet(item: Bindable(app.router).sheet) { sheet in
             sheetView(sheet).environment(app)
         }
-        .sheet(item: $app.router.paywall) { req in
+        .sheet(item: Bindable(app.router).paywall) { req in
             PaywallView(model: PaywallViewModel(app: app, trigger: req.trigger))
                 .environment(app)
                 .interactiveDismissDisabled(false)

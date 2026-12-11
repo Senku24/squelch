@@ -174,8 +174,19 @@ public final class AppModel {
         case .feed(let id): router.dismissSheet(); router.push(.player(feedID: id))
         case .event(let id): router.dismissSheet(); router.push(.replay(.event(id)))
         case .clip(let slug): router.present(.clip(slug: slug))
+        case .airport(let icao): router.dismissSheet(); Task { await openAirport(icao) }
         case .aircraft(let icao): router.dismissSheet(); router.push(.follow(icao24: icao))
         case .paywall: presentPaywall(.settings)
+        }
+    }
+
+    /// Airport link: the Tower feed (or first carried feed) in audio editions, else the map-only player.
+    public func openAirport(_ icao: String) async {
+        if edition.isAudioEdition, let feeds = try? await api.feeds(near: nil, airport: icao, pinned: nil, limit: 20), !feeds.isEmpty {
+            let f = feeds.first { $0.kind == "tower" } ?? feeds[0]
+            router.push(.player(feedID: f.id))
+        } else {
+            router.push(.mapOnly(airportICAO: icao))
         }
     }
 
