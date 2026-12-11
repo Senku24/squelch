@@ -15,6 +15,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/minio/minio-go/v7"
+	"github.com/redis/go-redis/v9"
 
 	contracts "github.com/squelch/squelch/packages/contracts/go"
 	"github.com/squelch/squelch/packages/edgekit/urlsign"
@@ -47,12 +48,20 @@ type Deps struct {
 	SessionLimit   int
 	Log            *slog.Logger
 	Now            func() time.Time
+
+	// WP10/WP11 (admin.go, events.go, homefeed.go, alerts.go, follow.go). All optional.
+	Admin        *auth.AdminVerifier // /v1/admin/* SSO; nil: admin refused
+	Redis        *redis.Client       // event view dedupe; nil: every view counts
+	Follow       FollowReader        // AutoSwitch engine; nil: follow unavailable (503)
+	FreeFollow   FreeFollowMeter     // free follow allowance; nil: free users get 402
+	HomeCacheTTL time.Duration       // home feed cache (0: 15 s)
 }
 
 // Server implements contracts.ServerInterface.
 type Server struct {
 	contracts.Unimplemented
-	d Deps
+	d    Deps
+	home *homeCache
 }
 
 // New returns the server.
@@ -63,7 +72,10 @@ func New(d Deps) *Server {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	return &Server{d: d}
+	if d.HomeCacheTTL <= 0 {
+		d.HomeCacheTTL = 15 * time.Second
+	}
+	return &Server{d: d, home: newHomeCache()}
 }
 
 // Handler returns the API: /v1/... routes with metrics, tracing, auth and rate limiting.
@@ -98,6 +110,10 @@ func public(r *http.Request) bool {
 
 func (s *Server) authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isAdminPath(r) { // SSO principal, not the app session (admin.go)
+			s.adminAuthenticate(w, r, next)
+			return
+		}
 		if tok := auth.Bearer(r); tok != "" && !strings.HasPrefix(r.URL.Path, "/v1/webhooks/") && r.URL.Path != wsPath {
 			c, err := s.d.Tokens.Verify(tok)
 			if err != nil {
