@@ -161,6 +161,8 @@ data class TopicPushRequest(
     @SerialName("title") val title: String,
     @SerialName("body") val body: String,
     @SerialName("deep_link") val deepLink: String,
+    @SerialName("kind") val kind: String? = null,
+    @SerialName("severity") val severity: String? = null,
 )
 
 typealias TopicFollowChange = FollowState

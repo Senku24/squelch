@@ -137,6 +137,8 @@ export interface TopicPushRequest {
   title: string;
   body: string;
   deep_link: string;
+  kind?: "event" | "trial_reminder";
+  severity?: "low" | "medium" | "high";
 }
 
 /** Payload of topic `follow.changes`. */
