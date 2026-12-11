@@ -190,10 +190,34 @@ CREATE TABLE event (
   reviewed_by   uuid,
   published_at  timestamptz,
   view_count    bigint NOT NULL DEFAULT 0,
+  quote         text CHECK (char_length(quote) <= 200),                 -- (0008)
+  callsign      text,                                                   -- (0008) as broadcast, merge key
+  rules         text[] NOT NULL DEFAULT '{}',                           -- (0008) rule ids that fired
+  rule_confidence real NOT NULL DEFAULT 0,                              -- (0008)
+  last_signal_at timestamptz,                                           -- (0008) latest merged signal
+  replay_from   timestamptz,                                            -- (0008)
+  replay_to     timestamptz,                                            -- (0008)
+  classified_at timestamptz,                                            -- (0008) set once by the classifier
+  classify_attempts integer NOT NULL DEFAULT 0 CHECK (classify_attempts >= 0), -- (0008)
+  classifier    text,                                                   -- (0008) 'llm:<model>' | 'rules'
+  llm_confidence real CHECK (llm_confidence IS NULL OR llm_confidence BETWEEN 0 AND 1), -- (0008)
+  review_requested_at timestamptz,                                      -- (0008) high severity awaiting reviewer
+  CONSTRAINT event_replay_window CHECK (replay_from IS NULL OR replay_to IS NULL OR replay_to >= replay_from), -- (0008)
   CHECK (status <> 'published' OR published_at IS NOT NULL),
   CHECK (severity <> 'high' OR status IN ('candidate', 'rejected') OR reviewed_by IS NOT NULL)
 );
 CREATE INDEX event_published ON event (published_at DESC) WHERE status = 'published';
+-- (0008) incident merging, review queue, sweeper
+CREATE INDEX event_open_icao ON event (icao24, last_signal_at DESC)
+  WHERE icao24 IS NOT NULL AND status IN ('candidate', 'confirmed', 'published');
+CREATE INDEX event_open_callsign ON event (callsign, last_signal_at DESC)
+  WHERE callsign IS NOT NULL AND status IN ('candidate', 'confirmed', 'published');
+CREATE INDEX event_open_feed ON event (feed_id, last_signal_at DESC)
+  WHERE status IN ('candidate', 'confirmed', 'published');
+CREATE INDEX event_review_queue ON event (review_requested_at)
+  WHERE status = 'candidate' AND review_requested_at IS NOT NULL;
+CREATE INDEX event_unclassified ON event (detected_at)
+  WHERE status = 'candidate' AND classified_at IS NULL;
 
 CREATE FUNCTION event_forward_only() RETURNS trigger AS $$
 BEGIN
@@ -212,6 +236,7 @@ CREATE TABLE event_transmission (
   transmission_id text NOT NULL REFERENCES transmission(id) ON DELETE CASCADE,
   PRIMARY KEY (event_id, transmission_id)
 );
+CREATE INDEX event_transmission_tx ON event_transmission (transmission_id); -- (0008)
 
 CREATE TABLE review_decision (
   id          uuid PRIMARY KEY,
@@ -369,6 +394,10 @@ CREATE TABLE flag (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- (0008) low/medium events auto-publish up to this severity: "none" | "low" | "medium"
+INSERT INTO flag (key, value) VALUES ('events_autopublish_max_severity', '"medium"'::jsonb)
+  ON CONFLICT (key) DO NOTHING;
+
 CREATE TABLE audit_log (
   id         bigserial PRIMARY KEY,
   actor_id   uuid NOT NULL,
@@ -388,6 +417,30 @@ CREATE TABLE outbox (
   sent_at    timestamptz
 );
 CREATE INDEX outbox_unsent ON outbox (id) WHERE sent_at IS NULL;
+
+-- (0008) The `events.confirmed` payload (OpenAPI Event). One definition for the worker and the API's
+-- reviewer publish path so both write identical outbox rows.
+CREATE OR REPLACE FUNCTION event_payload(e_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT jsonb_strip_nulls(jsonb_build_object(
+    'id', e.id,
+    'type', e.type,
+    'severity', e.severity,
+    'status', e.status,
+    'title', e.title,
+    'summary', e.summary,
+    'quote', e.quote,
+    'airport_icao', e.airport_icao,
+    'feed_id', e.feed_id,
+    'icao24', e.icao24,
+    'detected_at', to_char(e.detected_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'published_at', to_char(e.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'view_count', e.view_count,
+    'replay_from', to_char(e.replay_from AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'replay_to', to_char(e.replay_to AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  ))
+  FROM event e WHERE e.id = e_id
+$$;
+
 
 -- Row-level security for user-owned tables (app sets app.user_id per request).
 ALTER TABLE clip ENABLE ROW LEVEL SECURITY;
