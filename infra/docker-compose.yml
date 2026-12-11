@@ -236,6 +236,35 @@ services:
       - simcache:/home/sim/cache
     restart: unless-stopped
 
+  web-share:
+    build:
+      context: ..
+      dockerfile: apps/web-share/Dockerfile
+    environment:
+      API_BASE_URL: http://api:8080/v1
+      SITE_URL: ${WEB_SHARE_SITE_URL:-http://localhost:3100}
+      APP_SCHEME: squelch
+      IOS_TEAM_ID: ${IOS_TEAM_ID:-}
+      IOS_BUNDLE_IDS: ${IOS_BUNDLE_IDS:-}
+      ANDROID_PACKAGE_NAME: ${ANDROID_PACKAGE_NAME:-}
+      ANDROID_SHA256_CERT_FINGERPRINTS: ${ANDROID_SHA256_CERT_FINGERPRINTS:-}
+      ADMIN_OIDC_ISSUER: ${ADMIN_OIDC_ISSUER:-}
+      ADMIN_OIDC_CLIENT_ID: ${ADMIN_OIDC_CLIENT_ID:-}
+      ADMIN_OIDC_CLIENT_SECRET: ${ADMIN_OIDC_CLIENT_SECRET:-}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:-dev-admin-session-secret-change-me-0123456789}
+      # The standalone image always runs NODE_ENV=production, so the ADMIN_DEV_TOKEN bypass is off here.
+      # For admin without SSO, run `pnpm --filter web-share dev` on the host against this API.
+    ports:
+      - "3100:3100"
+    depends_on:
+      api: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3100/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
   mailpit:
     image: axllent/mailpit:v1.34.1
     ports:
