@@ -36,6 +36,7 @@ data class TopicTranscriptPartial(
     @SerialName("feed_id") val feedId: String,
     @SerialName("words") val words: List<WordTiming>,
     @SerialName("model_version") val modelVersion: String,
+    @SerialName("delayed") val delayed: Boolean? = null,
 )
 
 @Serializable
@@ -60,6 +61,7 @@ data class TopicTranscript(
     @SerialName("confidence") val confidence: Double,
     @SerialName("model_version") val modelVersion: String,
     @SerialName("rank") val rank: Int,
+    @SerialName("delayed") val delayed: Boolean? = null,
 )
 
 /** Payload of topic `attributions`. */

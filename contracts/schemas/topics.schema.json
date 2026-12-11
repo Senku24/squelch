@@ -75,6 +75,10 @@
         },
         "model_version": {
           "type": "string"
+        },
+        "delayed": {
+          "type": "boolean",
+          "description": "true when published more than ASR_DELAYED_AFTER (10 s) after the transmission ended (ASR backlog): clients show captions as delayed; audio is unaffected"
         }
       }
     },
@@ -138,6 +142,10 @@
         },
         "rank": {
           "type": "integer"
+        },
+        "delayed": {
+          "type": "boolean",
+          "description": "true when published more than ASR_DELAYED_AFTER (10 s) after the transmission ended (ASR backlog): clients show captions as delayed; audio is unaffected"
         }
       }
     },

@@ -27,6 +27,7 @@ type TopicTranscriptPartial struct {
 	FeedID         string       `json:"feed_id"`
 	Words          []WordTiming `json:"words"`
 	ModelVersion   string       `json:"model_version"`
+	Delayed        *bool        `json:"delayed,omitempty"`
 }
 
 type WordTiming struct {
@@ -49,6 +50,7 @@ type TopicTranscript struct {
 	Confidence     float64      `json:"confidence"`
 	ModelVersion   string       `json:"model_version"`
 	Rank           int          `json:"rank"`
+	Delayed        *bool        `json:"delayed,omitempty"`
 }
 
 // TopicAttribution is the payload of topic "attributions".
