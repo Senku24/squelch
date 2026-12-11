@@ -534,6 +534,11 @@ export interface paths {
                             flights?: components["schemas"]["Aircraft"][];
                             airports?: components["schemas"]["Airport"][];
                             centers?: components["schemas"]["Facility"][];
+                            /**
+                             * @description List holding the best result across types (docs/BUSINESS_LOGIC.md §9 ranking)
+                             * @enum {string}
+                             */
+                            best?: "flight" | "airport" | "center" | "none";
                         };
                     };
                 };

@@ -239,6 +239,7 @@ paths:
                   flights: { type: array, items: { $ref: "#/components/schemas/Aircraft" } }
                   airports: { type: array, items: { $ref: "#/components/schemas/Airport" } }
                   centers: { type: array, items: { $ref: "#/components/schemas/Facility" } }
+                  best: { type: string, enum: [flight, airport, center, none], description: "List holding the best result across types (docs/BUSINESS_LOGIC.md §9 ranking)" }
 
   /clips:
     post:

@@ -205,37 +205,37 @@ func (e FacilityKind) Valid() bool {
 
 // Defines values for FeedKind.
 const (
-	Approach  FeedKind = "approach"
-	Atis      FeedKind = "atis"
-	Center    FeedKind = "center"
-	Clearance FeedKind = "clearance"
-	Departure FeedKind = "departure"
-	Ground    FeedKind = "ground"
-	Other     FeedKind = "other"
-	Ramp      FeedKind = "ramp"
-	Tower     FeedKind = "tower"
+	FeedKindApproach  FeedKind = "approach"
+	FeedKindAtis      FeedKind = "atis"
+	FeedKindCenter    FeedKind = "center"
+	FeedKindClearance FeedKind = "clearance"
+	FeedKindDeparture FeedKind = "departure"
+	FeedKindGround    FeedKind = "ground"
+	FeedKindOther     FeedKind = "other"
+	FeedKindRamp      FeedKind = "ramp"
+	FeedKindTower     FeedKind = "tower"
 )
 
 // Valid indicates whether the value is a known member of the FeedKind enum.
 func (e FeedKind) Valid() bool {
 	switch e {
-	case Approach:
+	case FeedKindApproach:
 		return true
-	case Atis:
+	case FeedKindAtis:
 		return true
-	case Center:
+	case FeedKindCenter:
 		return true
-	case Clearance:
+	case FeedKindClearance:
 		return true
-	case Departure:
+	case FeedKindDeparture:
 		return true
-	case Ground:
+	case FeedKindGround:
 		return true
-	case Other:
+	case FeedKindOther:
 		return true
-	case Ramp:
+	case FeedKindRamp:
 		return true
-	case Tower:
+	case FeedKindTower:
 		return true
 	default:
 		return false
@@ -611,6 +611,30 @@ func (e GetSearchParamsType) Valid() bool {
 	case Centers:
 		return true
 	case Flights:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetSearch200JSONResponseBodyBest.
+const (
+	GetSearch200JSONResponseBodyBestAirport GetSearch200JSONResponseBodyBest = "airport"
+	GetSearch200JSONResponseBodyBestCenter  GetSearch200JSONResponseBodyBest = "center"
+	GetSearch200JSONResponseBodyBestFlight  GetSearch200JSONResponseBodyBest = "flight"
+	GetSearch200JSONResponseBodyBestNone    GetSearch200JSONResponseBodyBest = "none"
+)
+
+// Valid indicates whether the value is a known member of the GetSearch200JSONResponseBodyBest enum.
+func (e GetSearch200JSONResponseBodyBest) Valid() bool {
+	switch e {
+	case GetSearch200JSONResponseBodyBestAirport:
+		return true
+	case GetSearch200JSONResponseBodyBestCenter:
+		return true
+	case GetSearch200JSONResponseBodyBestFlight:
+		return true
+	case GetSearch200JSONResponseBodyBestNone:
 		return true
 	default:
 		return false
@@ -1106,6 +1130,9 @@ type GetSearchParams struct {
 
 // GetSearchParamsType defines parameters for GetSearch.
 type GetSearchParamsType string
+
+// GetSearch200JSONResponseBodyBest defines model for GetSearch200JSONResponseBody.Best.
+type GetSearch200JSONResponseBodyBest string
 
 // PostSessionJSONBody defines body for PostSession for application/json ContentType.
 type PostSessionJSONBody struct {
@@ -5357,17 +5384,23 @@ type GetSearchResponse struct {
 	HTTPResponse *http.Response
 	// JSON200 the response for an HTTP 200 `application/json` response
 	JSON200 *struct {
-		Airports *[]Airport  `json:"airports,omitempty"`
-		Centers  *[]Facility `json:"centers,omitempty"`
-		Flights  *[]Aircraft `json:"flights,omitempty"`
+		Airports *[]Airport `json:"airports,omitempty"`
+
+		// Best List holding the best result across types (docs/BUSINESS_LOGIC.md §9 ranking)
+		Best    *GetSearch200JSONResponseBodyBest `json:"best,omitempty"`
+		Centers *[]Facility                       `json:"centers,omitempty"`
+		Flights *[]Aircraft                       `json:"flights,omitempty"`
 	}
 }
 
 // GetJSON200 returns the response for an HTTP 200 `application/json` response
 func (r GetSearchResponse) GetJSON200() *struct {
-	Airports *[]Airport  `json:"airports,omitempty"`
-	Centers  *[]Facility `json:"centers,omitempty"`
-	Flights  *[]Aircraft `json:"flights,omitempty"`
+	Airports *[]Airport `json:"airports,omitempty"`
+
+	// Best List holding the best result across types (docs/BUSINESS_LOGIC.md §9 ranking)
+	Best    *GetSearch200JSONResponseBodyBest `json:"best,omitempty"`
+	Centers *[]Facility                       `json:"centers,omitempty"`
+	Flights *[]Aircraft                       `json:"flights,omitempty"`
 } {
 	return r.JSON200
 }
@@ -6945,9 +6978,12 @@ func ParseGetSearchResponse(rsp *http.Response) (*GetSearchResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			Airports *[]Airport  `json:"airports,omitempty"`
-			Centers  *[]Facility `json:"centers,omitempty"`
-			Flights  *[]Aircraft `json:"flights,omitempty"`
+			Airports *[]Airport `json:"airports,omitempty"`
+
+			// Best List holding the best result across types (docs/BUSINESS_LOGIC.md §9 ranking)
+			Best    *GetSearch200JSONResponseBodyBest `json:"best,omitempty"`
+			Centers *[]Facility                       `json:"centers,omitempty"`
+			Flights *[]Aircraft                       `json:"flights,omitempty"`
 		}
 		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
