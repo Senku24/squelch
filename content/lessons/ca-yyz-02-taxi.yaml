@@ -1,0 +1,14 @@
+id: ca-yyz-02-taxi
+edition: CA
+track: pushback-to-takeoff
+ordinal: 1
+title: Taxi out at Toronto
+free: true
+airport: CYYZ
+lines:
+  - { speaker: Jazz 7124, role: pilot, voice: pilot_ca_female_1, text: "Toronto Ground, Jazz 7124, gate 140, ready to taxi with information Delta." }
+  - { speaker: YYZ Ground, role: atc, voice: atc_ca_male_1, text: "Jazz 7124, Toronto Ground, runway 06 left, taxi via Alpha, Hotel, hold short of runway 06 right." }
+  - quiz: { prompt: "Where must Jazz 7124 stop?", choices: ["Short of runway 06 right", "At gate 140", "On taxiway Delta"], answer_index: 0 }
+  - { speaker: Jazz 7124, role: pilot, voice: pilot_ca_female_1, text: "Runway 06 left via Alpha, Hotel, hold short runway 06 right, Jazz 7124." }
+  - { speaker: YYZ Ground, role: atc, voice: atc_ca_male_1, text: "Jazz 7124, cross runway 06 right, contact Tower 118.7." }
+  - { speaker: Jazz 7124, role: pilot, voice: pilot_ca_female_1, text: "Cross runway 06 right, Tower 118.7, Jazz 7124." }

@@ -1,0 +1,14 @@
+id: in-del-02-landing
+edition: IN
+track: approach-and-landing
+ordinal: 1
+title: Cleared to land at Delhi
+free: true
+airport: VIDP
+lines:
+  - { speaker: Air India 101, role: pilot, voice: pilot_in_male_1, text: "Delhi Tower, Air India 101, established ILS runway 29 right." }
+  - { speaker: Delhi Tower, role: atc, voice: atc_in_female_1, text: "Air India 101, Delhi Tower, runway 29 right, cleared to land, wind 280 degrees 8 knots." }
+  - quiz: { prompt: "What must Air India 101 read back?", choices: ["Runway 29 right, cleared to land, Air India 101.", "Wind 280 degrees 8 knots, Air India 101.", "Roger, Air India 101."], answer_index: 0 }
+  - { speaker: Air India 101, role: pilot, voice: pilot_in_male_1, text: "Runway 29 right, cleared to land, Air India 101." }
+  - { speaker: Delhi Tower, role: atc, voice: atc_in_female_1, text: "Air India 101, vacate via Echo 4, contact Ground 121.75." }
+  - { speaker: Air India 101, role: pilot, voice: pilot_in_male_1, text: "Vacate via Echo 4, Ground 121.75, Air India 101." }

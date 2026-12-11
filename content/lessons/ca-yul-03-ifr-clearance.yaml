@@ -1,0 +1,13 @@
+id: ca-yul-03-ifr-clearance
+edition: CA
+track: clearance-delivery
+ordinal: 1
+title: IFR clearance at Montreal
+free: false
+airport: CYUL
+lines:
+  - { speaker: WestJet 512, role: pilot, voice: pilot_ca_male_1, text: "Montreal Clearance, WestJet 512, request IFR clearance to Calgary." }
+  - { speaker: YUL Clearance, role: atc, voice: atc_ca_female_1, text: "WestJet 512, cleared to the Calgary airport, as filed, climb 7000, squawk 4512." }
+  - quiz: { prompt: "What transponder code was assigned?", choices: ["4512", "7000", "512"], answer_index: 0 }
+  - { speaker: WestJet 512, role: pilot, voice: pilot_ca_male_1, text: "Cleared to Calgary as filed, climb 7000, squawk 4512, WestJet 512." }
+  - { speaker: YUL Clearance, role: atc, voice: atc_ca_female_1, text: "WestJet 512, readback correct, contact Ground 121.0 when ready." }
