@@ -5,7 +5,7 @@ import Observation
 public final class ReplayViewModel {
     public enum Problem: Sendable, Equatable { case none, quotaUsed, outsideWindow, audioExpired }
 
-    let app: AppModel
+    public let app: AppModel
     public let target: ReplayTarget
     public private(set) var state: LoadState = .idle
     public private(set) var event: Event?

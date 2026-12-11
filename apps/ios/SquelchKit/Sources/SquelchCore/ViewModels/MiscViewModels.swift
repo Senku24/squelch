@@ -6,7 +6,7 @@ import Observation
 public final class TranscriptViewModel {
     public enum Source: Sendable, Equatable { case feed(String), aircraft(String) }
 
-    let app: AppModel
+    public let app: AppModel
     public let source: Source
     public private(set) var state: LoadState = .idle
     public private(set) var remote: [Transmission] = []
@@ -66,7 +66,7 @@ public final class TranscriptViewModel {
 /// UK/India edition home: notice, live traffic cards, lessons, North American airports on air.
 @MainActor @Observable
 public final class EditionHomeViewModel {
-    let app: AppModel
+    public let app: AppModel
     public private(set) var airports: [Airport] = []
     public private(set) var lessons: [LessonSummary] = []
     public private(set) var onAir: [Feed] = []
@@ -101,7 +101,7 @@ public final class EditionHomeViewModel {
 
 @MainActor @Observable
 public final class AircraftSheetViewModel {
-    let app: AppModel
+    public let app: AppModel
     public let icao24: String
     public private(set) var aircraft: Aircraft?
     public private(set) var state: LoadState = .idle
@@ -125,7 +125,7 @@ public final class AircraftSheetViewModel {
 
 @MainActor @Observable
 public final class ClipViewModel {
-    let app: AppModel
+    public let app: AppModel
     public let slug: String
     public private(set) var clip: Clip?
     public private(set) var state: LoadState = .idle

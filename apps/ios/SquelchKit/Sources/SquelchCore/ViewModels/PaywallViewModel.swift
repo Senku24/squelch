@@ -5,7 +5,7 @@ import Observation
 public final class PaywallViewModel {
     public enum Phase: Sendable, Equatable { case loading, ready, purchasing, success, failed(String), alreadySubscribed(String), unavailable }
 
-    let app: AppModel
+    public let app: AppModel
     public let trigger: PaywallTrigger
     public private(set) var options: [PlanOption] = []
     public var selected: PlanOption?

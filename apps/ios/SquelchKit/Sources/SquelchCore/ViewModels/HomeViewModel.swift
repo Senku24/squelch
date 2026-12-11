@@ -5,7 +5,7 @@ import Observation
 public final class HomeViewModel {
     public enum Tab: String, Sendable, CaseIterable { case live = "Live now", near = "Near me", alerts = "Alerts" }
 
-    let app: AppModel
+    public let app: AppModel
     public var tab: Tab = .live { didSet { if tab != oldValue { Task { await load() } }; if tab == .alerts { unreadAlerts = 0 } } }
     public private(set) var state: LoadState = .idle
     public private(set) var pinned: [Feed] = []

@@ -3,7 +3,7 @@ import Observation
 
 @MainActor @Observable
 public final class SearchViewModel {
-    let app: AppModel
+    public let app: AppModel
     public var query = "" { didSet { if query != oldValue { schedule() } } }
     public var scope: SearchScope = .all { didSet { if scope != oldValue { schedule(delay: 0) } } }
     public private(set) var results = SearchResponse()

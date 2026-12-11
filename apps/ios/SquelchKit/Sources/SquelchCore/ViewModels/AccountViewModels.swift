@@ -3,7 +3,7 @@ import Observation
 
 @MainActor @Observable
 public final class LogbookViewModel {
-    let app: AppModel
+    public let app: AppModel
     public private(set) var state: LoadState = .idle
     public private(set) var logbook = Logbook()
     public init(app: AppModel) { self.app = app }
@@ -21,7 +21,7 @@ public final class LogbookViewModel {
 
 @MainActor @Observable
 public final class SettingsViewModel {
-    let app: AppModel
+    public let app: AppModel
     public private(set) var homeFeed: Feed?
     public private(set) var subscription: ActiveSubscription?
     public private(set) var saving = false
@@ -111,7 +111,7 @@ public final class SettingsViewModel {
 
 @MainActor @Observable
 public final class AirportRequestViewModel {
-    let app: AppModel
+    public let app: AppModel
     public var query: String
     public private(set) var requests: [AirportRequest] = []
     public private(set) var state: LoadState = .idle

@@ -3,7 +3,7 @@ import Observation
 
 @MainActor @Observable
 public final class FollowViewModel {
-    let app: AppModel
+    public let app: AppModel
     public let icao24: String
     public private(set) var state: LoadState = .idle
     public private(set) var aircraft: Aircraft?

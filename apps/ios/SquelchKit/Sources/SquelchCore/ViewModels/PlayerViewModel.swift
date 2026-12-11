@@ -5,7 +5,7 @@ import Observation
 /// For UK/India editions (or `audioAvailable == false`) it is the map-only player.
 @MainActor @Observable
 public final class PlayerViewModel {
-    let app: AppModel
+    public let app: AppModel
     public let feedID: String?
     public let airportICAO: String?
     public private(set) var state: LoadState = .idle

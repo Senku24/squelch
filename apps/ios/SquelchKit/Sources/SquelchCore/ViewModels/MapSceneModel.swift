@@ -18,7 +18,7 @@ public struct CameraTarget: Sendable, Equatable {
 /// Shared live-map state: positions for a bbox, interpolation, talking aircraft, camera rules.
 @MainActor @Observable
 public final class MapSceneModel {
-    let app: AppModel
+    public let app: AppModel
     public var tracks = TrackStore()
     public private(set) var center: Coordinate
     public private(set) var tower: Coordinate?

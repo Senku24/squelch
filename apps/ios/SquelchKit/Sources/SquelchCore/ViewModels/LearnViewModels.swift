@@ -3,7 +3,7 @@ import Observation
 
 @MainActor @Observable
 public final class LessonsViewModel {
-    let app: AppModel
+    public let app: AppModel
     public private(set) var lessons: [LessonSummary] = []
     public private(set) var state: LoadState = .idle
     public init(app: AppModel) { self.app = app }
@@ -34,7 +34,7 @@ public final class LessonsViewModel {
 public final class LessonPlayerViewModel {
     public enum QuizState: Sendable, Equatable { case none, asking, correct, wrong(Int) }
 
-    let app: AppModel
+    public let app: AppModel
     public let lessonID: String
     public private(set) var lesson: Lesson?
     public private(set) var state: LoadState = .idle

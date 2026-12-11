@@ -11,7 +11,7 @@ public final class OnboardingViewModel {
         case none             // nothing within 300 km: most listened + request
     }
 
-    let app: AppModel
+    public let app: AppModel
     public var step: Step = .intro
     public private(set) var state: LoadState = .idle
     public private(set) var coverage: Coverage = .unknown
