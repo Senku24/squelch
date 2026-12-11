@@ -1,0 +1,37 @@
+{
+  "version": 8,
+  "name": "Squelch Night Airport",
+  "glyphs": "",
+  "sources": {
+    "airport": { "type": "vector", "tiles": [], "minzoom": 4, "maxzoom": 15, "attribution": "© OpenStreetMap contributors" }
+  },
+  "layers": [
+    { "id": "background", "type": "background", "paint": { "background-color": "#0E1524" } },
+    { "id": "land", "type": "fill", "source": "airport", "source-layer": "landcover", "paint": { "fill-color": "#161F31" } },
+    { "id": "landuse", "type": "fill", "source": "airport", "source-layer": "landuse", "filter": ["!=", ["get", "class"], "grass"], "paint": { "fill-color": "#161F31" } },
+    { "id": "aerodrome", "type": "fill", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "aerodrome"], "paint": { "fill-color": "#1B2638" } },
+    { "id": "infield", "type": "fill", "source": "airport", "source-layer": "landuse", "filter": ["==", ["get", "class"], "grass"], "minzoom": 11, "paint": { "fill-color": "#2E5546" } },
+    { "id": "apron", "type": "fill", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "apron"], "paint": { "fill-color": "#1B2638" } },
+    { "id": "taxiway-surface", "type": "line", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "taxiway"],
+      "layout": { "line-join": "round", "line-cap": "round" },
+      "paint": { "line-color": "#2A3142", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 11, 1, 14, 6, 17, 40] } },
+    { "id": "runway-surface", "type": "line", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "runway"],
+      "layout": { "line-cap": "butt" },
+      "paint": { "line-color": "#2A3142", "line-width": ["interpolate", ["exponential", 2], ["zoom"], 9, 1.5, 12, 6, 14, 22, 17, 160] } },
+    { "id": "runway-centreline", "type": "line", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "runway"], "minzoom": 12,
+      "paint": { "line-color": "#E9EEF7", "line-width": 1.5, "line-dasharray": [9, 8] } },
+    { "id": "taxiway-centreline", "type": "line", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "taxiway"], "minzoom": 13,
+      "paint": { "line-color": "#D9A441", "line-width": 1.4 } },
+    { "id": "hold-short", "type": "line", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "holding_position"], "minzoom": 14,
+      "paint": { "line-color": "#D9A441", "line-width": 2.5 } },
+    { "id": "buildings", "type": "fill", "source": "airport", "source-layer": "building", "minzoom": 12, "paint": { "fill-color": "#252E40" } },
+    { "id": "buildings-3d", "type": "fill-extrusion", "source": "airport", "source-layer": "building", "minzoom": 14,
+      "paint": { "fill-extrusion-color": "#323C52", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 12], "fill-extrusion-opacity": 0.9 } },
+    { "id": "runway-labels", "type": "symbol", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "runway"], "minzoom": 12,
+      "layout": { "text-field": ["get", "ref"], "text-font": ["Inter Bold"], "text-size": 10, "symbol-placement": "line", "text-letter-spacing": 0.05 },
+      "paint": { "text-color": "#AEB8C8", "text-halo-color": "#0E1524", "text-halo-width": 1 } },
+    { "id": "taxiway-labels", "type": "symbol", "source": "airport", "source-layer": "aeroway", "filter": ["==", ["get", "aeroway"], "taxiway"], "minzoom": 14,
+      "layout": { "text-field": ["get", "ref"], "text-font": ["Inter Bold"], "text-size": 9, "symbol-placement": "line" },
+      "paint": { "text-color": "#D9A441", "text-halo-color": "#0E1524", "text-halo-width": 1 } }
+  ]
+}
