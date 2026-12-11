@@ -27,7 +27,7 @@ public enum Sheet: Sendable, Hashable, Identifiable {
     case settings
     case aircraft(icao24: String)
     case transcript(feedID: String)
-    case stamp(Stamp.ID)
+    case stamp(String)
     case clip(slug: String)
     public var id: String {
         switch self {
@@ -40,8 +40,6 @@ public enum Sheet: Sendable, Hashable, Identifiable {
         }
     }
 }
-
-extension Stamp: Identifiable {}
 
 public struct PaywallRequest: Sendable, Hashable, Identifiable {
     public var trigger: PaywallTrigger
