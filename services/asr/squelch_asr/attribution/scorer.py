@@ -101,8 +101,15 @@ def runway_heading(rwy: str) -> float | None:
     return float(n * 10 % 360)
 
 
-def phase_matches(feed_kind: str, phase: str | None) -> bool:
-    return phase is not None and phase in PHASES_BY_FEED.get(feed_kind, set())
+def phase_matches(feed_kind: str, phase: str | None, runway_mentioned: bool = False) -> bool:
+    """Ground<->taxi, Tower<->takeoff/landing/final, Approach<->climb/descent. Tower also owns aircraft
+    on the ground at a runway: a tower transmission naming a runway ("holding short 1R", "line up and
+    wait") matches a ground-phase aircraft."""
+    if phase is None:
+        return False
+    if feed_kind == "tower" and phase == "ground" and runway_mentioned:
+        return True
+    return phase in PHASES_BY_FEED.get(feed_kind, set())
 
 
 def aligned(c: Candidate, ctx: AttrContext, tol: float) -> bool:
@@ -123,7 +130,7 @@ def score_candidate(c: Candidate, best_callsign: str, ctx: AttrContext, params: 
         s += 0.60
     elif cs:
         s += 0.40 * jaro_winkler(cs, best)
-    if phase_matches(ctx.feed_kind, c.phase):
+    if phase_matches(ctx.feed_kind, c.phase, bool(ctx.runways)):
         s += 0.15
     if c.squawk_changed_recently and ctx.mentions_squawk:
         s += 0.10
