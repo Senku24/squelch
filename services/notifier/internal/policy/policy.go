@@ -293,7 +293,9 @@ func ReminderWorthSending(trialEndsAt, now time.Time) bool { return trialEndsAt.
 var productNames = map[string]string{"monthly": "monthly", "annual": "annual", "student_annual": "student annual"}
 
 // TrialTitle and TrialBody are the day-5 reminder copy (plain, no urgency, BUSINESS_LOGIC §6.8).
-func TrialTitle(appName string) string { return Truncate("Your "+appName+" trial ends in 2 days", MaxTitle) }
+func TrialTitle(appName string) string {
+	return Truncate("Your "+appName+" trial ends in 2 days", MaxTitle)
+}
 
 // TrialBody names the billing date in the user's zone.
 func TrialBody(product string, trialEndsAt time.Time, loc *time.Location) string {

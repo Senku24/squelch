@@ -50,7 +50,7 @@ func setup() (*fake.Store, *fake.Producer, *Fanout) {
 	pub := now.Add(-time.Minute)
 	st.Events[evID] = store.EventState{Status: "published", PublishedAt: &pub, FeedLegal: &live}
 	airport := policy.Sub{ScopeKind: "airport", ScopeValue: "KSFO", MinSeverity: "high"}
-	st.Users[u1] = &fake.User{Market: "US", Subs: []policy.Sub{airport}, Devices: []policy.Device{dev("t1")}}                     // free, airport high
+	st.Users[u1] = &fake.User{Market: "US", Subs: []policy.Sub{airport}, Devices: []policy.Device{dev("t1")}} // free, airport high
 	st.Users[u2] = &fake.User{Market: "UK", Premium: true, Subs: []policy.Sub{{ScopeKind: "event_type", ScopeValue: "bird_strike", MinSeverity: "low"}}, Devices: []policy.Device{dev("t2a"), {Token: "t2b", Platform: "android"}}}
 	st.Users[u3] = &fake.User{Market: "US", Premium: true, Subs: []policy.Sub{{ScopeKind: "airport", ScopeValue: "KJFK", MinSeverity: "low"}}, Devices: []policy.Device{dev("t3")}}
 	st.Users[u4] = &fake.User{Market: "US", Subs: []policy.Sub{airport}} // no devices
@@ -154,9 +154,13 @@ func TestNotPushed(t *testing.T) {
 	pending, killed := "pending_legal", "disabled"
 	cases := map[string]func(*fake.Store) *kgo.Record{
 		"not published": func(*fake.Store) *kgo.Record { return eventRecord(t, evID, "bird_strike", "high", "confirmed", now) },
-		"stale":         func(*fake.Store) *kgo.Record { return eventRecord(t, evID, "bird_strike", "high", "published", now.Add(-2*time.Hour)) },
-		"unknown":       func(*fake.Store) *kgo.Record { return eventRecord(t, "0193b0f3-9999-7a10-9a2b-3c4d5e6f7a8b", "bird_strike", "high", "published", now) },
-		"hijack":        func(*fake.Store) *kgo.Record { return eventRecord(t, evID, "hijack", "high", "published", now) },
+		"stale": func(*fake.Store) *kgo.Record {
+			return eventRecord(t, evID, "bird_strike", "high", "published", now.Add(-2*time.Hour))
+		},
+		"unknown": func(*fake.Store) *kgo.Record {
+			return eventRecord(t, "0193b0f3-9999-7a10-9a2b-3c4d5e6f7a8b", "bird_strike", "high", "published", now)
+		},
+		"hijack": func(*fake.Store) *kgo.Record { return eventRecord(t, evID, "hijack", "high", "published", now) },
 		"blocked aircraft": func(s *fake.Store) *kgo.Record {
 			e := s.Events[evID]
 			e.Blocked = true
