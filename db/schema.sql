@@ -101,6 +101,7 @@ CREATE TABLE transmission (
   CHECK (end_ts IS NULL OR end_ts - start_ts <= interval '120 seconds')
 );
 CREATE INDEX transmission_feed_time ON transmission (feed_id, start_ts DESC);
+CREATE INDEX transmission_start_id ON transmission (start_ts, id); -- (0005) audio retention walk
 
 CREATE FUNCTION transmission_immutable() RETURNS trigger AS $$
 BEGIN

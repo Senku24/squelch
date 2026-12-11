@@ -98,4 +98,6 @@ func (s *Server) GetMeExport(w http.ResponseWriter, r *http.Request) { s.export(
 
 // PostMeExport is the asynchronous form of the export; the export is small enough to be
 // produced inline, so the 202 body carries it.
-func (s *Server) PostMeExport(w http.ResponseWriter, r *http.Request) { s.export(w, r, http.StatusAccepted) }
+func (s *Server) PostMeExport(w http.ResponseWriter, r *http.Request) {
+	s.export(w, r, http.StatusAccepted)
+}

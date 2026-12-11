@@ -12,6 +12,7 @@ DROP INDEX IF EXISTS airport_iata;
 DROP INDEX IF EXISTS facility_name_trgm;
 DROP MATERIALIZED VIEW IF EXISTS aircraft_position_1m;   -- also removes its refresh and retention jobs
 DROP TABLE IF EXISTS retention_state;
+DROP INDEX IF EXISTS transmission_start_id;
 DROP INDEX IF EXISTS clip_user;
 DROP INDEX IF EXISTS clip_expires;
 DROP INDEX IF EXISTS clip_queue;

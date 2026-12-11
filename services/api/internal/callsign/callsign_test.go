@@ -17,17 +17,17 @@ func dir() *Directory {
 func TestCandidates(t *testing.T) {
 	d := dir()
 	for q, want := range map[string][]string{
-		"UA 574":     {"UAL574"},
-		"ua574":      {"UAL574"},
-		"UAL574":     {"UAL574"},
-		"United 574": {"UAL574"},
-		"UA0574":     {"UAL574"},
+		"UA 574":         {"UAL574"},
+		"ua574":          {"UAL574"},
+		"UAL574":         {"UAL574"},
+		"United 574":     {"UAL574"},
+		"UA0574":         {"UAL574"},
 		"Air Canada 101": {"ACA101"},
-		"6E 123":     {"IGO123"},
-		"Speedbird 9": {"BAW9"},
-		"SFO":        nil,
-		"N37513":     nil,
-		"KSFO":       nil,
+		"6E 123":         {"IGO123"},
+		"Speedbird 9":    {"BAW9"},
+		"SFO":            nil,
+		"N37513":         nil,
+		"KSFO":           nil,
 	} {
 		if got := d.Candidates(q); !slices.Equal(got, want) {
 			t.Errorf("Candidates(%q) = %v, want %v", q, got, want)

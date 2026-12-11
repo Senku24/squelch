@@ -20,6 +20,9 @@ CREATE INDEX IF NOT EXISTS clip_user ON clip (user_id, created_at DESC);
 -- Keyset watermark per retention job: every row ordered before (watermark_ts, watermark_id)
 -- has been processed (e.g. transmission audio objects deleted). Closed transmissions are
 -- immutable, so audio retention records progress here instead of updating the rows.
+-- Audio retention walks transmissions in (start_ts, id) order across feeds.
+CREATE INDEX IF NOT EXISTS transmission_start_id ON transmission (start_ts, id);
+
 CREATE TABLE IF NOT EXISTS retention_state (
   kind         text PRIMARY KEY,
   watermark_ts timestamptz NOT NULL,
