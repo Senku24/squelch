@@ -122,15 +122,23 @@ def test_go_around_vertical_profile():
 
 
 def test_runway_conflict_and_summary():
-    sc = load("go_around")
-    tr = PositionTracker(elevation_ft=lambda _la, _lo: 13)
     from _scenarios import T0
 
+    from squelch_asr.events.models import PositionMsg
+
+    sc = load("go_around")
+    tr = PositionTracker(elevation_ft=lambda _la, _lo: 13)
     for ac in sc.aircraft:
         for p in positions(ac):
             if p.ts <= T0 + timedelta(seconds=90):
                 tr.observe(p)
-    # SWA1919 very low on final while ASA331 sits on the runway near the threshold.
-    assert tr.runway_conflict(37.6188, -122.3750, T0 + timedelta(seconds=90))
+    # In go_around.yaml SWA1919 is still ~3 km out and above 400 ft: no "hold position" conflict.
+    assert not tr.runway_conflict(37.6188, -122.3750, T0 + timedelta(seconds=90))
     s = tr.summary("a9e3b2", T0, T0 + timedelta(seconds=90))
     assert "SWA1919" in s and "altitude" in s
+
+    # A departure rolling at 120 kt with another aircraft on the same runway 1 km ahead.
+    at = T0 + timedelta(seconds=100)
+    tr.observe(PositionMsg("abc123", at, 37.6150, -122.3600, 13, 120.0, on_ground=True, callsign="SKW1"))
+    tr.observe(PositionMsg("def456", at, 37.6180, -122.3700, 13, 0.0, on_ground=True, callsign="SKW2"))
+    assert tr.runway_conflict(37.6188, -122.3750, at)

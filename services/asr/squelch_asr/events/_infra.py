@@ -98,9 +98,15 @@ class Metrics:
         self.registry = registry or pc.REGISTRY
         r = self.registry
         self.candidates = pc.Counter("events_candidates_total", "Rule-stage candidates", ["type"], registry=r)
-        self.confirmed = pc.Counter("events_confirmed_total", "Candidates confirmed by the classifier", ["type"], registry=r)
-        self.rejected = pc.Counter("events_rejected_total", "Candidates rejected by the classifier", ["type"], registry=r)
-        self.published = pc.Counter("events_published_total", "Events auto-published by the worker", ["type"], registry=r)
+        self.confirmed = pc.Counter(
+            "events_confirmed_total", "Candidates confirmed by the classifier", ["type"], registry=r
+        )
+        self.rejected = pc.Counter(
+            "events_rejected_total", "Candidates rejected by the classifier", ["type"], registry=r
+        )
+        self.published = pc.Counter(
+            "events_published_total", "Events auto-published by the worker", ["type"], registry=r
+        )
         self.llm_calls = pc.Counter("llm_calls_total", "LLM classifier calls", ["result"], registry=r)
         self.llm_latency = pc.Histogram(
             "llm_latency_seconds",
@@ -109,9 +115,7 @@ class Metrics:
             registry=r,
         )
         self.lag = pc.Gauge("consumer_lag_messages", "Consumer lag", ["group", "topic"], registry=r)
-        self.messages = pc.Counter(
-            "events_messages_total", "Messages consumed", ["topic", "result"], registry=r
-        )
+        self.messages = pc.Counter("events_messages_total", "Messages consumed", ["topic", "result"], registry=r)
 
     def render(self) -> tuple[bytes, str]:
         if not self.available:
@@ -129,7 +133,7 @@ def serve_health(addr: str, ready: Callable[[], bool], metrics: Metrics) -> Thre
     host, _, port = addr.rpartition(":")
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:  # noqa: N802 - http.server API
+        def do_GET(self) -> None:
             if self.path == "/healthz":
                 self._send(200, b"ok", "text/plain")
             elif self.path == "/readyz":

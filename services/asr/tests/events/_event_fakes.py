@@ -30,7 +30,7 @@ class FakeMetric:
         self._labels: tuple[tuple[str, str], ...] = ()
         self.observed: list[float] = []
 
-    def labels(self, **kw: str) -> "FakeMetric":
+    def labels(self, **kw: str) -> FakeMetric:
         m = FakeMetric.__new__(FakeMetric)
         m.counts = self.counts
         m.observed = self.observed
@@ -111,17 +111,29 @@ class FakeStore:
     def payload(self, event_id: str) -> dict[str, Any]:
         r = self.events[event_id]
         d = {
-            "id": r.id, "type": r.type.value, "severity": r.severity.value, "status": r.status,
-            "title": r.title, "summary": r.summary, "quote": r.quote, "airport_icao": r.airport_icao,
-            "feed_id": r.feed_id, "icao24": r.icao24, "detected_at": iso(r.detected_at),
-            "published_at": iso(self.published_at.get(event_id)), "view_count": 0,
-            "replay_from": iso(r.replay_from), "replay_to": iso(r.replay_to),
+            "id": r.id,
+            "type": r.type.value,
+            "severity": r.severity.value,
+            "status": r.status,
+            "title": r.title,
+            "summary": r.summary,
+            "quote": r.quote,
+            "airport_icao": r.airport_icao,
+            "feed_id": r.feed_id,
+            "icao24": r.icao24,
+            "detected_at": iso(r.detected_at),
+            "published_at": iso(self.published_at.get(event_id)),
+            "view_count": 0,
+            "replay_from": iso(r.replay_from),
+            "replay_to": iso(r.replay_to),
         }
         return {k: v for k, v in d.items() if v is not None}
 
     # --- EventStore ---
 
-    def upsert_candidate(self, c: Candidate, incident_window: timedelta, replay_pad: timedelta, replay_max: timedelta) -> UpsertResult | None:
+    def upsert_candidate(
+        self, c: Candidate, incident_window: timedelta, replay_pad: timedelta, replay_max: timedelta
+    ) -> UpsertResult | None:
         feed_id = c.feed_id if c.feed_id in self.feeds else None
         airport = self.feeds[feed_id][1] if feed_id else None
         sig = c.signal_to or c.detected_at
@@ -130,8 +142,15 @@ class FakeStore:
             for r in self.events.values()
             if r.last_signal_at is not None and abs(r.last_signal_at - c.detected_at) <= incident_window
         ]
-        t = choose_merge_target(rows, event_type=c.type, icao24=c.icao24, callsign=c.callsign,
-                                feed_id=feed_id, at=c.detected_at, incident_window=incident_window)
+        t = choose_merge_target(
+            rows,
+            event_type=c.type,
+            icao24=c.icao24,
+            callsign=c.callsign,
+            feed_id=feed_id,
+            at=c.detected_at,
+            incident_window=incident_window,
+        )
         if t is not None:
             r = self.events[t.id]
             r.last_signal_at = max(r.last_signal_at, sig)
@@ -143,7 +162,9 @@ class FakeStore:
             r.feed_id = r.feed_id or feed_id
             r.airport_icao = r.airport_icao or airport
             r.quote = r.quote or c.quote
-            r.replay_from, r.replay_to = replay_bounds(r.replay_from, r.replay_to, c.signal_from, c.signal_to, replay_pad, replay_max)
+            r.replay_from, r.replay_to = replay_bounds(
+                r.replay_from, r.replay_to, c.signal_from, c.signal_to, replay_pad, replay_max
+            )
             if r.status == "candidate" and r.classified_at is None and outranks(c.type, r.type):
                 r.type = c.type
                 if c.severity.rank > r.severity.rank:
@@ -155,12 +176,26 @@ class FakeStore:
             if r.dedupe_key == key:  # UNIQUE conflict -> DO NOTHING
                 self._link(r.id, c.transmission_ids)
                 return UpsertResult(r.id, key, False, r.status)
-        f, to = replay_bounds(None, None, c.signal_from or c.detected_at, c.signal_to or c.detected_at, replay_pad, replay_max)
+        f, to = replay_bounds(
+            None, None, c.signal_from or c.detected_at, c.signal_to or c.detected_at, replay_pad, replay_max
+        )
         row = EventRow(
-            id=new_id(), type=c.type, severity=c.severity, status="candidate", dedupe_key=key,
-            detected_at=c.detected_at, icao24=c.icao24, callsign=c.callsign, feed_id=feed_id,
-            airport_icao=airport, rules=list(c.rules), rule_confidence=c.confidence, quote=c.quote,
-            replay_from=f, replay_to=to, last_signal_at=sig,
+            id=new_id(),
+            type=c.type,
+            severity=c.severity,
+            status="candidate",
+            dedupe_key=key,
+            detected_at=c.detected_at,
+            icao24=c.icao24,
+            callsign=c.callsign,
+            feed_id=feed_id,
+            airport_icao=airport,
+            rules=list(c.rules),
+            rule_confidence=c.confidence,
+            quote=c.quote,
+            replay_from=f,
+            replay_to=to,
+            last_signal_at=sig,
         )
         self.events[row.id] = row
         self._link(row.id, c.transmission_ids)
@@ -223,7 +258,11 @@ class FakeStore:
 
     def window(self, feed_ids: list[str], start: datetime, end: datetime) -> list[WindowLine]:
         return sorted(
-            (ln for tid, ln in self.transcripts.items() if self.transmissions[tid][2] in feed_ids and start <= ln.start_ts <= end),
+            (
+                ln
+                for tid, ln in self.transcripts.items()
+                if self.transmissions[tid][2] in feed_ids and start <= ln.start_ts <= end
+            ),
             key=lambda ln: ln.start_ts,
         )
 
@@ -256,8 +295,11 @@ class FakeStore:
 
     def stale_candidates(self, older_than: timedelta, limit: int = 50) -> list[str]:
         now = datetime.now(UTC)
-        return [r.dedupe_key for r in self.events.values()
-                if r.status == "candidate" and r.classified_at is None and r.detected_at < now - older_than][:limit]
+        return [
+            r.dedupe_key
+            for r in self.events.values()
+            if r.status == "candidate" and r.classified_at is None and r.detected_at < now - older_than
+        ][:limit]
 
     def ping(self) -> bool:
         return True

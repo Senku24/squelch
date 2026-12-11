@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import time
 from dataclasses import dataclass, field
@@ -258,7 +259,7 @@ def _as_unit(v: Any, name: str) -> float:
         f = float(v)
     except (TypeError, ValueError) as e:
         raise ClassificationParseError(f"{name} is not a number: {v!r}") from e
-    if f != f:  # NaN
+    if math.isnan(f):
         raise ClassificationParseError(f"{name} is NaN")
     return max(0.0, min(1.0, f))
 
@@ -270,7 +271,9 @@ def _quote_in_window(quote: str, ctx: ClassifyContext) -> bool:
     return any(q in normalize(ln.text) for ln in ctx.transcript)
 
 
-def parse_classification(text: str, ctx: ClassifyContext, model: str, min_confidence: float, banter_min: float) -> Classification:
+def parse_classification(
+    text: str, ctx: ClassifyContext, model: str, min_confidence: float, banter_min: float
+) -> Classification:
     """Parse and validate a model reply into a `Classification` within the database limits."""
     d = extract_json(text)
     if "is_event" not in d:

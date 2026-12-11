@@ -95,9 +95,7 @@ def choose_merge_target(
         gap = abs(at - r.last_signal_at)
         if _conflict(r.icao24, icao24) or _conflict(r.callsign, callsign):
             continue
-        same_aircraft = (icao24 is not None and r.icao24 == icao24) or (
-            callsign is not None and r.callsign == callsign
-        )
+        same_aircraft = (icao24 is not None and r.icao24 == icao24) or (callsign is not None and r.callsign == callsign)
         ok = False
         if same_aircraft and mergeable(r.type, event_type):
             ok = gap <= merge_window(r.type, event_type, incident_window)

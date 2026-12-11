@@ -104,9 +104,7 @@ PHRASE_RULES: tuple[PhraseRule, ...] = (
 )
 
 
-def match_transcript(
-    text: str, runway_conflict: Callable[[], bool] | None = None
-) -> list[RuleHit]:
+def match_transcript(text: str, runway_conflict: Callable[[], bool] | None = None) -> list[RuleHit]:
     """All rule hits for one transcript, one per event type (the most confident rule wins),
     ordered by event priority."""
     norm = normalize(text)
@@ -232,8 +230,7 @@ class PositionTracker:
             return None
         # It must have been descending into that point (a departure climbs from the ground).
         descended = any(
-            s.ts < low.ts and not s.on_ground and s.alt_ft is not None and s.alt_ft - low.alt_ft >= 200
-            for s in window
+            s.ts < low.ts and not s.on_ground and s.alt_ft is not None and s.alt_ft - low.alt_ft >= 200 for s in window
         )
         if not descended or any(s.on_ground and s.ts >= low.ts for s in window):
             return None

@@ -4,6 +4,7 @@ on the real scenario texts without a YAML dependency."""
 from __future__ import annotations
 
 import hashlib
+import itertools
 import re
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -86,14 +87,14 @@ def positions(ac: Aircraft, t0: datetime = T0, step: float = 1.0) -> list[Positi
     pts = ac.points
     out: list[PositionMsg] = []
     squawk = None
-    for a, b in zip(pts, pts[1:]):
+    for a, b in itertools.pairwise(pts):
         ta, tb = float(a["t"]), float(b["t"])
         squawk = a.get("squawk", squawk)
         t = ta
         while t < tb:
             f = (t - ta) / (tb - ta)
 
-            def lerp(k: str) -> float:
+            def lerp(k: str, a: dict[str, str] = a, b: dict[str, str] = b, f: float = f) -> float:
                 return float(a[k]) + (float(b[k]) - float(a[k])) * f
 
             out.append(
@@ -102,7 +103,7 @@ def positions(ac: Aircraft, t0: datetime = T0, step: float = 1.0) -> list[Positi
                     ts=t0 + timedelta(seconds=t),
                     lat=lerp("lat"),
                     lon=lerp("lon"),
-                    alt_ft=int(round(lerp("alt_ft"))),
+                    alt_ft=round(lerp("alt_ft")),
                     gs_kt=lerp("gs_kt"),
                     squawk=squawk,
                     callsign=ac.callsign,
@@ -114,9 +115,15 @@ def positions(ac: Aircraft, t0: datetime = T0, step: float = 1.0) -> list[Positi
     last = pts[-1]
     out.append(
         PositionMsg(
-            icao24=ac.icao24, ts=t0 + timedelta(seconds=float(last["t"])), lat=float(last["lat"]),
-            lon=float(last["lon"]), alt_ft=int(last["alt_ft"]), gs_kt=float(last["gs_kt"]),
-            squawk=last.get("squawk", squawk), callsign=ac.callsign, on_ground=last.get("on_ground") == "true",
+            icao24=ac.icao24,
+            ts=t0 + timedelta(seconds=float(last["t"])),
+            lat=float(last["lat"]),
+            lon=float(last["lon"]),
+            alt_ft=int(last["alt_ft"]),
+            gs_kt=float(last["gs_kt"]),
+            squawk=last.get("squawk", squawk),
+            callsign=ac.callsign,
+            on_ground=last.get("on_ground") == "true",
         )
     )
     return out

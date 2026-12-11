@@ -51,7 +51,7 @@ _CS_SPLIT = re.compile(r"^([A-Z]{3})(\d[0-9A-Z]*)$")
 
 
 def display_callsign(cs: str | None) -> str | None:
-    """"DAL1123" -> "DAL 1123" (airline flights). Tail-number callsigns are shown as broadcast;
+    """ "DAL1123" -> "DAL 1123" (airline flights). Tail-number callsigns are shown as broadcast;
     they are public on frequency and never joined with owner identity."""
     if not cs:
         return None

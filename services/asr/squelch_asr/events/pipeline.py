@@ -120,16 +120,22 @@ class Detector:
         self.publish = publish
         self.s = settings
         self.m = metrics
-        self.tracker = tracker or PositionTracker()
-        self.transcripts = transcripts or TranscriptCache()
-        self.attributions = attributions or AttributionCache()
+        self.tracker = tracker if tracker is not None else PositionTracker()
+        self.transcripts = transcripts if transcripts is not None else TranscriptCache()
+        self.attributions = attributions if attributions is not None else AttributionCache()
         self._banter_last: dict[str, datetime] = {}
 
     # ----- inputs -----
 
-    def on_transcript(self, msg: TranscriptMsg, trace_id: str | None = None, fallback_ts: datetime | None = None) -> list[UpsertResult]:
+    def on_transcript(
+        self, msg: TranscriptMsg, trace_id: str | None = None, fallback_ts: datetime | None = None
+    ) -> list[UpsertResult]:
         times = self.store.transmission_times([msg.transmission_id])
-        start, end = (times[msg.transmission_id][0], times[msg.transmission_id][1]) if msg.transmission_id in times else (None, None)
+        start, end = (
+            (times[msg.transmission_id][0], times[msg.transmission_id][1])
+            if msg.transmission_id in times
+            else (None, None)
+        )
         if start is None:
             # Not stored yet (or a test feed): use the message time. Replays then still land in
             # the same 120 s bucket only if the timestamp is the same; normal operation has it.
@@ -147,7 +153,10 @@ class Detector:
         icao = self._icao_for(msg.transmission_id)
         callsign = callsigns[0] if callsigns else None
         if self.store.is_blocked(icao, callsign):
-            log.info("candidate dropped: blocked aircraft", extra=log_extra(trace_id=trace_id, feed_id=msg.feed_id, transmission_id=msg.transmission_id))
+            log.info(
+                "candidate dropped: blocked aircraft",
+                extra=log_extra(trace_id=trace_id, feed_id=msg.feed_id, transmission_id=msg.transmission_id),
+            )
             return []
         cands = build_candidates(
             hits,
@@ -214,9 +223,16 @@ class Detector:
         res = self.store.upsert_candidate(c, self.s.incident_window, self.s.replay_pad, self.s.replay_max)
         if res is None:
             return None
-        extra = log_extra(trace_id=c.trace_id, feed_id=c.feed_id, event_id=res.event_id, dedupe_key=res.dedupe_key,
-                          transmission_id=c.transmission_ids[0] if c.transmission_ids else None,
-                          type=c.type.value, rules=c.rules, created=res.created)
+        extra = log_extra(
+            trace_id=c.trace_id,
+            feed_id=c.feed_id,
+            event_id=res.event_id,
+            dedupe_key=res.dedupe_key,
+            transmission_id=c.transmission_ids[0] if c.transmission_ids else None,
+            type=c.type.value,
+            rules=c.rules,
+            created=res.created,
+        )
         if res.created:
             self.m.candidates.labels(type=c.type.value).inc()
             self.publish(TOPIC_CANDIDATE, res.dedupe_key, candidate_message(res, c), c.trace_id)
@@ -244,7 +260,7 @@ class Classifier:
         self.llm = llm
         self.rules = RulesClassifier(settings.min_confidence)
         self.tracker = tracker
-        self.transcripts = transcripts or TranscriptCache()
+        self.transcripts = transcripts if transcripts is not None else TranscriptCache()
         self.clock = clock
         self.sleep = sleep
 
@@ -271,9 +287,19 @@ class Classifier:
                 cls = self.llm.classify(ctx)
             except LLMError as e:
                 if attempts < self.s.max_classify_attempts:
-                    log.warning("classifier failed; will retry", extra=log_extra(trace_id=trace_id, event_id=row.id, dedupe_key=dedupe_key, err=str(e), attempts=attempts))
+                    log.warning(
+                        "classifier failed; will retry",
+                        extra=log_extra(
+                            trace_id=trace_id, event_id=row.id, dedupe_key=dedupe_key, err=str(e), attempts=attempts
+                        ),
+                    )
                     return "retry"
-                log.warning("classifier failed; using rules", extra=log_extra(trace_id=trace_id, event_id=row.id, dedupe_key=dedupe_key, err=str(e), attempts=attempts))
+                log.warning(
+                    "classifier failed; using rules",
+                    extra=log_extra(
+                        trace_id=trace_id, event_id=row.id, dedupe_key=dedupe_key, err=str(e), attempts=attempts
+                    ),
+                )
                 cls = self.rules.classify(ctx)
         else:
             self.m.llm_calls.labels(result="skipped").inc()
@@ -282,9 +308,17 @@ class Classifier:
         outcome = self.apply(row, cls)
         log.info(
             "candidate classified",
-            extra=log_extra(trace_id=trace_id, event_id=row.id, dedupe_key=dedupe_key, feed_id=row.feed_id,
-                            type=row.type.value, outcome=outcome, classifier=cls.classifier,
-                            confidence=round(cls.confidence, 3), reason=cls.reason),
+            extra=log_extra(
+                trace_id=trace_id,
+                event_id=row.id,
+                dedupe_key=dedupe_key,
+                feed_id=row.feed_id,
+                type=row.type.value,
+                outcome=outcome,
+                classifier=cls.classifier,
+                confidence=round(cls.confidence, 3),
+                reason=cls.reason,
+            ),
         )
         return outcome
 

@@ -46,7 +46,9 @@ def make(store, settings=None, llm=None, clock_s=900):
     cache = TranscriptCache()
     tracker = PositionTracker(elevation_ft=lambda _a, _b: 13)
     det = Detector(store, rec, s, m, tracker, cache)
-    cls = Classifier(store, s, m, llm, tracker, cache, clock=lambda: T0 + timedelta(seconds=clock_s), sleep=lambda _x: None)
+    cls = Classifier(
+        store, s, m, llm, tracker, cache, clock=lambda: T0 + timedelta(seconds=clock_s), sleep=lambda _x: None
+    )
     return det, cls, rec, m
 
 

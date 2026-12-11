@@ -81,7 +81,9 @@ class Airport:
 
 
 class EventStore(Protocol):
-    def upsert_candidate(self, c: Candidate, incident_window: timedelta, replay_pad: timedelta, replay_max: timedelta) -> UpsertResult | None: ...
+    def upsert_candidate(
+        self, c: Candidate, incident_window: timedelta, replay_pad: timedelta, replay_max: timedelta
+    ) -> UpsertResult | None: ...
     def load(self, *, dedupe_key: str | None = None, event_id: str | None = None) -> EventRow | None: ...
     def record_attempt(self, event_id: str) -> int: ...
     def reject(self, event_id: str, c: Classification) -> bool: ...
@@ -123,8 +125,7 @@ def replay_bounds(
     f = min(x for x in (cur_from, new_from) if x is not None) if (cur_from or new_from) else None
     t = max(x for x in (cur_to, new_to) if x is not None) if (cur_to or new_to) else None
     if f is not None and t is not None:
-        if t < f:
-            t = f
+        t = max(t, f)
         if t - f > cap:
             t = f + cap
     return f, t
@@ -215,9 +216,7 @@ class PostgresEventStore:
                 },
             ).fetchall()
             extra = {r[0]: r for r in rows}
-            open_rows = [
-                OpenEvent(r[0], EventType(r[1]), r[2], r[3], r[4], r[5], r[6]) for r in rows
-            ]
+            open_rows = [OpenEvent(r[0], EventType(r[1]), r[2], r[3], r[4], r[5], r[6]) for r in rows]
             target = choose_merge_target(
                 open_rows,
                 event_type=c.type,
@@ -268,7 +267,9 @@ class PostgresEventStore:
                 return UpsertResult(target.id, key[0] if key else "", False, target.status)
 
             key = dedupe_key(c.type, c.subject, c.detected_at)
-            f, t = replay_bounds(None, None, c.signal_from or c.detected_at, c.signal_to or c.detected_at, replay_pad, replay_max)
+            f, t = replay_bounds(
+                None, None, c.signal_from or c.detected_at, c.signal_to or c.detected_at, replay_pad, replay_max
+            )
             eid = new_id()
             got = conn.execute(
                 """INSERT INTO event (id, type, severity, dedupe_key, status, icao24, callsign, feed_id,
@@ -278,8 +279,21 @@ class PostgresEventStore:
                    ON CONFLICT (dedupe_key) DO NOTHING
                    RETURNING id::text""",
                 (
-                    eid, c.type.value, c.severity.value, key, c.icao24, c.callsign, feed_id, airport,
-                    c.detected_at, signal_at, c.rules, c.confidence, c.quote, f, t,
+                    eid,
+                    c.type.value,
+                    c.severity.value,
+                    key,
+                    c.icao24,
+                    c.callsign,
+                    feed_id,
+                    airport,
+                    c.detected_at,
+                    signal_at,
+                    c.rules,
+                    c.confidence,
+                    c.quote,
+                    f,
+                    t,
                 ),
             ).fetchone()
             if got is None:
@@ -409,7 +423,7 @@ class PostgresEventStore:
                 v = r[0]
                 v = v if isinstance(v, str) else str(v)
                 value = v if v in AUTOPUBLISH_VALUES else "none"  # unknown values fail safe
-        except Exception:  # noqa: BLE001 - fall back to the last value or the default
+        except Exception:
             log.warning("flag read failed", exc_info=True)
             with self._lock:
                 if self._flag:

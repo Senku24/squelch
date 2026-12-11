@@ -97,9 +97,9 @@ class Worker:
                 # Malformed payload: retrying will not help.
                 self._dead_letter(group, msg, str(e), trace_id)
                 break
-            except Exception as e:  # noqa: BLE001 - transient (DB, broker): retry, then DLQ
+            except Exception as e:
                 if attempt == MAX_TRIES or self.stop.is_set():
-                    log.error("handler failed", exc_info=True, extra=log_extra(trace_id=trace_id, topic=topic, group=group))
+                    log.exception("handler failed", extra=log_extra(trace_id=trace_id, topic=topic, group=group))
                     self._dead_letter(group, msg, str(e), trace_id)
                     break
                 time.sleep(0.5 * 2 ** (attempt - 1))
@@ -116,7 +116,7 @@ class Worker:
 
     def _detect(self, topic: str, p: dict[str, Any], trace_id: str | None, msg: Any) -> None:
         if topic == "transcripts":
-            ts_type, ts_ms = msg.timestamp()
+            _ts_type, ts_ms = msg.timestamp()
             fallback = datetime.fromtimestamp(ts_ms / 1000, tz=UTC) if ts_ms and ts_ms > 0 else None
             self.detector.on_transcript(TranscriptMsg.from_payload(p), trace_id, fallback)
         elif topic == "attributions":
@@ -132,7 +132,7 @@ class Worker:
             try:
                 self.classifier.sweep()
                 self.tracker.prune(datetime.now(UTC))
-            except Exception:  # noqa: BLE001 - keep sweeping
+            except Exception:
                 log.warning("sweep failed", exc_info=True, extra=log_extra())
 
     def ready(self) -> bool:

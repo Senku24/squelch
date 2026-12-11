@@ -84,6 +84,7 @@ INCIDENT_FAMILY: frozenset[EventType] = frozenset(
     }
 )
 
+
 # Never published or pushed without a human: high severity, plus hijack explicitly (§3.1, §3.3).
 def requires_review(event_type: EventType, severity: Severity) -> bool:
     return severity is Severity.HIGH or event_type is EventType.HIJACK
@@ -169,7 +170,7 @@ class PositionMsg:
 
     @classmethod
     def from_payload(cls, p: dict[str, Any]) -> PositionMsg:
-        from .text import parse_ts, normalize_callsign
+        from .text import normalize_callsign, parse_ts
 
         def opt_int(v: Any) -> int | None:
             return int(v) if v is not None else None
