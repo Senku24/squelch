@@ -149,8 +149,8 @@ def build(scenario: dict, *, stream: bool = True, blocked: frozenset[str] = froz
     return deps, repo, store, pub, jobs, clock_now
 
 
-def run(deps, repo, jobs, clock_now, cfg: PipelineConfig = PipelineConfig()):
-    proc = Processor(deps, cfg)
+def run(deps, repo, jobs, clock_now, cfg: PipelineConfig | None = None):
+    proc = Processor(deps, cfg or PipelineConfig())
     for rec in jobs:
         clock_now["t"] = rec.job.end_epoch + 0.2
         repo.records.append(rec)

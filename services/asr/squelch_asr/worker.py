@@ -225,7 +225,7 @@ class Runner:
 
     def drop_partitions(self, tps: list[tuple[str, int]]) -> None:
         for q in (self.stream_q, self.final_q):
-            for job in q.drop(tps):
+            for _job in q.drop(tps):
                 with self._lock:
                     self._inflight -= 1
         self._gauges()

@@ -65,8 +65,10 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - CLI
     if len(argv) != 2:
         print("usage: python -m squelch_asr.eval refs.jsonl hyps.jsonl", file=sys.stderr)
         return 2
-    refs = {d["id"]: d for d in map(json.loads, open(argv[0]))}
-    hyps = {d["id"]: d for d in map(json.loads, open(argv[1]))}
+    from pathlib import Path
+
+    refs = {d["id"]: d for d in map(json.loads, Path(argv[0]).read_text().splitlines()) if d}
+    hyps = {d["id"]: d for d in map(json.loads, Path(argv[1]).read_text().splitlines()) if d}
     ids = [i for i in refs if i in hyps]
     w = wer([refs[i]["text"] for i in ids], [hyps[i]["text"] for i in ids])
     ex = CallsignExtractor(load_telephony())

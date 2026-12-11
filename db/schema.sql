@@ -123,6 +123,7 @@ CREATE TABLE transcript (
   PRIMARY KEY (transmission_id, model_version)
 );
 CREATE INDEX transcript_callsigns ON transcript USING gin (callsigns);
+CREATE INDEX transcript_rank ON transcript (transmission_id, model_rank DESC, created_at DESC);  -- (0004)
 
 -- ---------- positions ----------
 CREATE TABLE aircraft_position (
@@ -171,8 +172,24 @@ CREATE TABLE attribution (
   margin          real,
   method          text NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (transmission_id, model_version)
+  PRIMARY KEY (transmission_id, model_version),
+  CONSTRAINT attribution_icao24_format CHECK (icao24 IS NULL OR icao24 ~ '^[0-9a-f]{6}$')  -- (0004)
 );
+
+-- (0004) An attribution never names a blocked aircraft: the DB turns it into "unsure".
+CREATE FUNCTION attribution_never_blocked() RETURNS trigger AS $$
+BEGIN
+  IF NEW.icao24 IS NOT NULL AND (
+       EXISTS (SELECT 1 FROM blocked_aircraft b WHERE b.icao24 = NEW.icao24)
+       OR EXISTS (SELECT 1 FROM aircraft a JOIN blocked_aircraft b ON b.registration = a.registration
+                  WHERE a.icao24 = NEW.icao24)) THEN
+    NEW.icao24 := NULL;
+    NEW.method := NEW.method || '+blocked';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER attribution_never_blocked_trg BEFORE INSERT OR UPDATE OF icao24 ON attribution
+  FOR EACH ROW EXECUTE FUNCTION attribution_never_blocked();
 
 -- ---------- events ----------
 CREATE TABLE event (

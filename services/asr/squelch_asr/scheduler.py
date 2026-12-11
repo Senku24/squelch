@@ -10,9 +10,7 @@ import heapq
 import itertools
 import threading
 from collections.abc import Iterable
-from typing import Any, Generic, TypeVar
-
-T = TypeVar("T")
+from typing import Any
 
 
 def priority(job: Any) -> tuple[int, float]:
@@ -20,7 +18,7 @@ def priority(job: Any) -> tuple[int, float]:
     return (0 if getattr(job, "source", "live") == "live" else 1, -float(job.end_epoch))
 
 
-class NewestFirstQueue(Generic[T]):
+class NewestFirstQueue[T]:
     def __init__(self, name: str):
         self.name = name
         self._heap: list[tuple[tuple[int, float], int, T]] = []

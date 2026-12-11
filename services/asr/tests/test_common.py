@@ -64,22 +64,23 @@ def test_offset_tracker_out_of_order() -> None:
 
 
 def test_topic_validation() -> None:
-    ok = json.loads(open(_example("transmissions.closed")).read())
+    ok = _load("transmissions.closed")
     topics.validate(topics.TRANSMISSIONS_CLOSED, ok)
     for name in ("transcripts", "transcripts.partial", "attributions"):
-        topics.validate(name, json.loads(open(_example(name)).read()))
+        topics.validate(name, _load(name))
     with pytest.raises(topics.PayloadError):
-        topics.validate(topics.ATTRIBUTIONS, {**json.loads(open(_example("attributions")).read()), "icao24": "XYZ"})
+        topics.validate(topics.ATTRIBUTIONS, {**_load("attributions"), "icao24": "XYZ"})
     with pytest.raises(topics.PayloadError):
         topics.validate(topics.TRANSMISSIONS_CLOSED, {**ok, "schema_version": 2})
     with pytest.raises(topics.PayloadError):
         topics.validate(topics.TRANSCRIPTS_PARTIAL, {"schema_version": 1})
 
 
-def _example(name: str) -> str:
+def _load(name: str) -> dict:
     from pathlib import Path
 
-    return str(Path(__file__).resolve().parents[3] / "contracts" / "examples" / "topics" / f"{name}.json")
+    p = Path(__file__).resolve().parents[3] / "contracts" / "examples" / "topics" / f"{name}.json"
+    return json.loads(p.read_text())
 
 
 def test_fake_publisher_validates() -> None:
