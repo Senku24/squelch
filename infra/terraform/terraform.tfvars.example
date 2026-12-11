@@ -1,0 +1,7 @@
+# Copy to <env>.tfvars. No secrets here: secrets live in Secrets Manager and the CI secret store.
+environment         = "staging"
+region              = "us-east-1"
+relay_origin_domain = "relay-origin.staging.squelch.example"
+cdn_domain          = ""
+cdn_certificate_arn = ""
+admin_cidrs         = ["203.0.113.0/24"]
