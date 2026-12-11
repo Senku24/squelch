@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -44,6 +45,15 @@ type Config struct {
 	SlowClose    time.Duration    // 10 s with a full queue closes the connection
 	ReadLimit    int64            // 16 KiB per client message
 	Now          func() time.Time // time.Now
+
+	// Live fan-out (live.go). All optional.
+	LiveQueue          int           // 64 live frames (captions, highlights, events) per connection
+	FeedCheck          time.Duration // 15 s legal-status recheck of subscribed feeds (kill switch)
+	ShedCaptionsConns  int           // > n connections: stop captions (0 off)
+	ShedPositionsConns int           // > n connections: also thin positions to every 5th tick (0 off)
+	Follow             FollowService
+	FreeFollow         FreeFollowGate
+	Listeners          Listeners
 }
 
 func (c *Config) defaults() {
@@ -68,6 +78,12 @@ func (c *Config) defaults() {
 	if c.Now == nil {
 		c.Now = time.Now
 	}
+	if c.LiveQueue < 4 {
+		c.LiveQueue = 64
+	}
+	if c.FeedCheck <= 0 {
+		c.FeedCheck = 15 * time.Second
+	}
 	if c.Policy.FreeDelay <= 0 {
 		c.Policy.FreeDelay = 60 * time.Second
 	}
@@ -88,7 +104,7 @@ var (
 
 // Metrics returns the gateway's collectors for registration.
 func Metrics() []prometheus.Collector {
-	return []prometheus.Collector{mConns, mSent, mDropped, mSubs, mSlow, mA2E}
+	return append([]prometheus.Collector{mConns, mSent, mDropped, mSubs, mSlow, mA2E}, liveMetrics()...)
 }
 
 // Hub accepts connections and fans positions out once per tick.
@@ -102,6 +118,10 @@ type Hub struct {
 	mu     sync.Mutex
 	conns  map[*conn]struct{}
 	closed bool
+
+	live     *liveState
+	flagShed atomic.Int32
+	ticks    uint64 // tick goroutine only
 }
 
 // New returns a hub. Call Run to start the 1 Hz fan-out.
@@ -110,7 +130,7 @@ func New(cfg Config, tokens *auth.Tokens, st Store, pos Positions, log *slog.Log
 	if log == nil {
 		log = slog.New(slog.DiscardHandler)
 	}
-	return &Hub{cfg: cfg, tokens: tokens, st: st, pos: pos, log: log.With("component", "ws"), conns: map[*conn]struct{}{}}
+	return &Hub{cfg: cfg, tokens: tokens, st: st, pos: pos, log: log.With("component", "ws"), conns: map[*conn]struct{}{}, live: newLiveState()}
 }
 
 // UserHash is the log-safe identity of a user (never log raw ids or emails).
@@ -225,7 +245,13 @@ func (h *Hub) Tick(now time.Time) {
 		}
 		return v
 	}
-	for _, c := range h.snapshot() {
+	conns := h.snapshot()
+	h.expireFollows(now, conns)
+	h.ticks++
+	if h.updateShed(len(conns)) >= 2 && h.ticks%5 != 1 {
+		return // shedding: positions every 5th tick
+	}
+	for _, c := range conns {
 		c.tick(now, view)
 	}
 }

@@ -149,3 +149,7 @@ func RunBlocklist(ctx context.Context, b *Buffer, load BlockLoader, every time.D
 		}
 	}
 }
+
+// LagGauge is consumer_lag_messages{group,topic}, shared by other group-less tailers of this
+// process (internal/fanout) so the collector is registered once.
+func LagGauge() *prometheus.GaugeVec { return consumerLag }
