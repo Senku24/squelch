@@ -66,6 +66,9 @@ class AppNavigator(private val nav: NavHostController) {
     fun player(feedId: String, mapOnly: Boolean = false, airportIcao: String? = null) =
         nav.navigate(PlayerRoute(feedId, mapOnly, airportIcao)) { launchSingleTop = true }
 
+    /** Airport by ICAO: the player resolves its busiest channel (map only when it has none, e.g. UK/IN). */
+    fun airport(icao: String) = player(feedId = "", airportIcao = icao)
+
     fun follow(icao24: String) = nav.navigate(FollowRoute(icao24)) { launchSingleTop = true }
 
     fun replay(feedId: String? = null, eventId: String? = null, clipSlug: String? = null, atMs: Long? = null) =
@@ -96,6 +99,7 @@ class AppNavigator(private val nav: NavHostController) {
         is DeepLink.EventDetail -> replay(eventId = link.eventId)
         is DeepLink.ClipLink -> replay(clipSlug = link.slug)
         is DeepLink.FollowAircraft -> follow(link.icao24)
+        is DeepLink.Airport -> airport(link.icao)
         DeepLink.Paywall -> paywall(PaywallTrigger.SETTINGS)
     }
 }

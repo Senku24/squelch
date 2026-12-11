@@ -362,3 +362,6 @@ fun Dot(color: Color, modifier: Modifier = Modifier, size: Dp = 8.dp) {
 
 /** Spring used for control motion: critically damped, no overshoot. */
 fun <T> controlSpring() = spring<T>(dampingRatio = Motion.SPRING_DAMPING_RATIO, stiffness = Motion.SPRING_STIFFNESS)
+
+/** clickable with a TalkBack action label and button role. */
+fun Modifier.tap(label: String, onClick: () -> Unit): Modifier = this.clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
