@@ -1,0 +1,3 @@
+included: [Squelch, SquelchWidgets, Shared, SquelchKit/Sources, SquelchKit/Tests, SquelchSnapshotTests, SquelchUITests]
+excluded: [build, SquelchKit/.build]
+disabled_rules: [identifier_name, line_length, type_body_length, file_length, function_body_length, nesting, large_tuple, cyclomatic_complexity, statement_position]

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>aps-environment</key>
+	<string>$(SQUELCH_APS_ENVIRONMENT)</string>
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:$(SQUELCH_WEB_HOST)</string>
+	</array>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(SQUELCH_APP_GROUP)</string>
+	</array>
+</dict>
+</plist>
