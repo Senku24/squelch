@@ -88,7 +88,35 @@ func TestDetectorIgnoresShortTonesAndResetsOnGap(t *testing.T) {
 	if o := d.Push(time.Second, part); len(o) != 0 {
 		t.Fatalf("run spanned a gap: %+v", o)
 	}
-	if o := d.Push(time.Second+100*time.Millisecond, part); len(o) != 1 || o[0].Media != time.Second {
-		t.Fatalf("after gap: %+v", o)
+	// The tone was already sounding when media resumed, so its onset is unknown: not reported.
+	if o := d.Push(time.Second+100*time.Millisecond, part); len(o) != 0 {
+		t.Fatalf("tone straddling a gap reported: %+v", o)
+	}
+	// After silence, the next beep is reported at its true onset.
+	at := time.Second + 200*time.Millisecond
+	d.Push(at, make([]int16, 320*3))
+	at += 60 * time.Millisecond
+	beep := sine(320*10, 700, 0.25, 16000, 0)
+	if o := d.Push(at, beep); len(o) != 1 || o[0].Media != at {
+		t.Fatalf("beep after gap: %+v", o)
+	}
+}
+
+// Playback that starts in the middle of a beep must not report the truncated tone: its onset
+// would be the start position, not the beep's, and the beep would be mislabelled.
+func TestDetectorIgnoresBeepInProgressAtStart(t *testing.T) {
+	const sr = 16000
+	d := New(sr, BeepFreqs())
+	var stream []int16
+	stream = append(stream, sine(320*10, 1750, 0.25, sr, 0)...) // 200 ms tail of a beep already sounding
+	stream = append(stream, make([]int16, 320*35)...)           // 700 ms silence
+	stream = append(stream, sine(320*15, 700, 0.25, sr, 0)...)  // next beep, 300 ms
+	stream = append(stream, make([]int16, 320*5)...)
+	var got []Onset
+	for p := 0; p < len(stream); p += 320 {
+		got = append(got, d.Push(time.Duration(p)*time.Second/sr, stream[p:p+320])...)
+	}
+	if len(got) != 1 || got[0].FreqHz != 700 || got[0].Media != 900*time.Millisecond {
+		t.Fatalf("onsets %+v, want one 700 Hz beep at 900 ms", got)
 	}
 }
