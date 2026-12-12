@@ -1,0 +1,42 @@
+[Unit]
+Description=Squelch edge daemon (airband audio + ADS-B uplink)
+Documentation=file:///usr/share/doc/squelch-edge/README.md
+Wants=network-online.target time-sync.target
+After=network-online.target time-sync.target readsb.service
+
+[Service]
+Type=notify
+NotifyAccess=main
+ExecStart=/usr/local/bin/squelch-edge -config /etc/squelch-edge/edge.yaml
+# The daemon pings the watchdog only while its feed pipelines and uplink loop are alive.
+WatchdogSec=30
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+User=squelch-edge
+Group=squelch-edge
+SupplementaryGroups=plugdev
+StateDirectory=squelch-edge
+StateDirectoryMode=0750
+ConfigurationDirectory=squelch-edge
+ConfigurationDirectoryMode=0750
+
+# Hardening. SDR dongles need /dev/bus/usb; everything else is read-only.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+DeviceAllow=char-usb_device rw
+DevicePolicy=closed
+
+[Install]
+WantedBy=multi-user.target

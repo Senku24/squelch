@@ -16,6 +16,7 @@ bin/
 .next/
 DerivedData/
 .build/
+.gradle/
 *.ipa
 *.apk
 *.aab
@@ -39,3 +40,9 @@ DerivedData/
 # Simulator dev PKI output (deterministic, regenerate with make sim-certs)
 tools/simulator/certs/*
 !tools/simulator/certs/README.md
+
+# Latency harness output (make latency)
+.latency/
+
+# Python packaging
+*.egg-info/

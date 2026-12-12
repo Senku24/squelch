@@ -1,0 +1,14 @@
+id: in-bom-04-ifly-taxi
+edition: IN
+track: pushback-to-takeoff
+ordinal: 4
+title: Taxi and line up at Mumbai
+free: false
+airport: VABB
+lines:
+  - { speaker: IFLY 234, role: pilot, voice: pilot_in_female_1, text: "Mumbai Ground, IFLY 234, bay 61, request taxi." }
+  - { speaker: Mumbai Ground, role: atc, voice: atc_in_male_1, text: "IFLY 234, taxi to holding point runway 27 via Golf, Alpha, QNH 1008." }
+  - { speaker: IFLY 234, role: pilot, voice: pilot_in_female_1, text: "Taxi to holding point runway 27 via Golf, Alpha, QNH 1008, IFLY 234." }
+  - quiz: { prompt: "What is the QNH?", choices: ["1008", "234", "27"], answer_index: 0 }
+  - { speaker: Mumbai Ground, role: atc, voice: atc_in_male_1, text: "IFLY 234, contact Tower 118.1." }
+  - { speaker: IFLY 234, role: pilot, voice: pilot_in_female_1, text: "Tower 118.1, IFLY 234." }

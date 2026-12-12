@@ -1,0 +1,17 @@
+{
+  "kind": "airport",
+  "ident": "KSFO",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-122.3790, 37.6213],
+    "radius_nm": 5,
+    "tower_ceiling_agl_ft": 2500,
+    "surface": [[-122.395, 37.605], [-122.355, 37.605], [-122.355, 37.635], [-122.395, 37.635], [-122.395, 37.605]],
+    "frequencies": [
+      {"kind": "tower", "label": "SFO Tower", "frequency_khz": 120500},
+      {"kind": "ground", "label": "SFO Ground", "frequency_khz": 121800},
+      {"kind": "clearance", "label": "SFO Clearance", "frequency_khz": 118200},
+      {"kind": "atis", "label": "SFO ATIS", "frequency_khz": 118850}
+    ]
+  }
+}

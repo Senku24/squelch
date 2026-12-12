@@ -1,0 +1,11 @@
+{
+  "kind": "airport",
+  "ident": "KJFK",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-73.7781, 40.6413],
+    "radius_nm": 5,
+    "surface_radius_nm": 2,
+    "frequencies": [{"kind": "tower", "label": "JFK Tower", "frequency_khz": 119100}]
+  }
+}

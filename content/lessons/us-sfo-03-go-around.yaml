@@ -1,0 +1,15 @@
+id: us-sfo-03-go-around
+edition: US
+track: approach-and-landing
+ordinal: 2
+title: Going around at San Francisco
+free: false
+airport: KSFO
+lines:
+  - { speaker: SFO Tower, role: atc, voice: atc_us_female_1, text: "Southwest 1919, go around, traffic on the runway." }
+  - { speaker: Southwest 1919, role: pilot, voice: pilot_us_female_1, text: "Going around, Southwest 1919." }
+  - { speaker: SFO Tower, role: atc, voice: atc_us_female_1, text: "Southwest 1919, fly runway heading, climb and maintain 3000." }
+  - quiz: { prompt: "What altitude was Southwest 1919 assigned?", choices: ["3,000 feet", "1,919 feet", "Runway heading"], answer_index: 0 }
+  - { speaker: Southwest 1919, role: pilot, voice: pilot_us_female_1, text: "Runway heading, climb and maintain 3000, Southwest 1919." }
+  - { speaker: SFO Tower, role: atc, voice: atc_us_female_1, text: "Southwest 1919, contact NorCal Approach 135.65." }
+  - { speaker: Southwest 1919, role: pilot, voice: pilot_us_female_1, text: "Approach 135.65, Southwest 1919." }

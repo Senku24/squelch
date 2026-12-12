@@ -1,0 +1,10 @@
+{
+  "name": "@squelch/openapi-ts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Isolates openapi-typescript with TypeScript 5: it drives the compiler API, which TypeScript 7 (native) does not ship. Used by packages/contracts/scripts/generate.mjs.",
+  "dependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9.3"
+  }
+}

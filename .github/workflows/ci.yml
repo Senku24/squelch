@@ -9,18 +9,16 @@ jobs:
   contracts:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # version from package.json "packageManager"
+      - uses: actions/setup-node@v7
         with:
-          version: 9
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+          node-version-file: .nvmrc
           cache: pnpm
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.23"
-      - run: pnpm install --frozen-lockfile || pnpm install
+          go-version: "1.27"
+      - run: pnpm install --frozen-lockfile
       - run: make contracts
       - name: Generated contracts are committed and up to date
         run: |
@@ -30,29 +28,42 @@ jobs:
       - run: pnpm --filter @squelch/contracts lint
       - run: cd packages/contracts/go && go vet ./... && go test ./...
 
+  contracts-kotlin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: "9.9.3"
+      - run: cd packages/contracts/kotlin && gradle --no-daemon build
+
   go:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.23"
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+          go-version: "1.27"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libopus-dev
       - run: cd packages/edgekit && go vet ./... && go test -race ./...
       - run: |
-          for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/loaders; do
+          for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders; do
             if [ -f "$mod/go.mod" ]; then
-              (cd "$mod" && go vet ./... && go test ./...)
+              (cd "$mod" && go vet ./... && go test -short -race ./...)
             fi
           done
 
   python:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: |
           if [ -f services/asr/pyproject.toml ]; then
             pip install -e "services/asr[dev]"
@@ -63,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: timescale/timescaledb:latest-pg16
+        image: timescale/timescaledb:2.32.2-pg18
         env:
           POSTGRES_USER: squelch
           POSTGRES_PASSWORD: squelch
@@ -76,7 +87,7 @@ jobs:
           --health-timeout=5s
           --health-retries=10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: |
           sudo apt-get update && sudo apt-get install -y postgresql-client
           for f in db/migrations/*.up.sql; do
@@ -88,14 +99,26 @@ jobs:
   simulator-e2e:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
-          go-version: "1.23"
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+          go-version: "1.27"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng libopus-dev
       - run: make e2e SIM_TTS=espeak-ng SIM_SPEED=20
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: simulator-e2e-reports
           path: .e2e-reports/
+
+  stack-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.27"
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng libopus-dev postgresql-client
+      - run: make e2e-stack SIM_TTS=espeak-ng SIM_SPEED=10
+      - if: failure()
+        run: docker compose -f infra/docker-compose.yml logs --tail=200

@@ -1,0 +1,15 @@
+id: uk-egll-02-pushback
+edition: UK
+track: pushback-to-takeoff
+ordinal: 1
+title: Pushback and start at Heathrow
+free: true
+airport: EGLL
+lines:
+  - { speaker: Virgin 3, role: pilot, voice: pilot_uk_female_1, text: "Heathrow Ground, Virgin 3, stand 336, request push and start, information Golf, QNH 1013." }
+  - { speaker: Heathrow Ground, role: atc, voice: atc_uk_male_1, text: "Virgin 3, Heathrow Ground, push and start approved, face east." }
+  - quiz: { prompt: "Which way will the aircraft face after the push?", choices: ["East", "West", "Towards stand 336"], answer_index: 0 }
+  - { speaker: Virgin 3, role: pilot, voice: pilot_uk_female_1, text: "Push and start approved, face east, Virgin 3." }
+  - { speaker: Virgin 3, role: pilot, voice: pilot_uk_female_1, text: "Virgin 3, request taxi." }
+  - { speaker: Heathrow Ground, role: atc, voice: atc_uk_male_1, text: "Virgin 3, taxi to holding point Alpha 1 runway 27 right via Alpha." }
+  - { speaker: Virgin 3, role: pilot, voice: pilot_uk_female_1, text: "Taxi holding point Alpha 1 runway 27 right via Alpha, Virgin 3." }

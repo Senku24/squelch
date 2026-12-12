@@ -1,0 +1,4 @@
+SquelchKit/.build/
+build/
+*.xcodeproj/
+Config/Secrets.xcconfig

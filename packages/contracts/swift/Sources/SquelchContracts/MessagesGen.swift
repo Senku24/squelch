@@ -39,13 +39,15 @@ public struct TopicTranscriptPartial: Codable, Sendable, Equatable {
     public var feedId: String
     public var words: [WordTiming]
     public var modelVersion: String
+    public var delayed: Bool?
 
-    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, words: [WordTiming], modelVersion: String) {
+    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, words: [WordTiming], modelVersion: String, delayed: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.transmissionId = transmissionId
         self.feedId = feedId
         self.words = words
         self.modelVersion = modelVersion
+        self.delayed = delayed
     }
 
     enum CodingKeys: String, CodingKey {
@@ -54,6 +56,7 @@ public struct TopicTranscriptPartial: Codable, Sendable, Equatable {
         case feedId = "feed_id"
         case words
         case modelVersion = "model_version"
+        case delayed
     }
 }
 
@@ -91,8 +94,9 @@ public struct TopicTranscript: Codable, Sendable, Equatable {
     public var confidence: Double
     public var modelVersion: String
     public var rank: Int
+    public var delayed: Bool?
 
-    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, text: String, words: [WordTiming], speakerRole: String, speakerLabel: String? = nil, callsigns: [String], confidence: Double, modelVersion: String, rank: Int) {
+    public init(schemaVersion: Int = 1, transmissionId: String, feedId: String, text: String, words: [WordTiming], speakerRole: String, speakerLabel: String? = nil, callsigns: [String], confidence: Double, modelVersion: String, rank: Int, delayed: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.transmissionId = transmissionId
         self.feedId = feedId
@@ -104,6 +108,7 @@ public struct TopicTranscript: Codable, Sendable, Equatable {
         self.confidence = confidence
         self.modelVersion = modelVersion
         self.rank = rank
+        self.delayed = delayed
     }
 
     enum CodingKeys: String, CodingKey {
@@ -118,6 +123,7 @@ public struct TopicTranscript: Codable, Sendable, Equatable {
         case confidence
         case modelVersion = "model_version"
         case rank
+        case delayed
     }
 }
 
@@ -167,8 +173,11 @@ public struct TopicPositionRaw: Codable, Sendable, Equatable {
     public var callsign: String?
     public var onGround: Bool
     public var source: String
+    public var registration: String?
+    public var typeCode: String?
+    public var category: String?
 
-    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, source: String) {
+    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, source: String, registration: String? = nil, typeCode: String? = nil, category: String? = nil) {
         self.schemaVersion = schemaVersion
         self.icao24 = icao24
         self.ts = ts
@@ -182,6 +191,9 @@ public struct TopicPositionRaw: Codable, Sendable, Equatable {
         self.callsign = callsign
         self.onGround = onGround
         self.source = source
+        self.registration = registration
+        self.typeCode = typeCode
+        self.category = category
     }
 
     enum CodingKeys: String, CodingKey {
@@ -198,6 +210,9 @@ public struct TopicPositionRaw: Codable, Sendable, Equatable {
         case callsign
         case onGround = "on_ground"
         case source
+        case registration
+        case typeCode = "type_code"
+        case category
     }
 }
 
@@ -217,8 +232,10 @@ public struct TopicPositionFused: Codable, Sendable, Equatable {
     public var onGround: Bool
     public var phase: String
     public var category: String?
+    public var source: String?
+    public var typeCode: String?
 
-    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, phase: String, category: String? = nil) {
+    public init(schemaVersion: Int = 1, icao24: String, ts: String, lat: Double, lon: Double, altFt: Int? = nil, gsKt: Double? = nil, trackDeg: Double? = nil, vrateFpm: Int? = nil, squawk: String? = nil, callsign: String? = nil, onGround: Bool, phase: String, category: String? = nil, source: String? = nil, typeCode: String? = nil) {
         self.schemaVersion = schemaVersion
         self.icao24 = icao24
         self.ts = ts
@@ -233,6 +250,8 @@ public struct TopicPositionFused: Codable, Sendable, Equatable {
         self.onGround = onGround
         self.phase = phase
         self.category = category
+        self.source = source
+        self.typeCode = typeCode
     }
 
     enum CodingKeys: String, CodingKey {
@@ -250,6 +269,8 @@ public struct TopicPositionFused: Codable, Sendable, Equatable {
         case onGround = "on_ground"
         case phase
         case category
+        case source
+        case typeCode = "type_code"
     }
 }
 
@@ -323,14 +344,16 @@ public struct TopicEntitlementChange: Codable, Sendable, Equatable {
     public var status: String
     public var expiresAt: String?
     public var trialEndsAt: String?
+    public var willRenew: Bool?
 
-    public init(schemaVersion: Int = 1, userId: String, product: String, status: String, expiresAt: String? = nil, trialEndsAt: String? = nil) {
+    public init(schemaVersion: Int = 1, userId: String, product: String, status: String, expiresAt: String? = nil, trialEndsAt: String? = nil, willRenew: Bool? = nil) {
         self.schemaVersion = schemaVersion
         self.userId = userId
         self.product = product
         self.status = status
         self.expiresAt = expiresAt
         self.trialEndsAt = trialEndsAt
+        self.willRenew = willRenew
     }
 
     enum CodingKeys: String, CodingKey {
@@ -340,6 +363,7 @@ public struct TopicEntitlementChange: Codable, Sendable, Equatable {
         case status
         case expiresAt = "expires_at"
         case trialEndsAt = "trial_ends_at"
+        case willRenew = "will_renew"
     }
 }
 
@@ -351,14 +375,18 @@ public struct TopicPushRequest: Codable, Sendable, Equatable {
     public var title: String
     public var body: String
     public var deepLink: String
+    public var kind: String?
+    public var severity: String?
 
-    public init(schemaVersion: Int = 1, eventId: String, userId: String, title: String, body: String, deepLink: String) {
+    public init(schemaVersion: Int = 1, eventId: String, userId: String, title: String, body: String, deepLink: String, kind: String? = nil, severity: String? = nil) {
         self.schemaVersion = schemaVersion
         self.eventId = eventId
         self.userId = userId
         self.title = title
         self.body = body
         self.deepLink = deepLink
+        self.kind = kind
+        self.severity = severity
     }
 
     enum CodingKeys: String, CodingKey {
@@ -368,6 +396,8 @@ public struct TopicPushRequest: Codable, Sendable, Equatable {
         case title
         case body
         case deepLink = "deep_link"
+        case kind
+        case severity
     }
 }
 

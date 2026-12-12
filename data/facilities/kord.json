@@ -1,0 +1,11 @@
+{
+  "kind": "airport",
+  "ident": "KORD",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-87.9073, 41.9742],
+    "radius_nm": 5,
+    "surface_radius_nm": 2,
+    "frequencies": [{"kind": "tower", "label": "ORD Tower", "frequency_khz": 120750}]
+  }
+}

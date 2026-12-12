@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "squelch-asr"
+version = "0.8.0"
+description = "Squelch ASR, aviation text normalisation, speaker role and aircraft attribution workers"
+requires-python = ">=3.12"
+dependencies = [
+  "faster-whisper>=1.1",
+  "confluent-kafka>=2.6",
+  "psycopg[binary,pool]>=3.2",
+  "psycopg-pool>=3.2",
+  "httpx>=0.28",
+  "boto3>=1.35",
+  "fastapi>=0.115",
+  "uvicorn>=0.32",
+  "prometheus-client>=0.21",
+  "pyyaml>=6.0",
+  "numpy>=2.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.8"]
+
+[project.scripts]
+squelch-asr = "squelch_asr.worker:main"
+squelch-label-export = "squelch_asr.label_export:main"
+
+[tool.setuptools.packages.find]
+include = ["squelch_asr*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = ["E501", "SIM108"]

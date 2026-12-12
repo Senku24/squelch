@@ -1,0 +1,26 @@
+DROP INDEX IF EXISTS push_ledger_user;
+DROP INDEX IF EXISTS stamp_award_user;
+DROP INDEX IF EXISTS listening_session_feed;
+DROP INDEX IF EXISTS listening_session_user;
+ALTER TABLE listening_session DROP COLUMN IF EXISTS tz;
+DROP TABLE IF EXISTS stamp_def;
+DROP INDEX IF EXISTS lesson_edition_track;
+DROP INDEX IF EXISTS airport_request_airport;
+DROP TABLE IF EXISTS airline;
+DROP INDEX IF EXISTS aircraft_registration_upper;
+DROP INDEX IF EXISTS airport_iata;
+DROP INDEX IF EXISTS facility_name_trgm;
+DROP MATERIALIZED VIEW IF EXISTS aircraft_position_1m;   -- also removes its refresh and retention jobs
+DROP TABLE IF EXISTS retention_state;
+DROP INDEX IF EXISTS transmission_start_id;
+DROP INDEX IF EXISTS clip_user;
+DROP INDEX IF EXISTS clip_expires;
+DROP INDEX IF EXISTS clip_queue;
+ALTER TABLE clip DROP CONSTRAINT IF EXISTS clip_ready_has_audio;
+ALTER TABLE clip DROP COLUMN IF EXISTS rendered_at;
+ALTER TABLE clip DROP COLUMN IF EXISTS error;
+ALTER TABLE clip DROP COLUMN IF EXISTS locked_until;
+ALTER TABLE clip DROP COLUMN IF EXISTS attempts;
+ALTER TABLE clip DROP COLUMN IF EXISTS request_hash;
+ALTER TABLE clip DROP COLUMN IF EXISTS with_video;
+ALTER TABLE clip DROP COLUMN IF EXISTS status;

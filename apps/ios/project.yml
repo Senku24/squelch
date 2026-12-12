@@ -1,0 +1,158 @@
+# XcodeGen spec. Generate the project with:  cd apps/ios && xcodegen generate
+# The .xcodeproj is generated and git-ignored; never hand-edit it.
+name: Squelch
+options:
+  bundleIdPrefix: com.example
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: $(SQUELCH_DEVELOPMENT_TEAM)
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+
+packages:
+  SquelchKit:
+    path: SquelchKit
+  MapLibre:
+    url: https://github.com/maplibre/maplibre-gl-native-distribution
+    from: 6.0.0
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    from: 5.0.0
+  SnapshotTesting:
+    url: https://github.com/pointfreeco/swift-snapshot-testing
+    from: 1.17.0
+
+targets:
+  Squelch:
+    type: application
+    platform: iOS
+    sources:
+      - path: Squelch
+      - path: Shared
+    info:
+      path: Squelch/Info.plist
+      properties:
+        CFBundleDisplayName: $(SQUELCH_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSApplicationCategoryType: public.app-category.entertainment
+        UILaunchScreen:
+          UIColorName: AccentColor
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [audio, remote-notification]
+        UIApplicationSupportsIndirectInputEvents: true
+        NSSupportsLiveActivities: true
+        NSLocationWhenInUseUsageDescription: "Finds the closest airport so you can start listening in one tap. Your location stays on your phone."
+        ITSAppUsesNonExemptEncryption: false
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.example.squelch
+            CFBundleURLSchemes: [squelch]
+        UIAppFonts: []
+        SquelchAPIBaseURL: $(SQUELCH_API_BASE_URL)
+        SquelchWebSocketURL: $(SQUELCH_WS_URL)
+        SquelchWebHost: $(SQUELCH_WEB_HOST)
+        SquelchTilesURL: $(SQUELCH_TILES_URL)
+        SquelchGlyphsURL: $(SQUELCH_GLYPHS_URL)
+        SquelchAppGroup: $(SQUELCH_APP_GROUP)
+        RevenueCatAPIKey: $(REVENUECAT_API_KEY)
+        RevenueCatEntitlement: $(REVENUECAT_ENTITLEMENT)
+    entitlements:
+      path: Squelch/Squelch.entitlements
+      properties:
+        aps-environment: $(SQUELCH_APS_ENVIRONMENT)
+        com.apple.developer.associated-domains: ["applinks:$(SQUELCH_WEB_HOST)"]
+        com.apple.security.application-groups: ["$(SQUELCH_APP_GROUP)"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SQUELCH_BUNDLE_ID)
+        PRODUCT_NAME: Squelch
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    dependencies:
+      - package: SquelchKit
+        product: SquelchCore
+      - package: SquelchKit
+        product: SquelchUI
+      - package: MapLibre
+        product: MapLibre
+      - package: RevenueCat
+        product: RevenueCat
+      - target: SquelchWidgets
+        embed: true
+        codeSign: true
+    scheme:
+      testTargets:
+        - SquelchSnapshotTests
+        - SquelchUITests
+      gatherCoverageData: true
+
+  SquelchWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: SquelchWidgets
+      - path: Shared
+    info:
+      path: SquelchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: $(SQUELCH_DISPLAY_NAME)
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+        SquelchAppGroup: $(SQUELCH_APP_GROUP)
+    entitlements:
+      path: SquelchWidgets/SquelchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: ["$(SQUELCH_APP_GROUP)"]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(SQUELCH_BUNDLE_ID).widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+    dependencies:
+      - package: SquelchKit
+        product: SquelchCore
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+
+  SquelchSnapshotTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [SquelchSnapshotTests]
+    dependencies:
+      - target: Squelch
+      - package: SquelchKit
+        product: SquelchUI
+      - package: SnapshotTesting
+        product: SnapshotTesting
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/Squelch.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Squelch
+        BUNDLE_LOADER: $(TEST_HOST)
+
+  SquelchUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [SquelchUITests]
+    dependencies:
+      - target: Squelch
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Squelch

@@ -36,6 +36,7 @@ data class TopicTranscriptPartial(
     @SerialName("feed_id") val feedId: String,
     @SerialName("words") val words: List<WordTiming>,
     @SerialName("model_version") val modelVersion: String,
+    @SerialName("delayed") val delayed: Boolean? = null,
 )
 
 @Serializable
@@ -60,6 +61,7 @@ data class TopicTranscript(
     @SerialName("confidence") val confidence: Double,
     @SerialName("model_version") val modelVersion: String,
     @SerialName("rank") val rank: Int,
+    @SerialName("delayed") val delayed: Boolean? = null,
 )
 
 /** Payload of topic `attributions`. */
@@ -90,6 +92,9 @@ data class TopicPositionRaw(
     @SerialName("callsign") val callsign: String? = null,
     @SerialName("on_ground") val onGround: Boolean,
     @SerialName("source") val source: String,
+    @SerialName("registration") val registration: String? = null,
+    @SerialName("type_code") val typeCode: String? = null,
+    @SerialName("category") val category: String? = null,
 )
 
 /** Payload of topic `positions.fused`. */
@@ -109,6 +114,8 @@ data class TopicPositionFused(
     @SerialName("on_ground") val onGround: Boolean,
     @SerialName("phase") val phase: String,
     @SerialName("category") val category: String? = null,
+    @SerialName("source") val source: String? = null,
+    @SerialName("type_code") val typeCode: String? = null,
 )
 
 /** Payload of topic `events.candidate`. */
@@ -144,6 +151,7 @@ data class TopicEntitlementChange(
     @SerialName("status") val status: String,
     @SerialName("expires_at") val expiresAt: String? = null,
     @SerialName("trial_ends_at") val trialEndsAt: String? = null,
+    @SerialName("will_renew") val willRenew: Boolean? = null,
 )
 
 /** Payload of topic `push.requests`. */
@@ -155,6 +163,8 @@ data class TopicPushRequest(
     @SerialName("title") val title: String,
     @SerialName("body") val body: String,
     @SerialName("deep_link") val deepLink: String,
+    @SerialName("kind") val kind: String? = null,
+    @SerialName("severity") val severity: String? = null,
 )
 
 typealias TopicFollowChange = FollowState

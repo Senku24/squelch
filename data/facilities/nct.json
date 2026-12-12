@@ -1,0 +1,12 @@
+{
+  "kind": "tracon",
+  "ident": "NCT",
+  "geometry": {
+    "type": "FeatureCollection",
+    "features": [
+      {"type": "Feature",
+       "properties": {"name": "NorCal Approach SFO", "min_alt_ft": 0, "max_alt_ft": 18000, "frequency_khz": 135650, "feed_kind": "approach"},
+       "geometry": {"type": "Polygon", "coordinates": [[[-122.9, 37.2], [-121.7, 37.2], [-121.7, 38.1], [-122.9, 38.1], [-122.9, 37.2]]]}}
+    ]
+  }
+}

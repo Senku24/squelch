@@ -1,0 +1,42 @@
+# /etc/squelch-edge/edge.yaml: one file per receiver site.
+site: ksfo-01
+receiver_id: 20000000-0000-7000-8000-000000000001   # receiver row id; its certificate fingerprint is in the receiver table
+ingest_url: wss://ingest.squelch.example/v1/edge
+encoding: cbor
+tls:
+  cert: /etc/squelch-edge/receiver.crt              # issued by the edge CA at provisioning, renewed every 90 days
+  key: /etc/squelch-edge/receiver.key               # never leaves the box (TPM-backed where available)
+  ca: /etc/squelch-edge/edge-ca.crt
+
+data_dir: /var/lib/squelch-edge                      # systemd StateDirectory
+retention_h: 72
+ring_max_mb: 4096
+clock_source: ntp                                    # gps when a GPS-disciplined clock is fitted
+max_clock_drift_ms: 2000
+metrics_addr: 127.0.0.1:9108
+allow_reboot: false
+reconnect: { min_ms: 1000, max_ms: 60000 }
+
+squelch:                                             # contract defaults; per-feed overrides below
+  open_above_noise_db: 8
+  close_above_noise_db: 5
+  hang_ms: 300
+  stuck_after_s: 60
+  resquelch_step_db: 3
+
+feeds:
+  # One SDR process per channel. rtl_fm runs with its own squelch off (-l 0); the daemon squelches.
+  - id: 0193b0f2-7c1e-7a10-9a2b-3c4d5e6f7a8b
+    label: SFO Tower
+    frequency_khz: 120500
+    input: { kind: rtl_fm, device: "00000001", gain_db: 38.6, ppm: 1 }
+  - id: 30000000-0000-7000-8000-000000000002
+    label: SFO Ground
+    frequency_khz: 121800
+    input: { kind: soapy, device: "driver=airspy,serial=0x1234", gain_db: 18 }
+    squelch: { open_above_noise_db: 9 }
+
+adsb:
+  kind: readsb_json
+  file: /run/readsb/aircraft.json                    # or url: http://127.0.0.1:8080/data/aircraft.json
+  poll_ms: 1000

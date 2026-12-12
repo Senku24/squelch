@@ -1,0 +1,19 @@
+# Override for tools/chaos/adsblol-outage.sh: points fusion at a local fake adsb.lol that
+# fails (HTTP 500, or hangs in timeout mode) until /tmp/healthy exists in the container.
+services:
+  adsblol-blackhole:
+    image: python:3.14-alpine
+    command: ["python", "-u", "/blackhole.py"]
+    environment:
+      BLACKHOLE_MODE: ${BLACKHOLE_MODE:-500}
+    volumes:
+      - ../tools/chaos/adsblol_blackhole.py:/blackhole.py:ro
+  fusion:
+    environment:
+      ADSBLOL_BASE_URL: http://adsblol-blackhole:8080
+      ADSBLOL_API_KEY: chaos-not-a-real-key
+      ADSBLOL_AREAS: "KSFO:37.6213,-122.3790,40"
+      ADSBLOL_MIN_INTERVAL: 2s
+      ADSBLOL_BREAKER_COOLDOWN: 10s
+    depends_on:
+      adsblol-blackhole: { condition: service_started }

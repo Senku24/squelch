@@ -178,6 +178,20 @@ func verify(s *scenario.Scenario, st edgesim.Stats, rep sink.Report, fail func(s
 	if packets < buffered {
 		fail("backfill carried %d frames but %d were captured offline", packets, buffered)
 	}
+	// Exactness: live and backfill together hold every encoded frame once, and no frame twice.
+	for _, f := range s.Feeds {
+		live, filled := rep.FeedFrames(f.ID)
+		overlap := 0
+		for seq := range filled {
+			if _, ok := live[seq]; ok {
+				overlap++
+			}
+		}
+		want := st.LiveFrames[f.ID] + st.BufferedFrames[f.ID]
+		if got := len(live) + len(filled) - overlap; got != want || overlap != 0 {
+			fail("%s: cloud holds %d distinct frames (%d live, %d backfilled, %d both), simulator encoded %d", f.Label, got, len(live), len(filled), overlap, want)
+		}
+	}
 
 	// Scenario expectations.
 	e := s.Expect

@@ -97,6 +97,7 @@ type CarrierOpen struct {
 	FeedID   string  `json:"feed_id"`
 	TsMs     int64   `json:"ts_ms"`
 	RSSIDBFS float64 `json:"rssi_dbfs"`
+	TraceID  string  `json:"trace_id,omitempty"` // 32 lowercase hex, one per transmission
 }
 
 type Audio struct {

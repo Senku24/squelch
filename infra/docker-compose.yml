@@ -2,7 +2,7 @@ name: squelch
 
 services:
   postgres:
-    image: timescale/timescaledb:latest-pg16
+    image: timescale/timescaledb:2.32.2-pg18
     environment:
       POSTGRES_USER: squelch
       POSTGRES_PASSWORD: squelch
@@ -10,7 +10,8 @@ services:
     ports:
       - "${POSTGRES_PORT:-55432}:5432"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Postgres 18 images keep PGDATA under /var/lib/postgresql/18/docker; mount the parent.
+      - pgdata18:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U squelch -d squelch"]
       interval: 5s
@@ -18,7 +19,7 @@ services:
       retries: 12
 
   redis:
-    image: redis:7-alpine
+    image: redis:8.12-alpine
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "${REDIS_PORT:-56379}:6379"
@@ -31,7 +32,7 @@ services:
       retries: 12
 
   redpanda:
-    image: docker.redpanda.com/redpandadata/redpanda:v24.3.1
+    image: docker.redpanda.com/redpandadata/redpanda:v26.3.2
     command:
       - redpanda
       - start
@@ -51,7 +52,7 @@ services:
       - "18082:18082"
       - "9644:9644"
     volumes:
-      - redpandadata:/var/lib/redpanda/data
+      - redpandadata26:/var/lib/redpanda/data
     healthcheck:
       test: ["CMD-SHELL", "rpk cluster health | grep -E 'Healthy:.+true'"]
       interval: 5s
@@ -89,37 +90,377 @@ services:
         mc mb -p local/$${S3_BUCKET:-squelch-dev} || true
         exit 0
 
-  # Reference edge endpoint until services/ingest exists (WP5); then the simulator targets ingest.
+  # Ingest (WP5): mTLS edge sessions, durable transmission writes, backfill, feed health.
+  ingest:
+    build:
+      context: ..
+      dockerfile: services/ingest/Dockerfile
+    environment:
+      INGEST_INSTANCE_ID: ingest-1
+      INGEST_EDGE_ADDR: ":7443"
+      INGEST_PUBLIC_URL: https://ingest:7443
+      INGEST_INTERNAL_ADDR: ":8090"
+      INGEST_LIVE_URL: http://ingest:8090
+      INGEST_METRICS_ADDR: ":9111"
+      INGEST_DEV_PKI: "true"
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+      INGEST_UPLOAD_SECRET: ${INGEST_UPLOAD_SECRET:-dev-upload-secret-change-me}
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: redpanda:9092
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+    ports:
+      - "7443:7443"
+      - "127.0.0.1:9111:9111"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9111/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Live relay (WP5): LL-HLS packager + origin (contracts/relay.md). The CDN pulls from :8088.
+  relay:
+    build:
+      context: ..
+      dockerfile: services/relay/Dockerfile
+    environment:
+      RELAY_ADDR: ":8088"
+      RELAY_METRICS_ADDR: ":9112"
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:-dev-internal-token-change-me}
+      URL_SIGNING_KEY_CURRENT: ${URL_SIGNING_KEY_CURRENT:-dev-url-signing-key-current-change-me}
+      URL_SIGNING_KEY_PREVIOUS: ${URL_SIGNING_KEY_PREVIOUS:-dev-url-signing-key-previous-change-me}
+    ports:
+      - "8088:8088"
+      - "127.0.0.1:9112:9112"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9112/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # REST gateway (WP6): sessions, feeds, signed stream grants, history, RevenueCat webhook.
+  api:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+    environment:
+      API_ADDR: ":8080"
+      API_METRICS_ADDR: ":9113"
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      REDIS_URL: redis://redis:6379/0
+      KAFKA_BROKERS: redpanda:9092
+      JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-dev-jwt-signing-key-change-me-0123456789abcdef}
+      URL_SIGNING_KEY_CURRENT: ${URL_SIGNING_KEY_CURRENT:-dev-url-signing-key-current-change-me}
+      URL_SIGNING_KEY_PREVIOUS: ${URL_SIGNING_KEY_PREVIOUS:-dev-url-signing-key-previous-change-me}
+      RELAY_PUBLIC_URL: http://localhost:8088
+      S3_ENDPOINT: http://minio:9000
+      S3_PUBLIC_ENDPOINT: http://localhost:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET:-dev-rc-webhook-secret}
+      REVENUECAT_API_KEY: ${REVENUECAT_API_KEY:-}
+      # WP9/WP12: replay, clips, retention, Learn content (rendering runs in clipworker).
+      CLIP_SHARE_BASE_URL: ${CLIP_SHARE_BASE_URL:-http://localhost:3000}
+      CONTENT_DIR: /srv/content
+      TELEPHONY_CSV: /srv/data/telephony.csv
+      RETENTION_ENABLED: ${RETENTION_ENABLED:-true}
+      APP_NAME: ${APP_NAME:-Squelch}
+    ports:
+      - "8080:8080"
+      - "127.0.0.1:9113:9113"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9113/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Push notifier (WP10): events.confirmed fan-out, APNs/FCM sender, day-5 trial reminders.
+  # Without APNs/FCM credentials it logs pushes instead of sending (dry run).
+  notifier:
+    build:
+      context: ..
+      dockerfile: services/notifier/Dockerfile
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      NOTIFIER_METRICS_ADDR: ":9117"
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_KEY: ${APNS_KEY:-}
+      APNS_TOPIC: ${APNS_TOPIC:-com.example.squelch}
+      APNS_ENV: ${APNS_ENV:-sandbox}
+      FCM_SERVICE_ACCOUNT: ${FCM_SERVICE_ACCOUNT:-}
+      PUSH_DRY_RUN: ${PUSH_DRY_RUN:-false}
+    ports:
+      - "127.0.0.1:9117:9117"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9117/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Clip renderer (WP9): ffmpeg audio + captioned video for POST /v1/clips.
+  clipworker:
+    build:
+      context: ..
+      dockerfile: services/api/Dockerfile
+      target: clipworker
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      CLIP_WORKER_CONCURRENCY: ${CLIP_WORKER_CONCURRENCY:-2}
+      CLIP_WORKER_METRICS_ADDR: ":9118"
+      APP_NAME: ${APP_NAME:-Squelch}
+    ports:
+      - "127.0.0.1:9118:9118"
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_healthy }
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9118/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # Reference edge endpoint for protocol debugging without the stack: --profile sink.
   simulator-sink:
     build:
       context: ..
       dockerfile: tools/simulator/Dockerfile
     command: ["sink", "--listen", "0.0.0.0:7443"]
     ports:
-      - "7443:7443"
+      - "7444:7443"
+    profiles: ["sink"]
 
-  # Fake receiver: replays a scenario forever over the edge protocol (mTLS, dev PKI).
+  # Fake receiver: replays a scenario forever over the edge protocol (mTLS, dev PKI) into ingest.
+  fusion:
+    build:
+      context: ..
+      dockerfile: services/fusion/Dockerfile
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      FUSION_METRICS_ADDR: ":9114"
+      # Local dev never calls adsb.lol unless you opt in with your own key and areas.
+      ADSBLOL_API_KEY: ${ADSBLOL_API_KEY:-}
+      ADSBLOL_AREAS: ${ADSBLOL_AREAS:-}
+      LADD_SOURCE: ${LADD_SOURCE:-}
+    ports:
+      - "127.0.0.1:9114:9114"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9114/readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
+  # ASR + attribution workers (WP8): transmissions.closed -> transcripts.partial / transcripts / attributions.
+  # CPU by default (ASR_DEVICE=cpu, int8). For GPU set ASR_DEVICE=cuda and add a device reservation.
+  # Set ASR_ENGINE=fake to run without downloading Whisper weights.
+  asr:
+    build:
+      context: ..
+      dockerfile: services/asr/Dockerfile
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-squelch-dev}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:-minioadmin}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:-minioadmin}
+      ASR_OPS_ADDR: ":9115"
+      ASR_ENGINE: ${ASR_ENGINE:-faster-whisper}
+      ASR_MODEL_STREAMING: ${ASR_MODEL_STREAMING_DEV:-tiny.en}
+      ASR_MODEL_FINAL: ${ASR_MODEL_FINAL_DEV:-small.en}
+      ASR_DEVICE: ${ASR_DEVICE:-cpu}
+      ASR_COMPUTE_TYPE: ${ASR_COMPUTE_TYPE:-int8}
+      ASR_MODEL_DIR: /models
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "127.0.0.1:9115:9115"
+    volumes:
+      - asrmodels:/models
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+      minio: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9115/readyz',timeout=2).status==200 else 1)"]
+      interval: 10s
+      timeout: 3s
+      start_period: 180s
+      retries: 6
+    restart: unless-stopped
+
+  # Event worker (WP10): rules -> candidates -> LLM classifier -> review / auto-publish via outbox.
+  # Shares the ASR image (services/asr/Dockerfile). Without LLM_API_KEY it classifies rules-only.
+  events:
+    build:
+      context: ..
+      dockerfile: services/asr/Dockerfile
+    command: ["python", "-m", "squelch_asr.events"]
+    environment:
+      DATABASE_URL: postgres://squelch:squelch@postgres:5432/squelch?sslmode=disable
+      KAFKA_BROKERS: redpanda:9092
+      EVENTS_METRICS_ADDR: ":9116"
+      LLM_PROVIDER: ${LLM_PROVIDER:-anthropic}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      EVENTS_LLM_MODEL: ${EVENTS_LLM_MODEL:-claude-haiku-5-5}
+    ports:
+      - "127.0.0.1:9116:9116"
+    depends_on:
+      postgres: { condition: service_healthy }
+      redpanda: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:9116/readyz', timeout=2).status == 200 else 1)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: unless-stopped
+
   simulator:
     build:
       context: ..
       dockerfile: tools/simulator/Dockerfile
-    command: ["run", "--loop", "--target", "${SQUELCH_INGEST_URL_DOCKER:-wss://simulator-sink:7443/v1/edge}", "/scenarios/${SIM_SCENARIO:-normal_tower}.yaml"]
+    command: ["run", "--loop", "--target", "${SQUELCH_INGEST_URL_DOCKER:-wss://ingest:7443/v1/edge}", "/scenarios/${SIM_SCENARIO:-normal_tower}.yaml"]
     depends_on:
-      - simulator-sink
+      ingest: { condition: service_healthy }
     volumes:
       - simcache:/home/sim/cache
     restart: unless-stopped
 
-  mailhog:
-    image: mailhog/mailhog:v1.0.1
+  web-share:
+    build:
+      context: ..
+      dockerfile: apps/web-share/Dockerfile
+    environment:
+      API_BASE_URL: http://api:8080/v1
+      SITE_URL: ${WEB_SHARE_SITE_URL:-http://localhost:3100}
+      APP_SCHEME: squelch
+      IOS_TEAM_ID: ${IOS_TEAM_ID:-}
+      IOS_BUNDLE_IDS: ${IOS_BUNDLE_IDS:-}
+      ANDROID_PACKAGE_NAME: ${ANDROID_PACKAGE_NAME:-}
+      ANDROID_SHA256_CERT_FINGERPRINTS: ${ANDROID_SHA256_CERT_FINGERPRINTS:-}
+      ADMIN_OIDC_ISSUER: ${ADMIN_OIDC_ISSUER:-}
+      ADMIN_OIDC_CLIENT_ID: ${ADMIN_OIDC_CLIENT_ID:-}
+      ADMIN_OIDC_CLIENT_SECRET: ${ADMIN_OIDC_CLIENT_SECRET:-}
+      ADMIN_SESSION_SECRET: ${ADMIN_SESSION_SECRET:-dev-admin-session-secret-change-me-0123456789}
+      # The standalone image always runs NODE_ENV=production, so the ADMIN_DEV_TOKEN bypass is off here.
+      # For admin without SSO, run `pnpm --filter web-share dev` on the host against this API.
+    ports:
+      - "3100:3100"
+    depends_on:
+      api: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3100/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
     ports:
       - "1025:1025"
       - "8025:8025"
     profiles: ["mail"]
 
+  # Observability (WP15): `docker compose --profile observability up -d prometheus alertmanager grafana`.
+  # Prometheus http://localhost:9090, Alertmanager http://localhost:9093, Grafana http://localhost:3000.
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    profiles: ["observability"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+      - --enable-feature=expand-external-labels
+    environment:
+      SQUELCH_ENV: local
+    volumes:
+      - ./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./observability/prometheus/rules:/etc/prometheus/rules:ro
+      - ./observability/prometheus/targets:/etc/prometheus/targets:ro
+      - promdata:/prometheus
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "127.0.0.1:9090:9090"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.1
+    profiles: ["observability"]
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
+    volumes:
+      - ./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+    ports:
+      - "127.0.0.1:9093:9093"
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    profiles: ["observability"]
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/overview.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    depends_on:
+      prometheus: { condition: service_healthy }
+    ports:
+      - "127.0.0.1:3000:3000"
+
 volumes:
   simcache:
-  pgdata:
+  asrmodels:
+  pgdata18:
   redisdata:
-  redpandadata:
+  redpandadata26:
   miniodata:
+  promdata:
+  grafanadata:

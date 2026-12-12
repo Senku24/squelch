@@ -1,4 +1,4 @@
--- Squelch starting schema: Postgres 16 + TimescaleDB.
+-- Squelch starting schema: Postgres 18 + TimescaleDB.
 -- Convert to db/migrations/0001_init.up.sql. Keep every constraint; they encode legal and product rules.
 
 CREATE EXTENSION IF NOT EXISTS timescaledb;
@@ -33,6 +33,7 @@ CREATE TABLE airport (
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX airport_name_trgm ON airport USING gin ((name || ' ' || city || ' ' || coalesce(iata, '') || ' ' || icao) gin_trgm_ops);
+CREATE INDEX airport_iata ON airport (iata) WHERE iata IS NOT NULL; -- (0005)
 
 CREATE TABLE facility (
   id            uuid PRIMARY KEY,
@@ -44,6 +45,7 @@ CREATE TABLE facility (
   geometry_geojson jsonb,                   -- polygons with altitude bands for AutoSwitch
   UNIQUE (kind, ident)
 );
+CREATE INDEX facility_name_trgm ON facility USING gin ((ident || ' ' || name) gin_trgm_ops); -- (0005)
 
 CREATE TABLE receiver (
   id               uuid PRIMARY KEY,
@@ -66,6 +68,7 @@ CREATE TABLE feed (
   market         market NOT NULL,
   legal_status   legal_status NOT NULL DEFAULT 'pending_legal',
   kill_reason    text,
+  legal_signoff_ref text,                   -- (0006) counsel sign-off reference (Canada go-live)
   created_at     timestamptz NOT NULL DEFAULT now(),
   -- LEGAL RULE: no audio feeds may exist for UK or India facilities.
   CONSTRAINT feed_market_audio_allowed CHECK (market IN ('US', 'CA')),
@@ -92,11 +95,14 @@ CREATE TABLE transmission (
   audio_uri   text,
   trace_id    text NOT NULL,
   source      tx_source NOT NULL DEFAULT 'live',
+  clock_offset_ms integer NOT NULL DEFAULT 0,   -- receiver clock offset the times were corrected by (0002)
+  frames      integer NOT NULL DEFAULT 0 CHECK (frames >= 0), -- 20 ms Opus frames (0002)
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (end_ts IS NULL OR end_ts >= start_ts),
   CHECK (end_ts IS NULL OR end_ts - start_ts <= interval '120 seconds')
 );
 CREATE INDEX transmission_feed_time ON transmission (feed_id, start_ts DESC);
+CREATE INDEX transmission_start_id ON transmission (start_ts, id); -- (0005) audio retention walk
 
 CREATE FUNCTION transmission_immutable() RETURNS trigger AS $$
 BEGIN
@@ -121,6 +127,7 @@ CREATE TABLE transcript (
   PRIMARY KEY (transmission_id, model_version)
 );
 CREATE INDEX transcript_callsigns ON transcript USING gin (callsigns);
+CREATE INDEX transcript_rank ON transcript (transmission_id, model_rank DESC, created_at DESC);  -- (0004)
 
 -- ---------- positions ----------
 CREATE TABLE aircraft_position (
@@ -149,6 +156,7 @@ CREATE TABLE aircraft (
   operator_icao text,
   category      text           -- light, narrowbody, widebody, heavy, helicopter
 );
+CREATE INDEX aircraft_registration_upper ON aircraft (upper(registration)) WHERE registration IS NOT NULL; -- (0005)
 
 CREATE TABLE blocked_aircraft (
   id         uuid PRIMARY KEY,
@@ -169,8 +177,25 @@ CREATE TABLE attribution (
   margin          real,
   method          text NOT NULL,
   created_at      timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (transmission_id, model_version)
+  PRIMARY KEY (transmission_id, model_version),
+  CONSTRAINT attribution_icao24_format CHECK (icao24 IS NULL OR icao24 ~ '^[0-9a-f]{6}$')  -- (0004)
 );
+CREATE INDEX attribution_icao24 ON attribution (icao24, created_at DESC) WHERE icao24 IS NOT NULL; -- (0006)
+
+-- (0004) An attribution never names a blocked aircraft: the DB turns it into "unsure".
+CREATE FUNCTION attribution_never_blocked() RETURNS trigger AS $$
+BEGIN
+  IF NEW.icao24 IS NOT NULL AND (
+       EXISTS (SELECT 1 FROM blocked_aircraft b WHERE b.icao24 = NEW.icao24)
+       OR EXISTS (SELECT 1 FROM aircraft a JOIN blocked_aircraft b ON b.registration = a.registration
+                  WHERE a.icao24 = NEW.icao24)) THEN
+    NEW.icao24 := NULL;
+    NEW.method := NEW.method || '+blocked';
+  END IF;
+  RETURN NEW;
+END $$ LANGUAGE plpgsql;
+CREATE TRIGGER attribution_never_blocked_trg BEFORE INSERT OR UPDATE OF icao24 ON attribution
+  FOR EACH ROW EXECUTE FUNCTION attribution_never_blocked();
 
 -- ---------- events ----------
 CREATE TABLE event (
@@ -188,10 +213,36 @@ CREATE TABLE event (
   reviewed_by   uuid,
   published_at  timestamptz,
   view_count    bigint NOT NULL DEFAULT 0,
+  quote         text CHECK (char_length(quote) <= 200),                 -- (0008)
+  callsign      text,                                                   -- (0008) as broadcast, merge key
+  rules         text[] NOT NULL DEFAULT '{}',                           -- (0008) rule ids that fired
+  rule_confidence real NOT NULL DEFAULT 0,                              -- (0008)
+  last_signal_at timestamptz,                                           -- (0008) latest merged signal
+  replay_from   timestamptz,                                            -- (0008)
+  replay_to     timestamptz,                                            -- (0008)
+  classified_at timestamptz,                                            -- (0008) set once by the classifier
+  classify_attempts integer NOT NULL DEFAULT 0 CHECK (classify_attempts >= 0), -- (0008)
+  classifier    text,                                                   -- (0008) 'llm:<model>' | 'rules'
+  llm_confidence real CHECK (llm_confidence IS NULL OR llm_confidence BETWEEN 0 AND 1), -- (0008)
+  review_requested_at timestamptz,                                      -- (0008) high severity awaiting reviewer
+  CONSTRAINT event_replay_window CHECK (replay_from IS NULL OR replay_to IS NULL OR replay_to >= replay_from), -- (0008)
   CHECK (status <> 'published' OR published_at IS NOT NULL),
   CHECK (severity <> 'high' OR status IN ('candidate', 'rejected') OR reviewed_by IS NOT NULL)
 );
 CREATE INDEX event_published ON event (published_at DESC) WHERE status = 'published';
+-- (0008) incident merging, review queue, sweeper
+CREATE INDEX event_open_icao ON event (icao24, last_signal_at DESC)
+  WHERE icao24 IS NOT NULL AND status IN ('candidate', 'confirmed', 'published');
+CREATE INDEX event_open_callsign ON event (callsign, last_signal_at DESC)
+  WHERE callsign IS NOT NULL AND status IN ('candidate', 'confirmed', 'published');
+CREATE INDEX event_open_feed ON event (feed_id, last_signal_at DESC)
+  WHERE status IN ('candidate', 'confirmed', 'published');
+CREATE INDEX event_review_queue ON event (review_requested_at)
+  WHERE status = 'candidate' AND review_requested_at IS NOT NULL;
+CREATE INDEX event_unclassified ON event (detected_at)
+  WHERE status = 'candidate' AND classified_at IS NULL;
+CREATE INDEX event_high_severity_queue ON event (detected_at) WHERE status IN ('candidate', 'confirmed') AND severity = 'high'; -- (0006)
+CREATE INDEX event_published_views ON event (view_count DESC) WHERE status = 'published'; -- (0006)
 
 CREATE FUNCTION event_forward_only() RETURNS trigger AS $$
 BEGIN
@@ -210,6 +261,7 @@ CREATE TABLE event_transmission (
   transmission_id text NOT NULL REFERENCES transmission(id) ON DELETE CASCADE,
   PRIMARY KEY (event_id, transmission_id)
 );
+CREATE INDEX event_transmission_tx ON event_transmission (transmission_id); -- (0008)
 
 CREATE TABLE review_decision (
   id          uuid PRIMARY KEY,
@@ -229,6 +281,7 @@ CREATE TABLE app_user (
   market        market NOT NULL,
   home_feed_id  uuid REFERENCES feed(id),
   home_feed_changed_at timestamptz,
+  revenuecat_app_user_id text UNIQUE,          -- (0003) when it differs from id
   deleted_at    timestamptz,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
@@ -242,9 +295,24 @@ CREATE TABLE entitlement (
   original_transaction_id text NOT NULL,
   expires_at              timestamptz,
   last_event_at           timestamptz NOT NULL,
+  trial_ends_at           timestamptz,               -- (0003)
+  updated_at              timestamptz NOT NULL DEFAULT now(), -- (0003)
+  will_renew              boolean NOT NULL DEFAULT true,     -- (0003) false after cancellation
   UNIQUE (store, original_transaction_id)
 );
 CREATE INDEX entitlement_user ON entitlement (user_id);
+
+CREATE TABLE refresh_token (                 -- (0003) hashed, rotated; reuse revokes the family
+  token_hash  bytea PRIMARY KEY CHECK (octet_length(token_hash) = 32),
+  user_id     uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  family      uuid NOT NULL,
+  expires_at  timestamptz NOT NULL,
+  used_at     timestamptz,
+  revoked_at  timestamptz,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX refresh_token_user ON refresh_token (user_id);
+CREATE INDEX refresh_token_family ON refresh_token (family);
 
 CREATE TABLE store_event (
   event_id     text PRIMARY KEY,             -- RevenueCat event id
@@ -271,9 +339,20 @@ CREATE TABLE clip (
   idempotency_key  text,
   expires_at       timestamptz NOT NULL,
   created_at       timestamptz NOT NULL DEFAULT now(),
+  status           text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'rendering', 'ready', 'failed')), -- (0005)
+  with_video       boolean NOT NULL DEFAULT false,      -- (0005)
+  request_hash     text,                                -- (0005) Idempotency-Key body hash
+  attempts         integer NOT NULL DEFAULT 0 CHECK (attempts >= 0), -- (0005)
+  locked_until     timestamptz,                         -- (0005) worker lease while rendering
+  error            text,                                -- (0005)
+  rendered_at      timestamptz,                         -- (0005)
   CHECK (to_ts > from_ts AND to_ts - from_ts <= interval '5 minutes'),
+  CONSTRAINT clip_ready_has_audio CHECK (status <> 'ready' OR audio_uri IS NOT NULL), -- (0005)
   UNIQUE (user_id, idempotency_key)
 );
+CREATE INDEX clip_queue ON clip (created_at) WHERE status IN ('pending', 'rendering'); -- (0005)
+CREATE INDEX clip_expires ON clip (expires_at);                                        -- (0005)
+CREATE INDEX clip_user ON clip (user_id, created_at DESC);                             -- (0005)
 
 CREATE TABLE alert_subscription (
   id           uuid PRIMARY KEY,
@@ -292,6 +371,17 @@ CREATE TABLE push_token (
   quiet_start time, quiet_end time, tz text,
   PRIMARY KEY (user_id, token)
 );
+CREATE INDEX push_token_token ON push_token (token); -- (0006)
+
+CREATE TABLE alert_preference (               -- (0006) PUT /v1/alerts daily cap and quiet hours
+  user_id     uuid PRIMARY KEY REFERENCES app_user(id) ON DELETE CASCADE,
+  daily_cap   smallint NOT NULL DEFAULT 5 CHECK (daily_cap BETWEEN 0 AND 20),
+  quiet_start time,
+  quiet_end   time,
+  tz          text,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK ((quiet_start IS NULL) = (quiet_end IS NULL))
+);
 
 CREATE TABLE push_ledger (
   event_id  uuid NOT NULL REFERENCES event(id),
@@ -299,6 +389,55 @@ CREATE TABLE push_ledger (
   sent_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (event_id, user_id)
 );
+CREATE INDEX push_ledger_user ON push_ledger (user_id); -- (0005)
+
+-- (0007) notifier: push settings from PUT /v1/alerts; falls back to flag daily_push_cap and push_token quiet hours.
+CREATE OR REPLACE VIEW notification_pref AS   -- (0007) read-only view of alert_preference (0006)
+  SELECT user_id, daily_cap::integer AS daily_cap, quiet_start, quiet_end, tz, updated_at
+  FROM alert_preference;
+
+-- (0007) one fan-out decision per (event, user); replays never re-count the cap.
+CREATE TABLE push_fanout (
+  event_id   uuid NOT NULL REFERENCES event(id),
+  user_id    uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  local_day  date NOT NULL,
+  outcome    text NOT NULL CHECK (outcome IN ('pending', 'queued', 'cap', 'quiet_hours')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id, user_id)
+);
+CREATE INDEX push_fanout_created ON push_fanout (created_at);
+CREATE INDEX push_fanout_user ON push_fanout (user_id);
+
+-- (0007) atomic per-user daily cap on the user's local day.
+CREATE TABLE push_daily_count (
+  user_id uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  day     date NOT NULL,
+  sent    integer NOT NULL DEFAULT 0 CHECK (sent >= 0),
+  PRIMARY KEY (user_id, day)
+);
+
+-- (0007) server-scheduled pushes (day-5 trial reminder); sent_at is the ledger.
+CREATE TABLE scheduled_push (
+  id            uuid PRIMARY KEY,
+  user_id       uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+  kind          text NOT NULL CHECK (kind IN ('trial_reminder')),
+  ref           text NOT NULL,                -- trial_reminder: entitlement.id
+  due_at        timestamptz NOT NULL,
+  trial_ends_at timestamptz,
+  product       text,
+  enqueued_at   timestamptz,
+  sent_at       timestamptz,
+  cancelled_at  timestamptz,
+  cancel_reason text,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, kind, ref),
+  CHECK (sent_at IS NULL OR cancelled_at IS NULL),
+  CHECK (cancelled_at IS NULL OR cancel_reason IS NOT NULL)
+);
+CREATE INDEX scheduled_push_due ON scheduled_push (due_at) WHERE sent_at IS NULL AND cancelled_at IS NULL;
+CREATE INDEX alert_subscription_scope ON alert_subscription (scope_kind, scope_value); -- (0007)
 
 CREATE TABLE airport_request (
   user_id      uuid NOT NULL REFERENCES app_user(id),
@@ -306,6 +445,17 @@ CREATE TABLE airport_request (
   created_at   timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (user_id, airport_icao)
 );
+CREATE INDEX airport_request_airport ON airport_request (airport_icao); -- (0005)
+
+-- (0005) Airline telephony (data/telephony.csv): flight numbers map to callsigns (UA 574 -> UAL574).
+CREATE TABLE airline (
+  icao      text PRIMARY KEY CHECK (icao ~ '^[A-Z]{3}$'),
+  iata      text CHECK (iata IS NULL OR iata ~ '^[A-Z0-9]{2}$'),
+  telephony text NOT NULL CHECK (telephony <> ''),
+  country   text NOT NULL
+);
+CREATE INDEX airline_iata ON airline (iata) WHERE iata IS NOT NULL;
+CREATE INDEX airline_telephony ON airline (telephony);
 
 -- ---------- learn ATC and logbook ----------
 CREATE TABLE lesson (
@@ -317,6 +467,7 @@ CREATE TABLE lesson (
   free      boolean NOT NULL DEFAULT false,
   content   jsonb NOT NULL
 );
+CREATE INDEX lesson_edition_track ON lesson (edition, track, ordinal); -- (0005)
 
 CREATE TABLE lesson_progress (
   user_id    uuid NOT NULL REFERENCES app_user(id),
@@ -332,8 +483,11 @@ CREATE TABLE listening_session (
   feed_id     uuid REFERENCES feed(id),
   started_at  timestamptz NOT NULL,
   ended_at    timestamptz NOT NULL,
+  tz          text CHECK (tz IS NULL OR char_length(tz) <= 64), -- (0005) IANA zone reported by the app
   CHECK (ended_at > started_at)
 );
+CREATE INDEX listening_session_user ON listening_session (user_id, started_at DESC); -- (0005)
+CREATE INDEX listening_session_feed ON listening_session (feed_id, started_at);      -- (0005)
 
 CREATE TABLE stamp_award (
   user_id    uuid NOT NULL REFERENCES app_user(id),
@@ -342,6 +496,15 @@ CREATE TABLE stamp_award (
   context    jsonb,
   PRIMARY KEY (user_id, stamp_id)
 );
+CREATE INDEX stamp_award_user ON stamp_award (user_id); -- (0005)
+
+-- (0005) Stamp definitions loaded from content/stamps.yaml.
+CREATE TABLE stamp_def (
+  id          text PRIMARY KEY CHECK (id ~ '^[a-z0-9_]+$'),
+  title       text NOT NULL,
+  description text NOT NULL,
+  ordinal     integer NOT NULL
+);
 
 -- ---------- platform ----------
 CREATE TABLE flag (
@@ -349,6 +512,22 @@ CREATE TABLE flag (
   value      jsonb NOT NULL,
   updated_by uuid,
   updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- (0008) low/medium events auto-publish up to this severity: "none" | "low" | "medium"
+INSERT INTO flag (key, value) VALUES ('events_autopublish_max_severity', '"medium"'::jsonb)
+  ON CONFLICT (key) DO NOTHING;
+
+CREATE TABLE admin_principal (               -- (0006) SSO admins/reviewers; id = UUIDv5(issuer, subject)
+  id            uuid PRIMARY KEY,
+  issuer        text NOT NULL,
+  subject       text NOT NULL,
+  email         citext,
+  roles         text[] NOT NULL DEFAULT '{}',
+  first_seen_at timestamptz NOT NULL DEFAULT now(),
+  last_seen_at  timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (issuer, subject),
+  CHECK (roles <@ ARRAY['admin', 'reviewer']::text[])
 );
 
 CREATE TABLE audit_log (
@@ -371,13 +550,67 @@ CREATE TABLE outbox (
 );
 CREATE INDEX outbox_unsent ON outbox (id) WHERE sent_at IS NULL;
 
+-- (0008) The `events.confirmed` payload (OpenAPI Event). One definition for the worker and the API's
+-- reviewer publish path so both write identical outbox rows.
+CREATE OR REPLACE FUNCTION event_payload(e_id uuid) RETURNS jsonb LANGUAGE sql STABLE AS $$
+  SELECT jsonb_strip_nulls(jsonb_build_object(
+    'id', e.id,
+    'type', e.type,
+    'severity', e.severity,
+    'status', e.status,
+    'title', e.title,
+    'summary', e.summary,
+    'quote', e.quote,
+    'airport_icao', e.airport_icao,
+    'feed_id', e.feed_id,
+    'icao24', e.icao24,
+    'detected_at', to_char(e.detected_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'published_at', to_char(e.published_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'view_count', e.view_count,
+    'replay_from', to_char(e.replay_from AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+    'replay_to', to_char(e.replay_to AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')
+  ))
+  FROM event e WHERE e.id = e_id
+$$;
+
+-- (0005) Keyset watermark per retention job (closed transmissions are immutable, so audio
+-- retention records its progress here instead of updating rows).
+CREATE TABLE retention_state (
+  kind         text PRIMARY KEY,
+  watermark_ts timestamptz NOT NULL,
+  watermark_id text NOT NULL DEFAULT '',
+  updated_at   timestamptz NOT NULL DEFAULT now()
+);
+
 -- Row-level security for user-owned tables (app sets app.user_id per request).
 ALTER TABLE clip ENABLE ROW LEVEL SECURITY;
 CREATE POLICY clip_owner ON clip USING (user_id = current_setting('app.user_id', true)::uuid);
 ALTER TABLE alert_subscription ENABLE ROW LEVEL SECURITY;
 CREATE POLICY alert_owner ON alert_subscription USING (user_id = current_setting('app.user_id', true)::uuid);
+ALTER TABLE alert_preference ENABLE ROW LEVEL SECURITY; -- (0006)
+CREATE POLICY alert_preference_owner ON alert_preference USING (user_id = current_setting('app.user_id', true)::uuid);
 ALTER TABLE lesson_progress ENABLE ROW LEVEL SECURITY;
 CREATE POLICY lesson_owner ON lesson_progress USING (user_id = current_setting('app.user_id', true)::uuid);
 
--- Retention (TimescaleDB): raw positions 30 days; add continuous aggregate for 1-minute downsample in a later migration.
+-- Retention (TimescaleDB): raw positions 30 days, then the 1-minute downsample below (0005).
 SELECT add_retention_policy('aircraft_position', interval '30 days');
+
+CREATE MATERIALIZED VIEW aircraft_position_1m
+WITH (timescaledb.continuous, timescaledb.materialized_only = true) AS
+SELECT icao24,
+       time_bucket(interval '1 minute', ts) AS bucket,
+       last(lat, ts)       AS lat,
+       last(lon, ts)       AS lon,
+       last(alt_ft, ts)    AS alt_ft,
+       avg(gs_kt)          AS gs_kt,
+       last(track_deg, ts) AS track_deg,
+       last(on_ground, ts) AS on_ground,
+       last(callsign, ts)  AS callsign,
+       last(phase, ts)     AS phase,
+       count(*)            AS samples
+FROM aircraft_position
+GROUP BY icao24, bucket
+WITH NO DATA;
+SELECT add_continuous_aggregate_policy('aircraft_position_1m',
+  start_offset => interval '3 days', end_offset => interval '2 minutes', schedule_interval => interval '15 minutes');
+SELECT add_retention_policy('aircraft_position_1m', interval '400 days');

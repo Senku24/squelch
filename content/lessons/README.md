@@ -27,3 +27,17 @@ lines:
         - Taxi to holding point, Air India 101.
       answer_index: 0
 ```
+
+## Voices and build
+
+Voice profiles are named `<role>_<edition>_<gender>_<n>` (for example `atc_uk_female_1`); the builder maps
+each to a Piper model, macOS `say` voice or espeak-ng voice for that edition's accent.
+
+```sh
+make lessons                                   # or:
+services/asr/.venv/bin/python services/asr/scripts/build_lessons.py --validate-only
+services/asr/.venv/bin/python services/asr/scripts/build_lessons.py --engine auto --out build/lessons [--upload]
+```
+
+Output: content-hashed audio (`<ED>/<id>/<NN>-<hash>.m4a`), one JSON per lesson, `manifest.json` and an
+idempotent `lessons.sql` upsert. Unchanged lines are reused, so re-runs are cheap and deterministic.

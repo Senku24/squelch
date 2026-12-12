@@ -1,0 +1,12 @@
+# Copy to local.properties (git-ignored). Values here override gradle.properties.
+sdk.dir=/Users/you/Library/Android/sdk
+
+# RevenueCat public Android SDK key (Project settings > API keys > Google Play app). Empty: purchases disabled, app stays usable free.
+squelch.revenuecatKey=goog_xxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
+# Backend endpoints for a device on your LAN (instead of the emulator's 10.0.2.2)
+# squelch.apiBaseUrl=http://192.168.1.20:8080/v1/
+# squelch.wsUrl=ws://192.168.1.20:8080/v1/ws
+# squelch.shareHost=share.squelch.example
+# squelch.mapTilesUrl=http://192.168.1.20:8090/tiles/{z}/{x}/{y}.pbf
+# squelch.mapGlyphsUrl=http://192.168.1.20:8090/fonts/{fontstack}/{range}.pbf

@@ -568,17 +568,20 @@ public struct HomeFeedSection: Codable, Sendable, Equatable {
     public var id: String?
     public var title: String?
     public var cards: [Event]?
+    public var airports: [Airport]?
 
-    public init(id: String? = nil, title: String? = nil, cards: [Event]? = nil) {
+    public init(id: String? = nil, title: String? = nil, cards: [Event]? = nil, airports: [Airport]? = nil) {
         self.id = id
         self.title = title
         self.cards = cards
+        self.airports = airports
     }
 
     enum CodingKeys: String, CodingKey {
         case id
         case title
         case cards
+        case airports
     }
 }
 
@@ -589,14 +592,26 @@ public struct Clip: Codable, Sendable, Equatable {
     public var audioUrl: String?
     public var videoUrl: String?
     public var expiresAt: String?
+    public var status: String?
+    public var feedId: String?
+    public var feedLabel: String?
+    public var from: String?
+    public var to: String?
+    public var withVideo: Bool?
 
-    public init(id: String? = nil, shareSlug: String? = nil, shareUrl: String? = nil, audioUrl: String? = nil, videoUrl: String? = nil, expiresAt: String? = nil) {
+    public init(id: String? = nil, shareSlug: String? = nil, shareUrl: String? = nil, audioUrl: String? = nil, videoUrl: String? = nil, expiresAt: String? = nil, status: String? = nil, feedId: String? = nil, feedLabel: String? = nil, from: String? = nil, to: String? = nil, withVideo: Bool? = nil) {
         self.id = id
         self.shareSlug = shareSlug
         self.shareUrl = shareUrl
         self.audioUrl = audioUrl
         self.videoUrl = videoUrl
         self.expiresAt = expiresAt
+        self.status = status
+        self.feedId = feedId
+        self.feedLabel = feedLabel
+        self.from = from
+        self.to = to
+        self.withVideo = withVideo
     }
 
     enum CodingKeys: String, CodingKey {
@@ -606,6 +621,252 @@ public struct Clip: Codable, Sendable, Equatable {
         case audioUrl = "audio_url"
         case videoUrl = "video_url"
         case expiresAt = "expires_at"
+        case status
+        case feedId = "feed_id"
+        case feedLabel = "feed_label"
+        case from
+        case to
+        case withVideo = "with_video"
+    }
+}
+
+public struct DataExport: Codable, Sendable, Equatable {
+    public var generatedAt: String?
+    public var user: [String: AnyCodableValue]?
+
+    public init(generatedAt: String? = nil, user: [String: AnyCodableValue]? = nil) {
+        self.generatedAt = generatedAt
+        self.user = user
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case generatedAt = "generated_at"
+        case user
+    }
+}
+
+public struct ShareTransmission: Codable, Sendable, Equatable {
+    public var offsetMs: Int
+    public var durationMs: Int?
+    public var speakerRole: String
+    public var speakerLabel: String?
+    public var text: String
+
+    public init(offsetMs: Int, durationMs: Int? = nil, speakerRole: String, speakerLabel: String? = nil, text: String) {
+        self.offsetMs = offsetMs
+        self.durationMs = durationMs
+        self.speakerRole = speakerRole
+        self.speakerLabel = speakerLabel
+        self.text = text
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case offsetMs = "offset_ms"
+        case durationMs = "duration_ms"
+        case speakerRole = "speaker_role"
+        case speakerLabel = "speaker_label"
+        case text
+    }
+}
+
+public struct ShareAirport: Codable, Sendable, Equatable {
+    public var icao: String
+    public var iata: String?
+    public var name: String
+    public var city: String?
+    public var market: Market?
+
+    public init(icao: String, iata: String? = nil, name: String, city: String? = nil, market: Market? = nil) {
+        self.icao = icao
+        self.iata = iata
+        self.name = name
+        self.city = city
+        self.market = market
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case icao
+        case iata
+        case name
+        case city
+        case market
+    }
+}
+
+public struct ShareFeed: Codable, Sendable, Equatable {
+    public var label: String
+    public var kind: String?
+    public var frequencyMhz: String?
+
+    public init(label: String, kind: String? = nil, frequencyMhz: String? = nil) {
+        self.label = label
+        self.kind = kind
+        self.frequencyMhz = frequencyMhz
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case label
+        case kind
+        case frequencyMhz = "frequency_mhz"
+    }
+}
+
+public struct ShareClip: Codable, Sendable, Equatable {
+    public var slug: String
+    public var status: String
+    public var from: String
+    public var to: String
+    public var expiresAt: String
+    public var audioUrl: String?
+    public var videoUrl: String?
+    public var feed: ShareFeed?
+    public var airport: ShareAirport?
+    public var transmissions: [ShareTransmission]?
+
+    public init(slug: String, status: String, from: String, to: String, expiresAt: String, audioUrl: String? = nil, videoUrl: String? = nil, feed: ShareFeed? = nil, airport: ShareAirport? = nil, transmissions: [ShareTransmission]? = nil) {
+        self.slug = slug
+        self.status = status
+        self.from = from
+        self.to = to
+        self.expiresAt = expiresAt
+        self.audioUrl = audioUrl
+        self.videoUrl = videoUrl
+        self.feed = feed
+        self.airport = airport
+        self.transmissions = transmissions
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case slug
+        case status
+        case from
+        case to
+        case expiresAt = "expires_at"
+        case audioUrl = "audio_url"
+        case videoUrl = "video_url"
+        case feed
+        case airport
+        case transmissions
+    }
+}
+
+public struct ShareEvent: Codable, Sendable, Equatable {
+    public var id: String
+    public var type: String
+    public var severity: String
+    public var title: String
+    public var summary: String?
+    public var quote: String?
+    public var detectedAt: String
+    public var publishedAt: String?
+    public var viewCount: Int?
+    public var feed: ShareFeed?
+    public var airport: ShareAirport?
+    public var transcript: [ShareTransmission]?
+
+    public init(id: String, type: String, severity: String, title: String, summary: String? = nil, quote: String? = nil, detectedAt: String, publishedAt: String? = nil, viewCount: Int? = nil, feed: ShareFeed? = nil, airport: ShareAirport? = nil, transcript: [ShareTransmission]? = nil) {
+        self.id = id
+        self.type = type
+        self.severity = severity
+        self.title = title
+        self.summary = summary
+        self.quote = quote
+        self.detectedAt = detectedAt
+        self.publishedAt = publishedAt
+        self.viewCount = viewCount
+        self.feed = feed
+        self.airport = airport
+        self.transcript = transcript
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case type
+        case severity
+        case title
+        case summary
+        case quote
+        case detectedAt = "detected_at"
+        case publishedAt = "published_at"
+        case viewCount = "view_count"
+        case feed
+        case airport
+        case transcript
+    }
+}
+
+public struct ReviewEvent: Codable, Sendable, Equatable {
+    public var id: String?
+    public var type: String?
+    public var severity: String?
+    public var status: String?
+    public var title: String?
+    public var summary: String?
+    public var quote: String?
+    public var airportIcao: String?
+    public var feedId: String?
+    public var icao24: String?
+    public var detectedAt: String?
+    public var publishedAt: String?
+    public var viewCount: Int?
+    public var replayFrom: String?
+    public var replayTo: String?
+    public var transmissions: [Transmission]?
+
+    public init(id: String? = nil, type: String? = nil, severity: String? = nil, status: String? = nil, title: String? = nil, summary: String? = nil, quote: String? = nil, airportIcao: String? = nil, feedId: String? = nil, icao24: String? = nil, detectedAt: String? = nil, publishedAt: String? = nil, viewCount: Int? = nil, replayFrom: String? = nil, replayTo: String? = nil, transmissions: [Transmission]? = nil) {
+        self.id = id
+        self.type = type
+        self.severity = severity
+        self.status = status
+        self.title = title
+        self.summary = summary
+        self.quote = quote
+        self.airportIcao = airportIcao
+        self.feedId = feedId
+        self.icao24 = icao24
+        self.detectedAt = detectedAt
+        self.publishedAt = publishedAt
+        self.viewCount = viewCount
+        self.replayFrom = replayFrom
+        self.replayTo = replayTo
+        self.transmissions = transmissions
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case type
+        case severity
+        case status
+        case title
+        case summary
+        case quote
+        case airportIcao = "airport_icao"
+        case feedId = "feed_id"
+        case icao24
+        case detectedAt = "detected_at"
+        case publishedAt = "published_at"
+        case viewCount = "view_count"
+        case replayFrom = "replay_from"
+        case replayTo = "replay_to"
+        case transmissions
+    }
+}
+
+public struct Flag: Codable, Sendable, Equatable {
+    public var key: String
+    public var value: [String: AnyCodableValue]
+    public var updatedAt: String?
+
+    public init(key: String, value: [String: AnyCodableValue], updatedAt: String? = nil) {
+        self.key = key
+        self.value = value
+        self.updatedAt = updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case key
+        case value
+        case updatedAt = "updated_at"
     }
 }
 
@@ -627,6 +888,84 @@ public struct AlertSubscription: Codable, Sendable, Equatable {
         case scopeValue = "scope_value"
         case minSeverity = "min_severity"
         case includeBanter = "include_banter"
+    }
+}
+
+public struct QuietHours: Codable, Sendable, Equatable {
+    public var start: String?
+    public var end: String?
+    public var tz: String?
+
+    public init(start: String? = nil, end: String? = nil, tz: String? = nil) {
+        self.start = start
+        self.end = end
+        self.tz = tz
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case start
+        case end
+        case tz
+    }
+}
+
+public struct AdminFeed: Codable, Sendable, Equatable {
+    public var id: String
+    public var label: String
+    public var kind: String
+    public var frequencyMhz: String
+    public var market: Market
+    public var legalStatus: String
+    public var killReason: String?
+    public var airportIcao: String?
+    public var facility: Facility?
+    public var status: String?
+
+    public init(id: String, label: String, kind: String, frequencyMhz: String, market: Market, legalStatus: String, killReason: String? = nil, airportIcao: String? = nil, facility: Facility? = nil, status: String? = nil) {
+        self.id = id
+        self.label = label
+        self.kind = kind
+        self.frequencyMhz = frequencyMhz
+        self.market = market
+        self.legalStatus = legalStatus
+        self.killReason = killReason
+        self.airportIcao = airportIcao
+        self.facility = facility
+        self.status = status
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id
+        case label
+        case kind
+        case frequencyMhz = "frequency_mhz"
+        case market
+        case legalStatus = "legal_status"
+        case killReason = "kill_reason"
+        case airportIcao = "airport_icao"
+        case facility
+        case status
+    }
+}
+
+public struct AdminFlag: Codable, Sendable, Equatable {
+    public var key: String
+    public var value: [String: AnyCodableValue]
+    public var updatedBy: String?
+    public var updatedAt: String?
+
+    public init(key: String, value: [String: AnyCodableValue], updatedBy: String? = nil, updatedAt: String? = nil) {
+        self.key = key
+        self.value = value
+        self.updatedBy = updatedBy
+        self.updatedAt = updatedAt
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case key
+        case value
+        case updatedBy = "updated_by"
+        case updatedAt = "updated_at"
     }
 }
 

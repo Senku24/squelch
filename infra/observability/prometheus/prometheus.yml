@@ -1,0 +1,82 @@
+# Prometheus for the local stack (compose profile "observability") and the template for
+# production. Ports follow infra/docker-compose.yml: every service serves /metrics, /healthz
+# and /readyz on its ops port (docs/BACKEND.md §7).
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    env: ${SQUELCH_ENV:-local}
+
+rule_files:
+  - /etc/prometheus/rules/*.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # Audio path: ingest -> relay. These two keep audio flowing when everything else is down.
+  - job_name: ingest
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["ingest:9111"]
+        labels: { tier: audio }
+  - job_name: relay
+    scrape_interval: 5s
+    static_configs:
+      - targets: ["relay:9112"]
+        labels: { tier: audio }
+
+  # Public API + WebSocket gateway + entitlements (RevenueCat webhook, reconcile, outbox).
+  - job_name: api
+    static_configs:
+      - targets: ["api:9113"]
+        labels: { tier: api }
+
+  # ADS-B fusion (adsb.lol breaker, block list, LADD import).
+  - job_name: fusion
+    static_configs:
+      - targets: ["fusion:9114"]
+        labels: { tier: data }
+
+  - job_name: notifier
+    static_configs:
+      - targets: ["notifier:9117"]
+        labels: { tier: push }
+  - job_name: clipworker
+    static_configs:
+      - targets: ["clipworker:9118"]
+        labels: { tier: api }
+  - job_name: events
+    static_configs:
+      - targets: ["events:9116"]
+        labels: { tier: ai }
+  # web-share (:3100) exposes only /healthz (plain text), not /metrics, so it is not scraped
+  # here; probe it from the uptime checker / a blackbox exporter instead.
+  - job_name: asr
+    static_configs:
+      - targets: ["asr:9115"]
+        labels: { tier: ai }
+
+  # Receivers run the edge daemon on their own box (default 127.0.0.1:9108). In the local
+  # stack an edge daemon run on the host is reachable through host.docker.internal.
+  # In production, receivers push through the VPN to a file_sd list maintained by provisioning.
+  - job_name: edge
+    scrape_interval: 15s
+    static_configs:
+      - targets: ["host.docker.internal:9108"]
+        labels: { tier: edge }
+    file_sd_configs:
+      - files: ["/etc/prometheus/targets/edge-*.json"]
+
+  # Redpanda's public metrics (broker up, partitions, consumer lag).
+  - job_name: redpanda
+    metrics_path: /public_metrics
+    static_configs:
+      - targets: ["redpanda:9644"]
+        labels: { tier: infra }

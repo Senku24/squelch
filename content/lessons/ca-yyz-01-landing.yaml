@@ -1,0 +1,14 @@
+id: ca-yyz-01-landing
+edition: CA
+track: approach-and-landing
+ordinal: 1
+title: Cleared to land at Toronto
+free: true
+airport: CYYZ
+lines:
+  - { speaker: Air Canada 859, role: pilot, voice: pilot_ca_male_1, text: "Toronto Tower, Air Canada 859, on the ILS runway 05." }
+  - { speaker: YYZ Tower, role: atc, voice: atc_ca_female_1, text: "Air Canada 859, Toronto Tower, runway 05, cleared to land, wind 040 at 8." }
+  - quiz: { prompt: "What must Air Canada 859 read back?", choices: ["Cleared to land runway 05, Air Canada 859.", "Wind 040 at 8, Air Canada 859.", "Roger, Air Canada 859."], answer_index: 0 }
+  - { speaker: Air Canada 859, role: pilot, voice: pilot_ca_male_1, text: "Cleared to land runway 05, Air Canada 859." }
+  - { speaker: YYZ Tower, role: atc, voice: atc_ca_female_1, text: "Air Canada 859, exit right on Echo, contact Ground 121.9." }
+  - { speaker: Air Canada 859, role: pilot, voice: pilot_ca_male_1, text: "Right on Echo, Ground 121.9, Air Canada 859." }

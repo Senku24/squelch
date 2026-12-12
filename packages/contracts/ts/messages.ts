@@ -21,6 +21,7 @@ export interface TopicTranscriptPartial {
   feed_id: string;
   words: WordTiming[];
   model_version: string;
+  delayed?: boolean;
 }
 
 export interface WordTiming {
@@ -43,6 +44,7 @@ export interface TopicTranscript {
   confidence: number;
   model_version: string;
   rank: number;
+  delayed?: boolean;
 }
 
 /** Payload of topic `attributions`. */
@@ -71,6 +73,9 @@ export interface TopicPositionRaw {
   callsign?: string | null;
   on_ground: boolean;
   source: "own" | "adsblol";
+  registration?: string | null;
+  type_code?: string | null;
+  category?: string | null;
 }
 
 /** Payload of topic `positions.fused`. */
@@ -89,6 +94,8 @@ export interface TopicPositionFused {
   on_ground: boolean;
   phase: "ground" | "takeoff" | "climb" | "cruise" | "descent" | "approach" | "landing" | "unknown";
   category?: string | null;
+  source?: "own" | "adsblol";
+  type_code?: string | null;
 }
 
 /** Payload of topic `events.candidate`. */
@@ -121,6 +128,7 @@ export interface TopicEntitlementChange {
   status: "trial" | "active" | "grace" | "expired" | "refunded";
   expires_at?: string | null;
   trial_ends_at?: string | null;
+  will_renew?: boolean;
 }
 
 /** Payload of topic `push.requests`. */
@@ -131,6 +139,8 @@ export interface TopicPushRequest {
   title: string;
   body: string;
   deep_link: string;
+  kind?: "event" | "trial_reminder";
+  severity?: "low" | "medium" | "high";
 }
 
 /** Payload of topic `follow.changes`. */

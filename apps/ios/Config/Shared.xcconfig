@@ -1,0 +1,22 @@
+// Shared build settings for the Squelch iOS app. Non-secret defaults live here.
+// Per-developer and secret values go in Config/Secrets.xcconfig (git-ignored);
+// copy Config/Secrets.xcconfig.example to start. `//` must be written as `/$()/` in xcconfig URLs.
+
+SQUELCH_DISPLAY_NAME = Squelch
+SQUELCH_BUNDLE_ID = com.example.squelch
+SQUELCH_APP_GROUP = group.com.example.squelch
+SQUELCH_APS_ENVIRONMENT = development
+MARKETING_VERSION = 0.1.0
+CURRENT_PROJECT_VERSION = 1
+
+// Local stack from `make dev` (simulator reaches the host on localhost).
+SQUELCH_API_BASE_URL = http:/$()/localhost:8080/v1
+SQUELCH_WS_URL = ws:/$()/localhost:8080/v1/ws
+SQUELCH_WEB_HOST = squelch.example
+SQUELCH_TILES_URL =
+SQUELCH_GLYPHS_URL =
+REVENUECAT_API_KEY =
+REVENUECAT_ENTITLEMENT = premium
+SQUELCH_DEVELOPMENT_TEAM =
+
+#include? "Secrets.xcconfig"

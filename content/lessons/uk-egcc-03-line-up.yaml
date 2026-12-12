@@ -1,0 +1,14 @@
+id: uk-egcc-03-line-up
+edition: UK
+track: pushback-to-takeoff
+ordinal: 2
+title: Line up and take off at Manchester
+free: false
+airport: EGCC
+lines:
+  - { speaker: Easy 21, role: pilot, voice: pilot_uk_male_1, text: "Manchester Tower, Easy 21, holding point runway 23 right, ready for departure." }
+  - { speaker: Manchester Tower, role: atc, voice: atc_uk_female_1, text: "Easy 21, Manchester Tower, runway 23 right, line up and wait." }
+  - { speaker: Easy 21, role: pilot, voice: pilot_uk_male_1, text: "Lining up and waiting runway 23 right, Easy 21." }
+  - quiz: { prompt: "May Easy 21 begin the take-off roll now?", choices: ["No, only line up and wait", "Yes, it is cleared for take-off", "Only after contacting departure"], answer_index: 0 }
+  - { speaker: Manchester Tower, role: atc, voice: atc_uk_female_1, text: "Easy 21, runway 23 right, cleared for take-off, surface wind 220 degrees 12 knots." }
+  - { speaker: Easy 21, role: pilot, voice: pilot_uk_male_1, text: "Cleared for take-off runway 23 right, Easy 21." }

@@ -27,6 +27,7 @@ type TopicTranscriptPartial struct {
 	FeedID         string       `json:"feed_id"`
 	Words          []WordTiming `json:"words"`
 	ModelVersion   string       `json:"model_version"`
+	Delayed        *bool        `json:"delayed,omitempty"`
 }
 
 type WordTiming struct {
@@ -49,6 +50,7 @@ type TopicTranscript struct {
 	Confidence     float64      `json:"confidence"`
 	ModelVersion   string       `json:"model_version"`
 	Rank           int          `json:"rank"`
+	Delayed        *bool        `json:"delayed,omitempty"`
 }
 
 // TopicAttribution is the payload of topic "attributions".
@@ -77,6 +79,9 @@ type TopicPositionRaw struct {
 	Callsign      *string   `json:"callsign,omitempty"`
 	OnGround      bool      `json:"on_ground"`
 	Source        string    `json:"source"`
+	Registration  *string   `json:"registration,omitempty"`
+	TypeCode      *string   `json:"type_code,omitempty"`
+	Category      *string   `json:"category,omitempty"`
 }
 
 // TopicPositionFused is the payload of topic "positions.fused".
@@ -95,6 +100,8 @@ type TopicPositionFused struct {
 	OnGround      bool      `json:"on_ground"`
 	Phase         string    `json:"phase"`
 	Category      *string   `json:"category,omitempty"`
+	Source        *string   `json:"source,omitempty"`
+	TypeCode      *string   `json:"type_code,omitempty"`
 }
 
 // TopicEventCandidate is the payload of topic "events.candidate".
@@ -127,16 +134,19 @@ type TopicEntitlementChange struct {
 	Status        string     `json:"status"`
 	ExpiresAt     *time.Time `json:"expires_at,omitempty"`
 	TrialEndsAt   *time.Time `json:"trial_ends_at,omitempty"`
+	WillRenew     *bool      `json:"will_renew,omitempty"`
 }
 
 // TopicPushRequest is the payload of topic "push.requests".
 type TopicPushRequest struct {
-	SchemaVersion int    `json:"schema_version"`
-	EventID       string `json:"event_id"`
-	UserID        string `json:"user_id"`
-	Title         string `json:"title"`
-	Body          string `json:"body"`
-	DeepLink      string `json:"deep_link"`
+	SchemaVersion int     `json:"schema_version"`
+	EventID       string  `json:"event_id"`
+	UserID        string  `json:"user_id"`
+	Title         string  `json:"title"`
+	Body          string  `json:"body"`
+	DeepLink      string  `json:"deep_link"`
+	Kind          *string `json:"kind,omitempty"`
+	Severity      *string `json:"severity,omitempty"`
 }
 
 // TopicFollowChange is the payload of topic "follow.changes".

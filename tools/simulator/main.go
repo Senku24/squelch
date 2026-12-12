@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/squelch/squelch/packages/edgekit/devpki"
 	"github.com/squelch/squelch/packages/edgekit/proto"
@@ -156,9 +157,15 @@ func cmdRun(ctx context.Context, args []string) error {
 	speed := fs.Float64("speed", 1, "time compression; keep 1 against real ingest")
 	loop := fs.Bool("loop", false, "repeat the scenario forever")
 	truth := fs.String("truth", "", "append ground-truth JSON lines (speaker, aircraft, text per transmission) to this file")
+	beepEvery := fs.Duration("beep-every", 0, "latency harness: key a coded beep every interval on --beep-feed (0 = off)")
+	beepFeed := fs.String("beep-feed", "", "latency harness: feed id or label for beeps (default: the first feed)")
+	beepLog := fs.String("beep-log", "", "latency harness: append one JSON line per beep (index, frequency, air time) to this file")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return fmt.Errorf("run takes exactly one scenario file")
+	}
+	if *beepEvery < 0 || (*beepEvery > 0 && *beepEvery < time.Second) {
+		return fmt.Errorf("--beep-every must be 0 (off) or at least 1s")
 	}
 	e, err := proto.ParseEncoding(*enc)
 	if err != nil {
@@ -187,20 +194,79 @@ func cmdRun(ctx context.Context, args []string) error {
 		defer f.Close()
 		opt.Truth = f
 	}
+	if *beepEvery > 0 {
+		b, closeLog, err := beepConfig(ctx, r, p.S, *beepEvery, *beepFeed, *beepLog)
+		if err != nil {
+			return err
+		}
+		defer closeLog()
+		opt.Beeps = b
+		fmt.Fprintf(os.Stderr, "simulator: beeps every %s on feed %s, log %q\n", *beepEvery, b.FeedID, *beepLog)
+	}
 	fmt.Fprintf(os.Stderr, "simulator: %s as %s -> %s (%.0fs, speed %.0fx)\n", p.S.Name, p.S.Receiver, *target, p.S.DurationS, *speed)
 	st, err := edgesim.Run(ctx, p.S, p.TL, opt)
-	fmt.Fprintf(os.Stderr, "simulator: sessions=%d frames=%v buffered=%v backfills=%d\n", st.Sessions, st.LiveFrames, st.BufferedFrames, st.BackfillUploads)
+	fmt.Fprintf(os.Stderr, "simulator: sessions=%d frames=%v buffered=%v backfills=%d beeps=%d\n", st.Sessions, st.LiveFrames, st.BufferedFrames, st.BackfillUploads, st.Beeps)
 	return err
+}
+
+// Beep tone parameters (contracts/relay.md §5 harness): about 300 ms at -12 dBFS.
+const (
+	beepSeconds = 0.3
+	beepDBFS    = -12
+)
+
+// beepFeed resolves --beep-feed: a feed id or label; empty means the first feed.
+func beepFeed(s *scenario.Scenario, idOrLabel string) (scenario.Feed, error) {
+	if idOrLabel == "" {
+		return s.Feeds[0], nil
+	}
+	for _, f := range s.Feeds {
+		if f.ID == idOrLabel {
+			return f, nil
+		}
+	}
+	if f, ok := s.FeedByLabel(idOrLabel); ok {
+		return f, nil
+	}
+	return scenario.Feed{}, fmt.Errorf("--beep-feed %q: no feed with that id or label in %s", idOrLabel, s.Name)
+}
+
+// beepConfig renders the beep tones and opens the beep log.
+func beepConfig(ctx context.Context, r *render.Renderer, s *scenario.Scenario, every time.Duration, feedRef, logPath string) (*edgesim.Beeps, func(), error) {
+	feed, err := beepFeed(s, feedRef)
+	if err != nil {
+		return nil, nil, err
+	}
+	b := &edgesim.Beeps{Every: every, FeedID: feed.ID}
+	for c := range edgesim.BeepClasses {
+		a, err := r.Beep(ctx, edgesim.BeepHz(c), beepSeconds, beepDBFS)
+		if err != nil {
+			return nil, nil, fmt.Errorf("render beep: %w", err)
+		}
+		b.Packets[c] = a.Packets
+	}
+	closeLog := func() {}
+	if logPath != "" {
+		f, err := os.OpenFile(logPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+		if err != nil {
+			return nil, nil, err
+		}
+		b.Log = f
+		closeLog = func() { _ = f.Close() }
+	}
+	return b, closeLog, nil
 }
 
 func cmdRaw(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("raw", flag.ExitOnError)
 	c := addCommon(fs)
-	pcm := fs.String("pcm", "127.0.0.1:7600", "first PCM port; feed i listens on port+i")
+	pcm := fs.String("pcm", "127.0.0.1:7600", "first PCM port; feed i listens on port+i (port 0: each feed picks a free port, logged)")
 	adsb := fs.String("adsb", "127.0.0.1:8080", "readsb JSON address (empty to disable)")
 	stdout := fs.String("stdout", "", "write this feed's PCM to stdout instead of TCP (feed label)")
 	speed := fs.Float64("speed", 1, "time compression")
 	loop := fs.Bool("loop", false, "repeat forever")
+	wait := fs.Bool("wait-clients", false, "start the scenario clock once every feed has a PCM client")
+	truth := fs.String("truth", "", "write ground truth JSON lines (clock start + scenario offset, i.e. sample-count time) to this file")
 	_ = fs.Parse(args)
 	if fs.NArg() != 1 {
 		return fmt.Errorf("raw takes exactly one scenario file")
@@ -214,7 +280,16 @@ func cmdRaw(ctx context.Context, args []string) error {
 		return err
 	}
 	logf := func(f string, a ...any) { fmt.Fprintf(os.Stderr, f+"\n", a...) }
-	return runRaw(ctx, p, *pcm, *adsb, *stdout, os.Stdout, *speed, *loop, logf)
+	o := rawOptions{PCMAddr: *pcm, ADSBAddr: *adsb, StdoutFeed: *stdout, Out: os.Stdout, Speed: *speed, Loop: *loop, WaitClients: *wait, Logf: logf}
+	if *truth != "" {
+		f, err := os.Create(*truth)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		o.Truth = f
+	}
+	return runRaw(ctx, p, o)
 }
 
 func cmdSink(ctx context.Context, args []string) error {

@@ -22,8 +22,8 @@ import (
 
 	"github.com/coder/websocket"
 
+	"github.com/squelch/squelch/packages/edgekit/backfill"
 	"github.com/squelch/squelch/packages/edgekit/devpki"
-	"github.com/squelch/squelch/packages/edgekit/oggopus"
 	"github.com/squelch/squelch/packages/edgekit/proto"
 	"github.com/squelch/squelch/tools/simulator/internal/scenario"
 	"github.com/squelch/squelch/tools/simulator/internal/timeline"
@@ -38,6 +38,7 @@ type Options struct {
 	FWVersion string
 	TLS       *tls.Config // default devpki.ClientTLS(scenario receiver)
 	Truth     io.Writer   // optional: one JSON line of ground truth per transmission
+	Beeps     *Beeps      // optional: latency-harness beeps (WP5)
 	Logf      func(format string, args ...any)
 }
 
@@ -53,8 +54,9 @@ type Stats struct {
 	BackfillUploads int            `json:"backfill_uploads"`
 	BackfillPackets int            `json:"backfill_packets"`
 	BackfillErrors  []string       `json:"backfill_errors,omitempty"`
-	Resquelched     int            `json:"resquelched"` // stuck carriers ended by a cloud command
-	ReachedMs       int64          `json:"reached_ms"`  // scenario time reached (all loops)
+	Resquelched     int            `json:"resquelched"`     // stuck carriers ended by a cloud command
+	Beeps           int            `json:"beeps,omitempty"` // latency beeps whose first frame went out live
+	ReachedMs       int64          `json:"reached_ms"`      // scenario time reached (all loops)
 	Warnings        []string       `json:"warnings,omitempty"`
 }
 
@@ -90,6 +92,9 @@ type runner struct {
 	seq     map[string]uint32
 	carrier map[string]bool // carrier state as captured (live or buffered)
 	everUp  bool
+
+	beepBusy []window // scenario carriers on the beep feed (loop-relative)
+	beepNext int      // next beep index
 }
 
 // Run plays the timeline. It returns when every loop has played and backfills have finished.
@@ -166,7 +171,8 @@ func (r *runner) run(ctx context.Context) error {
 			}
 		}
 		stuckSkip := map[string]bool{}
-		for _, e := range r.tl.Events {
+		for _, it := range r.loopItems(offset) {
+			e := it.Event
 			rel := offset + e.T
 			if err := r.waitUntil(ctx, start, rel); err != nil {
 				return err
@@ -201,7 +207,9 @@ func (r *runner) run(ctx context.Context) error {
 					continue
 				}
 			}
-			r.emit(ctx, e, ts)
+			if sent := r.emit(ctx, e, ts); sent && it.first {
+				r.logBeep(it, ts)
+			}
 			r.mu.Lock()
 			r.stats.ReachedMs = rel
 			r.mu.Unlock()
@@ -243,8 +251,9 @@ func (r *runner) takeResquelch(feed string) bool {
 	return v
 }
 
-// emit turns an event into a frame and sends it if connected; audio always goes to the ring.
-func (r *runner) emit(ctx context.Context, e timeline.Event, ts int64) {
+// emit turns an event into a frame and sends it if connected (reported by the result); audio
+// always goes to the ring.
+func (r *runner) emit(ctx context.Context, e timeline.Event, ts int64) bool {
 	var f proto.Frame
 	switch e.Kind {
 	case timeline.Open:
@@ -285,7 +294,7 @@ func (r *runner) emit(ctx context.Context, e timeline.Event, ts int64) {
 			r.stats.BufferedFrames[e.Feed]++
 			r.mu.Unlock()
 		}
-		return
+		return false
 	}
 	if err := r.send(ctx, r.cur, f); err != nil {
 		r.opt.Logf("simulator: %s: send failed, link down: %v", r.s.Name, err)
@@ -295,7 +304,7 @@ func (r *runner) emit(ctx context.Context, e timeline.Event, ts int64) {
 			r.mu.Unlock()
 		}
 		r.disconnect()
-		return
+		return false
 	}
 	r.mu.Lock()
 	switch e.Kind {
@@ -311,6 +320,7 @@ func (r *runner) emit(ctx context.Context, e timeline.Event, ts int64) {
 		r.stats.HealthFrames++
 	}
 	r.mu.Unlock()
+	return true
 }
 
 func (r *runner) send(ctx context.Context, s *session, f proto.Frame) error {
@@ -506,18 +516,21 @@ func (r *runner) backfill(ctx context.Context, s *session, req proto.BackfillReq
 		r.mu.Unlock()
 	}
 	r.mu.Lock()
-	var packets [][]byte
+	var frames []backfill.Frame
 	for _, f := range r.ring[req.FeedID] {
 		if f.startTs >= req.FromMs && f.startTs < req.ToMs {
-			packets = append(packets, f.packet)
+			frames = append(frames, backfill.Frame{Seq: f.seq, StartMs: f.startTs, Opus: f.packet})
 		}
 	}
 	r.mu.Unlock()
-	if len(packets) == 0 {
-		fail("no frames in range")
+	if len(frames) == 0 { // nothing here (silence between transmissions): empty done, no upload
+		empty := sha256.Sum256(nil)
+		if err := r.send(ctx, s, proto.BackfillDone{UploadID: req.UploadID, FeedID: req.FeedID, FromMs: req.FromMs, ToMs: req.ToMs, SHA256: hex.EncodeToString(empty[:])}); err != nil {
+			fail("backfill_done: %v", err)
+		}
 		return
 	}
-	file, err := oggopus.Encode(packets, uint32(req.FromMs), oggopus.Head{Channels: 1, PreSkip: oggopus.DefaultPreSkip, InputSampleRate: 16000})
+	file, err := backfill.Build(req.FeedID, frames)
 	if err != nil {
 		fail("encode: %v", err)
 		return
@@ -547,7 +560,7 @@ func (r *runner) backfill(ctx context.Context, s *session, req proto.BackfillReq
 	}
 	r.mu.Lock()
 	r.stats.BackfillUploads++
-	r.stats.BackfillPackets += len(packets)
+	r.stats.BackfillPackets += len(frames)
 	r.mu.Unlock()
 }
 

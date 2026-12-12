@@ -1,0 +1,11 @@
+{
+  "kind": "airport",
+  "ident": "CYYZ",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-79.6248, 43.6777],
+    "radius_nm": 5,
+    "surface_radius_nm": 2,
+    "frequencies": [{"kind": "tower", "label": "YYZ Tower", "frequency_khz": 118700}]
+  }
+}

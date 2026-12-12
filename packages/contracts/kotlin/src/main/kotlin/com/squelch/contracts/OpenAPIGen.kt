@@ -220,6 +220,7 @@ data class HomeFeedSection(
     @SerialName("id") val id: String? = null,
     @SerialName("title") val title: String? = null,
     @SerialName("cards") val cards: List<Event>? = null,
+    @SerialName("airports") val airports: List<Airport>? = null,
 )
 
 @Serializable
@@ -230,6 +231,100 @@ data class Clip(
     @SerialName("audio_url") val audioUrl: String? = null,
     @SerialName("video_url") val videoUrl: String? = null,
     @SerialName("expires_at") val expiresAt: String? = null,
+    @SerialName("status") val status: String? = null,
+    @SerialName("feed_id") val feedId: String? = null,
+    @SerialName("feed_label") val feedLabel: String? = null,
+    @SerialName("from") val from: String? = null,
+    @SerialName("to") val to: String? = null,
+    @SerialName("with_video") val withVideo: Boolean? = null,
+)
+
+@Serializable
+data class DataExport(
+    @SerialName("generated_at") val generatedAt: String? = null,
+    @SerialName("user") val user: JsonObject? = null,
+)
+
+@Serializable
+data class ShareTransmission(
+    @SerialName("offset_ms") val offsetMs: Int,
+    @SerialName("duration_ms") val durationMs: Int? = null,
+    @SerialName("speaker_role") val speakerRole: String,
+    @SerialName("speaker_label") val speakerLabel: String? = null,
+    @SerialName("text") val text: String,
+)
+
+@Serializable
+data class ShareAirport(
+    @SerialName("icao") val icao: String,
+    @SerialName("iata") val iata: String? = null,
+    @SerialName("name") val name: String,
+    @SerialName("city") val city: String? = null,
+    @SerialName("market") val market: Market? = null,
+)
+
+@Serializable
+data class ShareFeed(
+    @SerialName("label") val label: String,
+    @SerialName("kind") val kind: String? = null,
+    @SerialName("frequency_mhz") val frequencyMhz: String? = null,
+)
+
+@Serializable
+data class ShareClip(
+    @SerialName("slug") val slug: String,
+    @SerialName("status") val status: String,
+    @SerialName("from") val from: String,
+    @SerialName("to") val to: String,
+    @SerialName("expires_at") val expiresAt: String,
+    @SerialName("audio_url") val audioUrl: String? = null,
+    @SerialName("video_url") val videoUrl: String? = null,
+    @SerialName("feed") val feed: ShareFeed? = null,
+    @SerialName("airport") val airport: ShareAirport? = null,
+    @SerialName("transmissions") val transmissions: List<ShareTransmission>? = null,
+)
+
+@Serializable
+data class ShareEvent(
+    @SerialName("id") val id: String,
+    @SerialName("type") val type: String,
+    @SerialName("severity") val severity: String,
+    @SerialName("title") val title: String,
+    @SerialName("summary") val summary: String? = null,
+    @SerialName("quote") val quote: String? = null,
+    @SerialName("detected_at") val detectedAt: String,
+    @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("view_count") val viewCount: Int? = null,
+    @SerialName("feed") val feed: ShareFeed? = null,
+    @SerialName("airport") val airport: ShareAirport? = null,
+    @SerialName("transcript") val transcript: List<ShareTransmission>? = null,
+)
+
+@Serializable
+data class ReviewEvent(
+    @SerialName("id") val id: String? = null,
+    @SerialName("type") val type: String? = null,
+    @SerialName("severity") val severity: String? = null,
+    @SerialName("status") val status: String? = null,
+    @SerialName("title") val title: String? = null,
+    @SerialName("summary") val summary: String? = null,
+    @SerialName("quote") val quote: String? = null,
+    @SerialName("airport_icao") val airportIcao: String? = null,
+    @SerialName("feed_id") val feedId: String? = null,
+    @SerialName("icao24") val icao24: String? = null,
+    @SerialName("detected_at") val detectedAt: String? = null,
+    @SerialName("published_at") val publishedAt: String? = null,
+    @SerialName("view_count") val viewCount: Int? = null,
+    @SerialName("replay_from") val replayFrom: String? = null,
+    @SerialName("replay_to") val replayTo: String? = null,
+    @SerialName("transmissions") val transmissions: List<Transmission>? = null,
+)
+
+@Serializable
+data class Flag(
+    @SerialName("key") val key: String,
+    @SerialName("value") val value: JsonObject,
+    @SerialName("updated_at") val updatedAt: String? = null,
 )
 
 @Serializable
@@ -238,6 +333,35 @@ data class AlertSubscription(
     @SerialName("scope_value") val scopeValue: String,
     @SerialName("min_severity") val minSeverity: String? = null,
     @SerialName("include_banter") val includeBanter: Boolean? = null,
+)
+
+@Serializable
+data class QuietHours(
+    @SerialName("start") val start: String? = null,
+    @SerialName("end") val end: String? = null,
+    @SerialName("tz") val tz: String? = null,
+)
+
+@Serializable
+data class AdminFeed(
+    @SerialName("id") val id: String,
+    @SerialName("label") val label: String,
+    @SerialName("kind") val kind: String,
+    @SerialName("frequency_mhz") val frequencyMhz: String,
+    @SerialName("market") val market: Market,
+    @SerialName("legal_status") val legalStatus: String,
+    @SerialName("kill_reason") val killReason: String? = null,
+    @SerialName("airport_icao") val airportIcao: String? = null,
+    @SerialName("facility") val facility: Facility? = null,
+    @SerialName("status") val status: String? = null,
+)
+
+@Serializable
+data class AdminFlag(
+    @SerialName("key") val key: String,
+    @SerialName("value") val value: JsonObject,
+    @SerialName("updated_by") val updatedBy: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null,
 )
 
 @Serializable

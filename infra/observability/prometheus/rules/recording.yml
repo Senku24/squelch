@@ -1,0 +1,92 @@
+# Recording rules for the docs/BACKEND.md §7 SLOs. Alerts and dashboards read these, so the
+# expensive quantiles are computed once.
+groups:
+  - name: squelch-slo-audio
+    interval: 30s
+    rules:
+      # Air-to-ear (client-reported via WebSocket player_report): p50 < 3 s, p95 < 6 s.
+      - record: squelch:air_to_ear_seconds:p50_10m
+        expr: histogram_quantile(0.50, sum by (le) (rate(air_to_ear_seconds_bucket[10m])))
+      - record: squelch:air_to_ear_seconds:p95_10m
+        expr: histogram_quantile(0.95, sum by (le) (rate(air_to_ear_seconds_bucket[10m])))
+      - record: squelch:air_to_ear_reports:rate10m
+        expr: sum(rate(air_to_ear_seconds_count[10m]))
+      # Audio is flowing for a feed when the relay keeps publishing parts.
+      - record: squelch:relay_parts:rate1m
+        expr: sum by (feed) (rate(relay_parts_published_total{codec="opus"}[1m]))
+      - record: squelch:feeds_offline:count
+        expr: count(feed_state{state="offline"} == 1) or vector(0)
+      - record: squelch:feeds_live:count
+        expr: count(feed_state{state="live"} == 1) or vector(0)
+      # Feed availability (99.9% per live feed per month): share of time not offline.
+      - record: squelch:feed_available:ratio_rate1h
+        expr: 1 - avg_over_time((feed_state{state="offline"})[1h:1m])
+      - record: squelch:relay_origin_requests:rate5m
+        expr: sum by (kind, code) (rate(relay_requests_total[5m]))
+
+  - name: squelch-slo-ai
+    interval: 30s
+    rules:
+      # Transcript latency: p95 < 1.5 s after transmission end.
+      - record: squelch:transcript_latency_seconds:p95_5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(transcript_latency_seconds_bucket[5m])))
+      - record: squelch:transcript_latency_seconds:p50_5m
+        expr: histogram_quantile(0.50, sum by (le) (rate(transcript_latency_seconds_bucket[5m])))
+      - record: squelch:consumer_lag_messages:max
+        expr: max by (group, topic) (consumer_lag_messages)
+      # Highlight precision proxies. Precision itself needs human review labels; until the
+      # review tool exports them, watch (a) how often attribution abstains and (b) how many
+      # highlights sit just above the threshold.
+      - record: squelch:attribution_null:ratio_rate1h
+        expr: |
+          sum(rate(attribution_null_total[1h]))
+            / clamp_min(sum(rate(attribution_score_count[1h])) + sum(rate(attribution_null_total[1h])), 1e-9)
+      - record: squelch:attribution_low_score:ratio_rate1h
+        expr: |
+          sum(rate(attribution_score_bucket{le="0.8"}[1h]))
+            / clamp_min(sum(rate(attribution_score_count[1h])), 1e-9)
+      - record: squelch:event_review_rejected:ratio_rate1d
+        expr: |
+          sum(rate(event_review_decisions_total{decision="reject"}[1d]))
+            / clamp_min(sum(rate(event_review_decisions_total[1d])), 1e-9)
+
+  - name: squelch-slo-api
+    interval: 30s
+    rules:
+      # API availability 99.9%: error = 5xx. WebSocket upgrades are excluded (long-lived).
+      - record: squelch:api_errors:ratio_rate5m
+        expr: |
+          sum(rate(http_requests_total{job="api",code=~"5..",route!="/v1/ws"}[5m]))
+            / clamp_min(sum(rate(http_requests_total{job="api",route!="/v1/ws"}[5m])), 1e-9)
+      - record: squelch:api_errors:ratio_rate30m
+        expr: |
+          sum(rate(http_requests_total{job="api",code=~"5..",route!="/v1/ws"}[30m]))
+            / clamp_min(sum(rate(http_requests_total{job="api",route!="/v1/ws"}[30m])), 1e-9)
+      - record: squelch:api_errors:ratio_rate1h
+        expr: |
+          sum(rate(http_requests_total{job="api",code=~"5..",route!="/v1/ws"}[1h]))
+            / clamp_min(sum(rate(http_requests_total{job="api",route!="/v1/ws"}[1h])), 1e-9)
+      - record: squelch:api_errors:ratio_rate6h
+        expr: |
+          sum(rate(http_requests_total{job="api",code=~"5..",route!="/v1/ws"}[6h]))
+            / clamp_min(sum(rate(http_requests_total{job="api",route!="/v1/ws"}[6h])), 1e-9)
+      - record: squelch:api_latency_seconds:p95_5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="api"}[5m])))
+      - record: squelch:api_latency_seconds:p95_5m_by_route
+        expr: histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket{job="api"}[5m])))
+      - record: squelch:ws_dropped:rate5m
+        expr: sum by (type) (rate(ws_messages_dropped_total[5m]))
+
+  - name: squelch-slo-push-business
+    interval: 1m
+    rules:
+      - record: squelch:push_failure:ratio_rate10m
+        expr: |
+          sum(rate(push_sent_total{result!="ok"}[10m]))
+            / clamp_min(sum(rate(push_sent_total[10m])), 1e-9)
+      - record: squelch:stream_grants:rate5m
+        expr: sum by (rendition) (rate(api_stream_grants_total[5m]))
+      - record: squelch:replays:rate1h
+        expr: sum by (result) (rate(api_replays_total[1h]))
+      - record: squelch:revenuecat_webhooks:rate1h
+        expr: sum by (result) (rate(revenuecat_webhooks_total[1h]))
