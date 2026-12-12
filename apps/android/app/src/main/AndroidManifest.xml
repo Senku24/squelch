@@ -42,7 +42,7 @@
                 <data android:scheme="${urlScheme}" />
             </intent-filter>
 
-            <!-- App links from apps/web-share: /c/{slug}, /e/{id}, /a/{icao24} -->
+            <!-- App links from apps/web-share: /c/{slug}, /e/{id}, /a/{ICAO} (airport) -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
