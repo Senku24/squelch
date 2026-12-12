@@ -49,50 +49,50 @@ Tick each box when its acceptance checks in `IMPLEMENTATION.md` pass. Add sub-ta
 - [x] positions WS + aircraft endpoint
 
 ## WP8 ASR and attribution
-- [ ] Streaming + final ASR, transcript upsert
-- [ ] Aviation normaliser and telephony table
-- [ ] Speaker role classifier
-- [ ] Attribution with threshold and margin
-- [ ] Labelling export
+- [x] Streaming + final ASR, transcript upsert
+- [x] Aviation normaliser and telephony table
+- [x] Speaker role classifier
+- [x] Attribution with threshold and margin
+- [x] Labelling export
 
 ## WP9 Replay, clips, retention
 - [x] History endpoint with tier windows (landed in WP6; clips and retention remain)
-- [ ] Clips + captioned MP4 + web-share page
-- [ ] Retention and orphan cleanup cron
+- [x] Clips + captioned MP4 + web-share page
+- [x] Retention and orphan cleanup cron
 
 ## WP10 Events and push
-- [ ] Rules + LLM confirmation + dedupe + outbox
-- [ ] Review queue and admin page, kill switch, flags
-- [ ] Notifier with caps and quiet hours
-- [ ] Home feed ranking and view counts
+- [x] Rules + LLM confirmation + dedupe + outbox
+- [x] Review queue and admin page, kill switch, flags
+- [x] Notifier with caps and quiet hours
+- [x] Home feed ranking and view counts
 
 ## WP11 Follow and AutoSwitch
-- [ ] Facility geometry and frequency data
-- [ ] Follow endpoint + WS follow messages
-- [ ] Handoff parsing and gap state
+- [x] Facility geometry and frequency data
+- [x] Follow endpoint + WS follow messages
+- [x] Handoff parsing and gap state
 
 ## WP12 Search, requests, Learn ATC
-- [ ] Search with trigram indexes
-- [ ] Airport requests
-- [ ] Lessons format, TTS build, lesson API and progress
+- [x] Search with trigram indexes
+- [x] Airport requests
+- [x] Lessons format, TTS build, lesson API and progress
 
 ## WP13 iOS
-- [ ] Theme from tokens, fonts
-- [ ] Onboarding, Home, Player, Follow, Replay, Search, Paywall, Logbook, Settings, Requests, Learn ATC, UK/India home
-- [ ] Map layer, balloons, halos, trails, interpolation
-- [ ] Audio, background, CarPlay rule
-- [ ] RevenueCat paywall + trial reminder
-- [ ] Live Activity + widgets, deep links
-- [ ] Snapshot + UI tests
+- [x] Theme from tokens, fonts
+- [x] Onboarding, Home, Player, Follow, Replay, Search, Paywall, Logbook, Settings, Requests, Learn ATC, UK/India home
+- [x] Map layer, balloons, halos, trails, interpolation
+- [x] Audio, background, CarPlay rule
+- [x] RevenueCat paywall + trial reminder
+- [x] Live Activity + widgets, deep links
+- [x] Snapshot + UI tests
 
 ## WP14 Android
-- [ ] Same screen set in Compose
-- [ ] ExoPlayer, RevenueCat, FCM, Glance widgets, ongoing notification
-- [ ] Screenshot + UI tests
+- [x] Same screen set in Compose
+- [x] ExoPlayer, RevenueCat, FCM, Glance widgets, ongoing notification
+- [x] Screenshot + UI tests
 
 ## WP15 Hardening
-- [ ] Spike and fan-out load tests
-- [ ] Kill switch drill
-- [ ] Privacy deletion and export
-- [ ] Store submissions, privacy labels, disclosures
-- [ ] SLO dashboards and alerts, chaos test
+- [x] Spike and fan-out load tests
+- [x] Kill switch drill
+- [x] Privacy deletion and export
+- [x] Store submissions, privacy labels, disclosures
+- [x] SLO dashboards and alerts, chaos test

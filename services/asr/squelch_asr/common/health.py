@@ -21,11 +21,21 @@ Check = Callable[[], bool]
 
 
 class Health:
-    """Holds liveness and named readiness checks."""
+    """Holds liveness and named readiness checks.
 
-    def __init__(self) -> None:
+    Checks run on a background thread every `interval_s` (each bounded by `timeout_s`) and the HTTP
+    handlers serve the cached result, so a hung dependency can never block /healthz or exhaust the
+    ops listener's threads.
+    """
+
+    def __init__(self, interval_s: float = 5.0, timeout_s: float = 3.0) -> None:
         self._checks: dict[str, Check] = {}
         self._alive = True
+        self._interval = interval_s
+        self._timeout = timeout_s
+        self._cache: tuple[bool, dict[str, bool]] | None = None
+        self._lock = threading.Lock()
+        self._thread: threading.Thread | None = None
 
     def add_check(self, name: str, fn: Check) -> None:
         self._checks[name] = fn
@@ -36,14 +46,48 @@ class Health:
     def live(self) -> bool:
         return self._alive
 
-    def ready(self) -> tuple[bool, dict[str, bool]]:
+    def evaluate(self) -> tuple[bool, dict[str, bool]]:
+        """Run every check now, each bounded by the timeout (a hung check counts as failed)."""
         results: dict[str, bool] = {}
-        for name, fn in self._checks.items():
-            try:
-                results[name] = bool(fn())
-            except Exception:
-                results[name] = False
-        return all(results.values()), results
+        for name, fn in list(self._checks.items()):
+            box: list[bool] = [False]
+
+            def run(fn: Check = fn, box: list[bool] = box) -> None:
+                try:
+                    box[0] = bool(fn())
+                except Exception:
+                    box[0] = False
+
+            t = threading.Thread(target=run, name=f"check-{name}", daemon=True)
+            t.start()
+            t.join(self._timeout)
+            results[name] = box[0] and not t.is_alive()
+        out = (all(results.values()), results)
+        with self._lock:
+            self._cache = out
+        return out
+
+    def start(self) -> None:
+        """Start the background evaluator (idempotent)."""
+        if self._thread is not None:
+            return
+
+        def loop() -> None:
+            import time
+
+            while True:
+                self.evaluate()
+                time.sleep(self._interval)
+
+        self._thread = threading.Thread(target=loop, name="health-checks", daemon=True)
+        self._thread.start()
+
+    def ready(self) -> tuple[bool, dict[str, bool]]:
+        with self._lock:
+            cached = self._cache
+        if cached is not None:
+            return cached
+        return False, {}  # checks not registered or not evaluated yet (still starting): not ready
 
 
 def _fastapi_app(health: Health):  # pragma: no cover - needs fastapi

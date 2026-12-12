@@ -113,7 +113,7 @@ Metrics (`/metrics`): ingest `:9111`, relay `:9112`, API `:9113`, fusion `:9114`
 | WP11 Follow and AutoSwitch | Done: facility geometry, hysteresis + parsed handoffs, gap / landed / lost states |
 | WP12 Search, requests, Learn ATC | Done: trigram search (UA 574 → UAL574), airport requests, lessons with TTS build, logbook and stamps |
 | WP13 iOS | Done: SwiftUI app, MapLibre night map, balloons, LL-HLS player, RevenueCat paywall, widget + Live Activity |
-| WP14 Android | Done: Compose app, Media3, RevenueCat, FCM, Glance widget |
+| WP14 Android | Code complete: Compose app, Media3, RevenueCat, FCM, Glance widget (needs a Gradle build and run; not compiled in this environment) |
 | WP15 Hardening | Done: load and fan-out tools, kill-switch drill, account deletion and export, SLO dashboards and alerts, chaos scripts, store docs |
 
 Progress is tracked in [TASKS.md](TASKS.md); every deviation from the docs is logged in [docs/DECISIONS.md](docs/DECISIONS.md).

@@ -308,8 +308,9 @@ def main() -> None:  # pragma: no cover - process entry
     serve(health, cfg.common.ops_addr)
     db, producer, objects, consumer, runner, final_engine = build(cfg)
     health.add_check("postgres", db.healthy)
-    health.add_check("kafka", consumer.healthy)
+    health.add_check("kafka", producer.healthy)  # producers are thread-safe; the consumer is not
     health.add_check("model", final_engine.ready)
+    health.start()
     runner.start()
     stop = threading.Event()
     signal.signal(signal.SIGTERM, lambda *_: stop.set())

@@ -21,8 +21,10 @@ Loader = Callable[[], dict[str, Any]]
 def db_loader(db: Any) -> Loader:
     def load() -> dict[str, Any]:
         out: dict[str, Any] = {}
-        for key, value in db.fetchall("SELECT key, value FROM flag"):
-            out[key] = json.loads(value) if isinstance(value, str | bytes) else value
+        # value::text so every flag (including JSON strings like "medium") decodes the same way;
+        # psycopg would otherwise hand back an already-decoded str that json.loads rejects.
+        for key, value in db.fetchall("SELECT key, value::text FROM flag"):
+            out[key] = json.loads(value)
         return out
 
     return load
