@@ -9,6 +9,7 @@ provider is one more class with the same `complete()`.
 
 from __future__ import annotations
 
+import contextlib
 import logging
 import random
 import time
@@ -121,10 +122,8 @@ class AnthropicClient:
     def _backoff(self, attempt: int, retry_after: str | None) -> None:
         delay = 0.5 * (2 ** (attempt - 1)) + random.uniform(0, 0.25)
         if retry_after:
-            try:
+            with contextlib.suppress(ValueError):
                 delay = max(delay, min(float(retry_after), 30.0))
-            except ValueError:
-                pass
         self._sleep(delay)
 
     def _parse(self, data: dict[str, Any]) -> Completion:

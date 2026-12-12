@@ -43,3 +43,6 @@ tools/simulator/certs/*
 
 # Latency harness output (make latency)
 .latency/
+
+# Python packaging
+*.egg-info/

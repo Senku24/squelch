@@ -49,16 +49,18 @@ Interfaces live in [contracts/](contracts/): REST ([openapi.yaml](contracts/open
 
 ## Quick start
 
-Requirements: Docker, Go 1.27, Node 26, `ffmpeg` and `libopus` (`brew install ffmpeg opus` / `apt install ffmpeg libopus-dev`).
+Requirements: Docker, Go 1.27, Node 26 + pnpm, Python 3.14, `ffmpeg` and `libopus` (`brew install ffmpeg opus` / `apt install ffmpeg libopus-dev`). iOS: Xcode + XcodeGen. Android: JDK 25 + Gradle.
 
 ```sh
 cp .env.example .env
-make dev        # infra → migrations → dev seed → ingest, relay, fusion, API and a looping simulated receiver
+make dev        # infra → migrations → seed, facilities, lessons → every service and a looping simulated receiver
 make test       # unit tests, all languages
 make e2e        # simulator scenarios + edge daemon end to end
 make e2e-stack  # ingest, fusion and API acceptance against real Postgres/Redis/Redpanda/MinIO
 make latency    # air-to-ear through ingest → relay → player on a 4G profile (needs make dev)
 make lint
+make obs-up     # Prometheus :9090, Alertmanager :9093, Grafana :3000
+make loadtest drill-killswitch drill-legal chaos   # WP15 hardening tools
 ```
 
 With `make dev` running, the simulator streams KSFO into ingest and the relay serves it on `:8088`. Get a session and a signed stream URL from the API on `:8080`:
@@ -71,7 +73,9 @@ curl -s -H "Authorization: Bearer $TOKEN" "localhost:8080/v1/search?q=UAL574"   
 
 Live positions arrive over `ws://localhost:8080/v1/ws?token=$TOKEN`: send `{"type":"subscribe","channel":"bbox","bbox":[-123,37.2,-121.8,38]}` and receive a `positions` message every second (60 s behind for free users away from their home airport).
 
-Metrics: ingest `:9111`, relay `:9112`, API `:9113`, fusion `:9114` (`/metrics`). No radio hardware is needed anywhere: [tools/simulator](tools/simulator) replays scenarios (normal tower, handoff, go-around, mayday, receiver drop, stuck squelch) as a real receiver would.
+The web share page and admin console run on `:3100` (`/c/{slug}`, `/e/{id}`, `/admin`).
+
+Metrics (`/metrics`): ingest `:9111`, relay `:9112`, API `:9113`, fusion `:9114`, ASR `:9115`, events `:9116`, notifier `:9117`, clip worker `:9118`. No radio hardware is needed anywhere: [tools/simulator](tools/simulator) replays scenarios (normal tower, handoff, go-around, mayday, receiver drop, stuck squelch) as a real receiver would.
 
 ## Repository
 
@@ -83,10 +87,14 @@ Metrics: ingest `:9111`, relay `:9112`, API `:9113`, fusion `:9114` (`/metrics`)
 | `services/relay` | LL-HLS packager and origin, signed URLs, 60 s delayed rendition ([README](services/relay/README.md)) |
 | `services/api` | REST + WebSocket gateway, sessions, entitlements, positions ([README](services/api/README.md)) |
 | `services/fusion` | ADS-B fusion: own receivers + adsb.lol, Kalman smoothing, phase of flight, block list ([README](services/fusion/README.md)) |
-| `services/asr`, `services/notifier` | ASR/attribution/events, push |
+| `services/asr` | Whisper ASR, aviation normaliser, speaker role, attribution, event worker, lesson TTS build ([README](services/asr/README.md)) |
+| `services/notifier` | Push fan-out with caps and quiet hours, APNs/FCM sender, day-5 trial reminder ([README](services/notifier/README.md)) |
 | `packages/contracts`, `packages/edgekit` | Generated types (Go, TS, Swift, Kotlin); shared edge protocol, Ogg Opus, dev PKI |
 | `db/` | Migrations, dev seed |
 | `tools/simulator`, `tools/latency` | Fake receiver; air-to-ear latency harness |
+| `tools/loadtest`, `tools/drills`, `tools/chaos` | CDN spike and 50k WebSocket load, kill-switch and legal drills, failure injection |
+| `infra/` | Docker Compose, Terraform (AWS + Timescale Cloud), Prometheus rules, alerts, Grafana dashboards |
+| `docs/runbooks`, `docs/store` | Operations runbooks; App Store / Play privacy labels, disclosures, review notes |
 | `docs/`, `design/` | PRD, backend, business logic, design system, screens, acceptance, decisions |
 
 ## Status
@@ -99,8 +107,14 @@ Metrics: ingest `:9111`, relay `:9112`, API `:9113`, fusion `:9114` (`/metrics`)
 | WP5 Ingest and live relay | Done: air-to-ear p50 1.9 s on a simulated 4G link |
 | WP6 API, sessions and entitlements | Done: tiered stream grants, replay quotas, RevenueCat webhooks + reconcile |
 | WP7 ADS-B fusion and positions | Done: 1 Hz Kalman-smoothed tracks, phase of flight, LADD/owner block list end to end, adsb.lol circuit breaker, positions WebSocket |
-| WP8–WP12 ASR, replay, events, follow, search | Next |
-| WP13–WP15 iOS, Android, hardening | Planned |
+| WP8 ASR and attribution | Done: streaming + final Whisper passes, aviation normaliser, abstaining attribution, captions and highlights over WebSocket |
+| WP9 Replay, clips, retention | Done: positions replay, captioned clip renderer, public share pages, retention cron |
+| WP10 Events and push | Done: rules + LLM confirmation, reviewer queue and admin console, kill switch, notifier with caps and quiet hours, ranked home feed |
+| WP11 Follow and AutoSwitch | Done: facility geometry, hysteresis + parsed handoffs, gap / landed / lost states |
+| WP12 Search, requests, Learn ATC | Done: trigram search (UA 574 → UAL574), airport requests, lessons with TTS build, logbook and stamps |
+| WP13 iOS | Done: SwiftUI app, MapLibre night map, balloons, LL-HLS player, RevenueCat paywall, widget + Live Activity |
+| WP14 Android | Done: Compose app, Media3, RevenueCat, FCM, Glance widget |
+| WP15 Hardening | Done: load and fan-out tools, kill-switch drill, account deletion and export, SLO dashboards and alerts, chaos scripts, store docs |
 
 Progress is tracked in [TASKS.md](TASKS.md); every deviation from the docs is logged in [docs/DECISIONS.md](docs/DECISIONS.md).
 

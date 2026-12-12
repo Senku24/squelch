@@ -2,7 +2,9 @@
 PNPM_VERSION := $(shell sed -n 's/.*"packageManager": "pnpm@\([^"]*\)".*/\1/p' package.json)
 PNPM ?= $(if $(filter $(PNPM_VERSION),$(shell pnpm --version 2>/dev/null)),pnpm,npx -y pnpm@$(PNPM_VERSION))
 
-.PHONY: dev dev-down test e2e e2e-stack latency lint contracts migrate seed lessons sim sim-sink sim-certs
+.PHONY: dev dev-down test e2e e2e-stack latency lint contracts migrate seed lessons sim sim-sink sim-certs \
+	asr-venv facilities content blockaudit retention obs-up dashboards loadtest loadtest-cdn loadtest-ws \
+	drill-killswitch drill-legal chaos ios
 
 COMPOSE := docker compose -f infra/docker-compose.yml
 DATABASE_URL ?= postgres://squelch:squelch@localhost:55432/squelch?sslmode=disable
@@ -13,7 +15,7 @@ dev:
 	$(COMPOSE) up -d --wait $(INFRA)
 	$(COMPOSE) --profile init run --rm minio-init
 	@DATABASE_URL="$(DATABASE_URL)" ./scripts/migrate.sh
-	@$(MAKE) --no-print-directory seed
+	@$(MAKE) --no-print-directory seed facilities content
 	$(COMPOSE) up -d --build --wait
 
 dev-down:
@@ -36,7 +38,7 @@ contracts:
 
 test:
 	@echo "==> Running Go tests"
-	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders; do \
+	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders tools/loadtest tools/drills infra/observability/check; do \
 		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go test -short ./...); fi; \
 	done
 	@(cd packages/contracts/go && go test ./...)
@@ -44,25 +46,36 @@ test:
 	@echo "==> Running Swift contract tests (macOS only)"
 	@if command -v swift >/dev/null 2>&1 && [ "$$(uname)" = Darwin ]; then \
 		(cd packages/contracts/swift && swift test -q); \
+		if [ -f apps/ios/SquelchKit/Package.swift ]; then (cd apps/ios/SquelchKit && swift test -q --filter SquelchCoreTests); fi; \
+	fi
+	@echo "==> Running Android unit tests (needs JDK 25 + Gradle)"
+	@if [ -f apps/android/settings.gradle.kts ] && command -v gradle >/dev/null 2>&1; then \
+		(cd apps/android && gradle --quiet testDebugUnitTest); \
 	fi
 	@echo "==> Running Python tests"
 	@if [ -f services/asr/pyproject.toml ]; then \
-		(cd services/asr && .venv/bin/pytest -q 2>/dev/null || python3 -m pytest -q); \
+		if [ ! -x services/asr/.venv/bin/pytest ]; then $(MAKE) --no-print-directory asr-venv; fi; \
+		(cd services/asr && .venv/bin/pytest -q); \
 	fi
 	@echo "==> Running TypeScript tests"
 	@if [ -d node_modules ]; then $(PNPM) test; fi
 
 lint:
 	@echo "==> Running Go lint"
-	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders; do \
+	@for mod in services/edge services/ingest services/relay services/fusion services/api services/notifier tools/simulator tools/latency tools/loaders tools/loadtest tools/drills infra/observability/check; do \
 		if [ -f "$$mod/go.mod" ]; then (cd "$$mod" && go vet ./...); fi; \
 	done
 	@(cd packages/contracts/go && go vet ./...)
 	@(cd packages/edgekit && go vet ./...)
 	@echo "==> Running Python lint"
-	@if [ -f services/asr/pyproject.toml ] && command -v ruff >/dev/null 2>&1; then \
-		(cd services/asr && ruff check .); \
+	@if [ -f services/asr/pyproject.toml ]; then \
+		if [ ! -x services/asr/.venv/bin/ruff ]; then $(MAKE) --no-print-directory asr-venv; fi; \
+		(cd services/asr && .venv/bin/ruff check .); \
 	fi
+	@echo "==> Content and observability checks"
+	@(cd services/api && go run ./cmd/contentload -check -content ../../content -telephony ../../data/telephony.csv)
+	@if command -v swiftlint >/dev/null 2>&1 && [ -f apps/ios/.swiftlint.yml ]; then swiftlint --quiet --config apps/ios/.swiftlint.yml apps/ios; fi
+	@if [ -f apps/android/settings.gradle.kts ] && command -v gradle >/dev/null 2>&1; then (cd apps/android && gradle --quiet ktlintCheck); fi
 	@echo "==> Running TypeScript lint"
 	@if [ -d node_modules ]; then $(PNPM) lint; fi
 
@@ -84,7 +97,7 @@ e2e-stack:
 	$(COMPOSE) up -d --wait $(INFRA)
 	$(COMPOSE) --profile init run --rm minio-init
 	@DATABASE_URL="$(DATABASE_URL)" ./scripts/migrate.sh
-	@$(MAKE) --no-print-directory seed
+	@$(MAKE) --no-print-directory seed facilities content
 	@echo "==> Stopping compose ingest/simulator: the e2e ingest must own the scenario feeds"
 	@$(COMPOSE) stop simulator ingest >/dev/null 2>&1 || true
 	@echo "==> Ingest against the local stack (receiver_drop, speed $(SIM_SPEED)x)"
@@ -138,9 +151,45 @@ sim-sink:
 sim-certs:
 	@cd tools/simulator && go run . certs --out certs
 
+PYTHON ?= python3.14
+asr-venv:
+	$(PYTHON) -m venv services/asr/.venv && services/asr/.venv/bin/pip install -q -e "services/asr[dev]"
+
+# iOS app build for the simulator (needs Xcode + XcodeGen).
+ios:
+	cd apps/ios && xcodegen generate && xcodebuild -project Squelch.xcodeproj -scheme Squelch -destination 'generic/platform=iOS Simulator' build
+
 lessons:
-	@if [ -f services/asr/scripts/build_lessons.py ]; then \
-		python3 services/asr/scripts/build_lessons.py; \
-	else \
-		echo "Lesson TTS builder not yet initialized (WP12)"; \
-	fi
+	@if [ ! -x services/asr/.venv/bin/python ]; then $(MAKE) --no-print-directory asr-venv; fi
+	services/asr/.venv/bin/python services/asr/scripts/build_lessons.py $(ARGS)
+
+# Facility geometry for AutoSwitch (WP11); run after `make migrate`.
+facilities:
+	@cd services/api && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/facilities -dir ../../data/facilities
+
+# Lessons, stamps and airline telephony into Postgres (WP12).
+content:
+	@cd services/api && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/contentload -content ../../content -telephony ../../data/telephony.csv
+
+# WP15: block-list audit (exit 1 if a blocked aircraft is stored anywhere) and a forced retention pass.
+blockaudit:
+	@cd services/api && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/blockaudit $(ARGS)
+retention:
+	@cd services/api && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/retention -force
+
+# WP15 observability, load, drills and chaos (see infra/observability, tools/loadtest, tools/drills, tools/chaos).
+obs-up:
+	$(COMPOSE) --profile observability up -d
+dashboards:
+	python3 infra/observability/grafana/gen_dashboards.py
+loadtest-cdn:
+	@cd tools/loadtest && go run ./cmd/loadtest cdn $(ARGS)
+loadtest-ws:
+	@cd tools/loadtest && go run ./cmd/loadtest ws $(ARGS)
+loadtest: loadtest-cdn loadtest-ws
+drill-killswitch:
+	@cd tools/drills && go run ./cmd/drill killswitch $(ARGS)
+drill-legal:
+	@cd tools/drills && DATABASE_URL="$(DATABASE_URL)" go run ./cmd/drill legal $(ARGS)
+chaos:
+	tools/chaos/all.sh

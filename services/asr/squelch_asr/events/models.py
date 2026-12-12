@@ -12,7 +12,7 @@ from datetime import datetime
 from typing import Any
 
 
-class EventType(str, enum.Enum):
+class EventType(enum.StrEnum):
     """The `Event.type` enum from contracts/openapi.yaml."""
 
     EMERGENCY = "emergency"
@@ -28,7 +28,7 @@ class EventType(str, enum.Enum):
     BANTER = "banter"
 
 
-class Severity(str, enum.Enum):
+class Severity(enum.StrEnum):
     LOW = "low"
     MEDIUM = "medium"
     HIGH = "high"
