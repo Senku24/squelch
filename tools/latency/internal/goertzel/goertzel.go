@@ -37,6 +37,10 @@ type Onset struct {
 	LevelDBFS float64       // tone level in that window's run (peak)
 }
 
+// quietToPrime is how many consecutive tone-free windows prove the detector is not inside a beep.
+// One is not enough: the first decoded frame after a decoder (re)start is codec warm-up.
+const quietToPrime = 2
+
 // Detector finds beep onsets in a stream of PCM with media timestamps.
 type Detector struct {
 	SampleRate  float64
@@ -55,6 +59,12 @@ type Detector struct {
 	misses   int
 	peak     float64
 	reported bool
+	// primed turns true after quietToPrime consecutive tone-free windows since the (re)start.
+	// A run that begins before then may have started before the stream did (or inside a gap):
+	// its onset is unknown, so it is never reported.
+	primed    bool
+	quiet     int
+	truncated bool
 }
 
 // New returns a detector with the harness defaults: 20 ms windows, tone ≥ 60 % of the window
@@ -76,6 +86,7 @@ func BeepFreqs() []float64 {
 // Reset forgets partial windows and any run in progress (after a media gap).
 func (d *Detector) Reset() {
 	d.buf, d.next, d.class, d.runLen, d.misses, d.reported, d.peak = d.buf[:0], -1, -1, 0, 0, false, 0
+	d.primed, d.quiet, d.truncated = false, 0, false
 }
 
 // Push adds PCM starting at media time start and returns onsets confirmed by it. A jump in media
@@ -111,6 +122,9 @@ func (d *Detector) window(x []float64, at time.Duration) (Onset, bool) {
 			best, bestAmp = k, amp
 		}
 	}
+	if best >= 0 {
+		d.quiet = 0
+	}
 	switch {
 	case best >= 0 && best == d.class:
 		d.runLen++
@@ -118,14 +132,18 @@ func (d *Detector) window(x []float64, at time.Duration) (Onset, bool) {
 		d.peak = math.Max(d.peak, bestAmp)
 	case best >= 0:
 		d.class, d.runStart, d.runLen, d.misses, d.peak, d.reported = best, at, 1, 0, bestAmp, false
+		d.truncated = !d.primed
 	default:
+		if d.quiet++; d.quiet >= quietToPrime {
+			d.primed = true
+		}
 		// One stray window does not end a run; two do.
 		if d.misses++; d.misses >= 2 {
-			d.class, d.runLen, d.reported = -1, 0, false
+			d.class, d.runLen, d.reported, d.truncated = -1, 0, false, false
 		}
 		return Onset{}, false
 	}
-	if d.runLen >= d.MinWindows && !d.reported {
+	if d.runLen >= d.MinWindows && !d.reported && !d.truncated {
 		d.reported = true
 		return Onset{Class: d.class, FreqHz: d.Freqs[d.class], Media: d.runStart, LevelDBFS: 20 * math.Log10(d.peak)}, true
 	}

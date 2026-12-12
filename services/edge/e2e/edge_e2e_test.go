@@ -255,6 +255,12 @@ func (g *rig) sleepUntilScenario(anchor int64, s float64) {
 	time.Sleep(time.Until(at))
 }
 
+// sampleClock is the scenario second the feed's next frame will be stamped with: frames are
+// stamped by sample count from the anchor (20 ms each).
+func (g *rig) sampleClock(feed string) float64 {
+	return float64(feedSnap(g.d.Snapshot(), feed).FramesIn) * 0.02
+}
+
 // finish waits for the scenario to end and the cloud to hold everything the edge buffered.
 func (g *rig) finish() {
 	g.t.Helper()
@@ -453,14 +459,17 @@ func TestNetworkCutBackfill(t *testing.T) {
 	t.Parallel()
 	g := start(t, "normal_tower")
 	anchor := g.anchor()
-	const cutAt, restoreAt = 60.0, 180.0
-	g.sleepUntilScenario(anchor, cutAt)
+	feed := g.sc.Feeds[0].ID
+	// The outage bounds come from the edge's own sample clock, not the wall: on a loaded machine
+	// the simulator runs behind its nominal speed, so wall-derived scenario times run ahead.
+	g.sleepUntilScenario(anchor, 60)
 	g.proxy.Cut()
-	g.sleepUntilScenario(anchor, restoreAt)
+	cutAt := g.sampleClock(feed)
+	g.sleepUntilScenario(anchor, 180)
+	restoreAt := g.sampleClock(feed)
 	g.proxy.Restore()
 	g.finish()
 
-	feed := g.sc.Feeds[0].ID
 	snap := feedSnap(g.d.Snapshot(), feed)
 	g.matchCarriers(feed, edgeCarriers(snap), anchor, 0, 1e9)
 	live, filled := g.checkExact(feed)
@@ -477,11 +486,11 @@ func TestNetworkCutBackfill(t *testing.T) {
 		}
 	}
 	if s := float64(resumed-anchor) / 1000; s < restoreAt || s > restoreAt+30 {
-		t.Fatalf("live audio resumed at %.1fs, restore was at %gs", s, restoreAt)
+		t.Fatalf("live audio resumed at %.1fs, restore was at %.1fs", s, restoreAt)
 	}
 	for seq, ts := range b {
 		if s := float64(ts-anchor) / 1000; s < cutAt-5 || ts >= resumed {
-			t.Fatalf("backfilled seq %d at %.1fs is outside the outage (%gs to %.1fs)", seq, s, cutAt, float64(resumed-anchor)/1000)
+			t.Fatalf("backfilled seq %d at %.1fs is outside the outage (%.1fs to %.1fs)", seq, s, cutAt, float64(resumed-anchor)/1000)
 		}
 	}
 	up := g.d.Snapshot().Uplink
