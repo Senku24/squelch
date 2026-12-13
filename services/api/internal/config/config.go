@@ -171,7 +171,7 @@ func load(getenv func(string) string, api bool) (*Config, error) {
 		return v
 	}
 	c.Replay = ReplayConfig{
-		ClipShareBaseURL:  strings.TrimRight(get("CLIP_SHARE_BASE_URL", "http://localhost:3000"), "/"),
+		ClipShareBaseURL:  strings.TrimRight(get("CLIP_SHARE_BASE_URL", "http://localhost:3100"), "/"),
 		ClipURLTTL:        dur("CLIP_URL_TTL", "1h"),
 		ClipTTLFree:       dur("CLIP_TTL_FREE", "720h"),
 		ClipTTLPremium:    dur("CLIP_TTL_PREMIUM", "2160h"),

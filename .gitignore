@@ -46,3 +46,4 @@ tools/simulator/certs/*
 
 # Python packaging
 *.egg-info/
+.drills/

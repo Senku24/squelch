@@ -6,6 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus/testutil"
+
 	contracts "github.com/squelch/squelch/packages/contracts/go"
 	"github.com/squelch/squelch/services/api/internal/store"
 )
@@ -238,5 +240,23 @@ func TestBlockedNeverTracked(t *testing.T) {
 	e.Position(pos("a81c3e", time.Now(), 37.6, -122.3, 1000, "approach", false, 100, 0))
 	if e.Seen("a81c3e") || e.Predict("a81c3e") != nil {
 		t.Fatal("blocked aircraft kept")
+	}
+}
+
+// GET /aircraft/{icao24}/follow on an aircraft without stored state predicts from the latest
+// position. Predictions are not state changes: they must not count in follow_state_changes_total
+// (an earlier version subtracted from the counter, which panics).
+func TestPredictDoesNotCountStateChange(t *testing.T) {
+	t0 := time.Date(2026, 12, 11, 16, 0, 0, 0, time.UTC)
+	c := &clock{t0}
+	e, _ := newTestEngine(t, c)
+	e.Position(pos("a4c2f1", t0, 37.5476, -122.2025, 2700, "approach", false, 150, 290))
+	before := testutil.ToFloat64(mStates.WithLabelValues(StateTuned))
+	s := e.Predict("a4c2f1")
+	if s == nil || s.State != StateTuned || s.Reason == nil || *s.Reason != ReasonPredicted || s.FeedId.String() != nctApp {
+		t.Fatalf("prediction %+v", s)
+	}
+	if after := testutil.ToFloat64(mStates.WithLabelValues(StateTuned)); after != before {
+		t.Fatalf("follow_state_changes_total{state=tuned} moved %v -> %v on a prediction", before, after)
 	}
 }

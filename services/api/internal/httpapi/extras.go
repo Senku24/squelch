@@ -29,7 +29,7 @@ type LessonConfig struct {
 
 func (c *ClipConfig) defaults() {
 	if c.ShareBaseURL == "" {
-		c.ShareBaseURL = "http://localhost:3000"
+		c.ShareBaseURL = "http://localhost:3100"
 	}
 	if c.URLTTL <= 0 {
 		c.URLTTL = time.Hour

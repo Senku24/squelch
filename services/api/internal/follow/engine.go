@@ -458,6 +458,13 @@ func predictedConfidence(d Decision) float64 {
 }
 
 func (e *Engine) emit(t *track, idx *Index, p Position, reason string, conf float64, fromLabel *string) *contracts.FollowState {
+	s := e.state(t, idx, p, reason, conf, fromLabel)
+	mStates.WithLabelValues(t.state).Inc()
+	return s
+}
+
+// state builds the follow state for t and records it as t.last, without counting a state change.
+func (e *Engine) state(t *track, idx *Index, p Position, reason string, conf float64, fromLabel *string) *contracts.FollowState {
 	s := contracts.FollowState{Icao24: t.icao, State: contracts.FollowStateState(t.state)}
 	if reason != "" {
 		r := contracts.FollowStateReason(reason)
@@ -491,7 +498,6 @@ func (e *Engine) emit(t *track, idx *Index, p Position, reason string, conf floa
 		s.Reason, s.Confidence = nil, ptr32(0)
 	}
 	t.last = &s
-	mStates.WithLabelValues(t.state).Inc()
 	return &s
 }
 
@@ -559,10 +565,10 @@ func (e *Engine) Predict(icao string) *contracts.FollowState {
 	return e.emitQuiet(t, idx, p, ReasonPredicted, predictedConfidence(d))
 }
 
+// emitQuiet builds a predicted state: predictions are not published state changes, so they are
+// not counted in follow_state_changes_total.
 func (e *Engine) emitQuiet(t *track, idx *Index, p Position, reason string, conf float64) *contracts.FollowState {
-	s := e.emit(t, idx, p, reason, conf, nil)
-	mStates.WithLabelValues(t.state).Add(-1) // predictions are not published state changes
-	return s
+	return e.state(t, idx, p, reason, conf, nil)
 }
 
 // Touch marks aircraft as followed (WebSocket follow and heartbeat).

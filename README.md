@@ -73,6 +73,8 @@ cp .env.example .env
 make dev          # infra, migrations, seed data, all services and a simulated receiver
 ```
 
+A full manual walkthrough of every feature is in [docs/LOCAL_TESTING.md](docs/LOCAL_TESTING.md).
+
 No radio hardware is needed. [tools/simulator](tools/simulator) replays recorded scenarios as a real receiver would: tower traffic, handoffs, a go-around, a mayday, a receiver drop and a stuck squelch.
 
 | Command | Purpose |
