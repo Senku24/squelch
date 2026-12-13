@@ -258,10 +258,16 @@ func (s *Server) liveFeed(w http.ResponseWriter, r *http.Request, id string) (st
 	return f, true
 }
 
-// GetFeedsFeedId returns one live feed.
+// GetFeedsFeedId returns one live feed. A disabled feed is hidden (404), like a pending one;
+// only the stream endpoint explains a kill switch with 403 feed_disabled.
 func (s *Server) GetFeedsFeedId(w http.ResponseWriter, r *http.Request, feedID contracts.FeedId) {
-	f, ok := s.liveFeed(w, r, feedID.String())
-	if !ok {
+	f, err := s.d.Store.Feed(r.Context(), feedID.String())
+	switch {
+	case errors.Is(err, store.ErrNotFound) || (err == nil && f.LegalStatus != "live"):
+		problem.Write(w, http.StatusNotFound, problem.NotFound, "no such feed")
+		return
+	case err != nil:
+		s.internalError(w, r, err)
 		return
 	}
 	writeJSON(w, http.StatusOK, toFeed(f))

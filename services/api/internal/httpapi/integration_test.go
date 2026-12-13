@@ -257,6 +257,10 @@ func TestFeedVisibility(t *testing.T) {
 	if res, b := e.do("GET", "/v1/feeds/"+disabled+"/stream", u.AccessToken, nil); res.StatusCode != 403 || !strings.Contains(string(b), "feed_disabled") {
 		t.Fatalf("disabled: %d %s", res.StatusCode, b)
 	}
+	// The feed itself disappears (contract: 200 or 404; the kill-switch drill checks 404).
+	if res, b := e.do("GET", "/v1/feeds/"+disabled, u.AccessToken, nil); res.StatusCode != 404 {
+		t.Fatalf("disabled feed lookup: %d %s", res.StatusCode, b)
+	}
 	offline := e.tempFeed("live", "offline")
 	res, b := e.do("GET", "/v1/feeds/"+offline+"/stream", u.AccessToken, nil)
 	if res.StatusCode != 503 || res.Header.Get("Retry-After") != "15" || !strings.Contains(string(b), "feed_offline") {

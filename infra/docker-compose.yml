@@ -176,11 +176,14 @@ services:
       REVENUECAT_WEBHOOK_SECRET: ${REVENUECAT_WEBHOOK_SECRET:-dev-rc-webhook-secret}
       REVENUECAT_API_KEY: ${REVENUECAT_API_KEY:-}
       # WP9/WP12: replay, clips, retention, Learn content (rendering runs in clipworker).
-      CLIP_SHARE_BASE_URL: ${CLIP_SHARE_BASE_URL:-http://localhost:3000}
+      CLIP_SHARE_BASE_URL: ${CLIP_SHARE_BASE_URL:-http://localhost:3100}
       CONTENT_DIR: /srv/content
       TELEPHONY_CSV: /srv/data/telephony.csv
       RETENTION_ENABLED: ${RETENTION_ENABLED:-true}
       APP_NAME: ${APP_NAME:-Squelch}
+      # Local admin access (/v1/admin) without SSO. The API refuses this token when APP_ENV=production.
+      APP_ENV: ${APP_ENV:-development}
+      ADMIN_DEV_TOKEN: ${ADMIN_DEV_TOKEN:-dev-admin-token-change-me-0123456789abcdef}
     ports:
       - "8080:8080"
       - "127.0.0.1:9113:9113"
